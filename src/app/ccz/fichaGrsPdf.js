@@ -446,72 +446,122 @@ export async function gerarPdfFichaGrs(registro = {}) {
     simNao(registro.coleiraRepelente),
   );
 
+  // ── ASSINATURA (mesmo padrão dos Termos do CCZ) ─────────────────────────
+  // Linha horizontal fina, identificação centralizada ABAIXO, sem caixas.
+  const larguraAssinatura = (LARGURA - 20) / 2;
+  const xColunas = [MARGEM, MARGEM + larguraAssinatura + 20];
+  const ALTURA_ASSINATURA = 26;
+
+  // Linhas de uma assinatura: [nome] / [identificação]. Devolve a altura.
+  const linhasAssinatura = (nome, identificacao, largura) => {
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(8.5);
+    const nomeLinhas = doc.splitTextToSize(texto(nome) || " ", largura);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(7.5);
+    const identLinhas = identificacao
+      ? doc.splitTextToSize(identificacao, largura)
+      : [];
+    return { nomeLinhas, identLinhas };
+  };
+
+  const alturaDoBloco = (itens) =>
+    Math.max(
+      ...itens.map((i) => {
+        const { nomeLinhas, identLinhas } = linhasAssinatura(
+          i.nome,
+          i.identificacao,
+          larguraAssinatura,
+        );
+        return 10 + nomeLinhas.length * 3.4 + identLinhas.length * 3 + 4;
+      }),
+    );
+
+  // Desenha 1 ou 2 assinaturas lado a lado, sempre juntas na mesma página.
+  const blocoAssinaturas = (itens) => {
+    const lista = itens.filter(Boolean);
+    for (let i = 0; i < lista.length; i += 2) {
+      const par = lista.slice(i, i + 2);
+      const altura = alturaDoBloco(par);
+      novaPagina(altura);
+      const base = y;
+      par.forEach((item, coluna) => {
+        const x = xColunas[coluna];
+        const centro = x + larguraAssinatura / 2;
+        doc.setDrawColor(120, 130, 145);
+        doc.setLineWidth(0.3);
+        doc.line(x, base, x + larguraAssinatura, base);
+
+        const { nomeLinhas, identLinhas } = linhasAssinatura(
+          item.nome,
+          item.identificacao,
+          larguraAssinatura,
+        );
+        let linhaY = base + 4.2;
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(8.5);
+        doc.setTextColor(...AZUL);
+        nomeLinhas.forEach((l) => {
+          doc.text(l, centro, linhaY, { align: "center" });
+          linhaY += 3.4;
+        });
+        if (identLinhas.length) {
+          doc.setFont("helvetica", "normal");
+          doc.setFontSize(7.5);
+          doc.setTextColor(...CINZA_ROTULO);
+          identLinhas.forEach((l) => {
+            doc.text(l, centro, linhaY, { align: "center" });
+            linhaY += 3;
+          });
+        }
+      });
+      y = base + altura;
+    }
+  };
+
   // ── 36 — AUTORIDADES SANITÁRIAS ──────────────────────────────────────────
-  novaPagina(70);
-  y += 2;
+  y += 4;
   secao("36. Autoridades sanitárias");
   const autoridades = [1, 2, 3].map((n) => ({
     nome: registro[`autoridade${n}Nome`],
     masp: registro[`autoridade${n}Masp`],
     funcao: registro[`autoridade${n}Funcao`],
   }));
-
-  autoridades.forEach((a) => {
-    novaPagina(24);
-    doc.setDrawColor(100, 116, 139);
-    doc.setLineWidth(0.3);
-    doc.line(MARGEM, y + 9, MARGEM + LARGURA, y + 9);
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(8.2);
-    doc.setTextColor(...AZUL);
-    doc.text(valor(a.nome), MARGEM + LARGURA / 2, y + 13, { align: "center" });
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(7.2);
-    doc.setTextColor(...CINZA_ROTULO);
-    const rodapeAutoridade = [
-      a.masp ? `MASP: ${a.masp}` : "",
-      a.funcao ? `Função: ${a.funcao}` : "",
-    ]
+  const identificacaoAutoridade = (a) =>
+    [a.masp ? `MASP: ${a.masp}` : "", a.funcao || ""]
       .filter(Boolean)
-      .join(" · ");
-    doc.text(
-      rodapeAutoridade || "Autoridade sanitária / MASP / função / assinatura",
-      MARGEM + LARGURA / 2,
-      y + 17,
-      { align: "center" },
-    );
-    y += 22;
-  });
+      .join(" · ") || "Autoridade sanitária";
 
-  // Local e data + assinatura do responsável
-  novaPagina(26);
+  blocoAssinaturas(
+    autoridades.map((a) => ({
+      nome: texto(a.nome) || "—",
+      identificacao: identificacaoAutoridade(a),
+    })),
+  );
+
+  // Local e data + assinatura do responsável pelo animal.
+  y += 4;
+  novaPagina(ALTURA_ASSINATURA + 12);
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(8.2);
+  doc.setFontSize(8.6);
   doc.setTextColor(...CINZA_TEXTO);
   doc.text(
-    valor(registro.localData) === "—"
-      ? "______________________, _____ de ______________ de _______"
-      : registro.localData,
+    texto(registro.localData) ||
+      "Muriaé, _____ de ____________________ de __________",
     MARGEM,
-    y + 4,
+    y + 3,
   );
-  doc.setFontSize(6.6);
-  doc.setTextColor(...CINZA_ROTULO);
-  doc.text("LOCAL E DATA", MARGEM, y + 8);
-  y += 16;
-  doc.setDrawColor(100, 116, 139);
-  doc.setLineWidth(0.3);
-  doc.line(MARGEM + 40, y + 6, MARGEM + 140, y + 6);
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(6.6);
-  doc.setTextColor(...CINZA_ROTULO);
-  doc.text("ASSINATURA DO RESPONSÁVEL PELO ANIMAL", MARGEM + 90, y + 10, {
-    align: "center",
-  });
-  y += 16;
+  y += 12;
+  blocoAssinaturas([
+    {
+      nome: texto(registro.propNome) || "—",
+      identificacao: "Responsável pelo animal",
+    },
+  ]);
+  y += 2;
 
-  // ── 37 — TESTEMUNHAS ─────────────────────────────────────────────────────
-  novaPagina(48);
+  // ── 37 — RECUSA / AUSÊNCIA DO RESPONSÁVEL ────────────────────────────────
+  novaPagina(ALTURA_ASSINATURA + 16);
   secao("37. Recusa / ausência do responsável");
   doc.setFont("helvetica", "bold");
   doc.setFontSize(7.6);
@@ -519,44 +569,28 @@ export async function gerarPdfFichaGrs(registro = {}) {
   doc.text(
     "POR MOTIVO DE RECUSA / AUSÊNCIA DO RESPONSÁVEL, ASSINAM AS TESTEMUNHAS:",
     MARGEM,
-    y + 3,
+    y + 2,
   );
-  y += 8;
+  y += 7;
 
-  [1, 2].forEach((n) => {
-    novaPagina(22);
-    doc.setDrawColor(100, 116, 139);
-    doc.setLineWidth(0.3);
-    doc.line(MARGEM, y + 8, MARGEM + LARGURA, y + 8);
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(8);
-    doc.setTextColor(...AZUL);
-    doc.text(
-      valor(registro[`testemunha${n}Nome`]),
-      MARGEM + LARGURA / 2,
-      y + 12,
-      {
-        align: "center",
-      },
-    );
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(6.8);
-    doc.setTextColor(...CINZA_ROTULO);
-    const detalhe = [
-      registro[`testemunha${n}Rg`] ? `RG: ${registro[`testemunha${n}Rg`]}` : "",
-      registro[`testemunha${n}Endereco`]
-        ? `Endereço: ${registro[`testemunha${n}Endereco`]}`
-        : "",
-    ]
-      .filter(Boolean)
-      .join(" · ");
-    const linhasDetalhe = doc.splitTextToSize(
-      `${n}ª TESTEMUNHA — R.G. / ENDEREÇO${detalhe ? ` · ${detalhe}` : ""}`,
-      LARGURA,
-    );
-    doc.text(linhasDetalhe, MARGEM + LARGURA / 2, y + 16, { align: "center" });
-    y += 22 + (linhasDetalhe.length - 1) * 3;
-  });
+  blocoAssinaturas(
+    [1, 2].map((n) => {
+      const detalhe = [
+        registro[`testemunha${n}Rg`]
+          ? `RG: ${registro[`testemunha${n}Rg`]}`
+          : "",
+        registro[`testemunha${n}Endereco`] || "",
+      ]
+        .filter(Boolean)
+        .join(" · ");
+      return {
+        nome: texto(registro[`testemunha${n}Nome`]) || "—",
+        identificacao: detalhe
+          ? `${n}ª testemunha · ${detalhe}`
+          : `${n}ª testemunha · RG / endereço`,
+      };
+    }),
+  );
 
   // ── RODAPÉ: paginação e identificação do questionário ────────────────────
   const total = doc.internal.getNumberOfPages();

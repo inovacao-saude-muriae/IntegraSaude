@@ -165,6 +165,44 @@
   flex: 1;
 }
 
+/* Dropdown Sim/Não compacto (nunca ocupa a largura do container). */
+.simNao {
+  width: 10rem;
+  max-width: 100%;
+}
+
+.simNao select {
+  width: 100%;
+}
+
+/* Coluna do Sim/Não dentro da linha composta (pergunta + complementares). */
+.colControleSimNao {
+  flex: 0 0 9.5rem;
+  width: 9.5rem;
+  display: flex;
+  align-items: center;
+}
+
+.colControleSimNao select {
+  width: 100%;
+}
+
+@media (max-width: 640px) {
+  .colControleSimNao {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+  .simNao {
+    width: 100%;
+  }
+}
+
+/* CRMV: número de registro com a largura do próprio conteúdo. */
+.colCrmv {
+  grid-column: span 3;
+  max-width: 14rem;
+}
+
 .colControle,
 .colAnexo {
   display: flex;

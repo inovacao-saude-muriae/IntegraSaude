@@ -73,3 +73,32 @@
     flex: 1 1 auto;
   }
 }
+
+/* ── Questionário: grupos internos dos blocos (26, 27 e 28) ───────────────
+   Borda fina, cantos arredondados e fundo discreto para separar os assuntos
+   dentro do mesmo bloco, sem criar cards dentro de cards. */
+.grupo {
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background-color: #ffffff;
+  padding: 0.85rem 0.9rem 0.35rem;
+  margin-bottom: 0.85rem;
+}
+
+.grupoTitulo {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #475569;
+  margin-bottom: 0.6rem;
+}
+
+/* Último bloco da página não deixa margem sobrando. */
+.grupo:last-child {
+  margin-bottom: 0;
+}
+
+@media (max-width: 640px) {
+  .grupo {
+    padding: 0.7rem 0.65rem 0.25rem;
+  }
+}

@@ -87,7 +87,7 @@ async function main() {
   check(!tem19 && !tem35, "Sem questões 19-21 e 35", `19=${tem19} 35=${tem35}`);
 
   // Complementar do 24 desabilitado até "Sim"
-  const paraOnde = page.getByPlaceholder("Município / área de destino");
+  const paraOnde = page.getByPlaceholder(/Para onde\?/);
   check(await paraOnde.isDisabled(), "24: 'Para onde?' desabilitado inicialmente");
   const bg = await paraOnde.evaluate((el) => getComputedStyle(el).backgroundColor);
   check(bg !== "rgb(255, 255, 255)", "24: complementar com fundo cinza claro", bg);
@@ -112,7 +112,9 @@ async function main() {
   let sel24 = null;
   for (let i = 0; i < totalSelects; i += 1) {
     const s = selects.nth(i);
-    const label = await s.evaluate((el) => el.closest("div")?.querySelector("label")?.innerText || "");
+    const label = await s.evaluate(
+      (el) => el.closest('[class*="_field"]')?.querySelector("label")?.innerText || "",
+    );
     if (label.startsWith("24.")) sel24 = s;
   }
   if (sel24) {
@@ -129,7 +131,7 @@ async function main() {
   }
 
   // Preenche e salva
-  await page.getByPlaceholder("Ex.: 6 meses").count();
+  await page.getByPlaceholder(/Há quanto tempo\?/).count();
   const dataInv = page.locator('input[type="date"]').first();
   await dataInv.fill(new Date().toISOString().slice(0, 10));
   await page.getByRole("button", { name: /Salvar Registro/i }).first().click();

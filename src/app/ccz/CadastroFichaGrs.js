@@ -161,7 +161,7 @@ function SimNao({
       </label>
       {complemento ? (
         <div className={styles.rowComposta}>
-          <div className={styles.colControle}>
+          <div className={styles.colControleSimNao}>
             <select value={valor} onChange={(e) => onChange(e.target.value)}>
               <option value="">Selecione...</option>
               {opcoes.map((o) => (
@@ -171,6 +171,16 @@ function SimNao({
               ))}
             </select>
           </div>
+          {complemento.anexo && (
+            <div className={styles.colAnexo}>
+              <input
+                value={complemento.anexo.valor || ""}
+                onChange={(e) => complemento.anexo.onChange(e.target.value)}
+                placeholder={complemento.anexo.placeholder}
+                disabled={!habilitado}
+              />
+            </div>
+          )}
           <div className={styles.colAnexo}>
             {complemento.tipo === "textarea" ? (
               <textarea
@@ -204,14 +214,16 @@ function SimNao({
           </div>
         </div>
       ) : (
-        <select value={valor} onChange={(e) => onChange(e.target.value)}>
-          <option value="">Selecione...</option>
-          {opcoes.map((o) => (
-            <option key={o} value={o}>
-              {o}
-            </option>
-          ))}
-        </select>
+        <div className={styles.simNao}>
+          <select value={valor} onChange={(e) => onChange(e.target.value)}>
+            <option value="">Selecione...</option>
+            {opcoes.map((o) => (
+              <option key={o} value={o}>
+                {o}
+              </option>
+            ))}
+          </select>
+        </div>
       )}
     </div>
   );
@@ -682,9 +694,9 @@ export default function CadastroFichaGrs({ registroInicial = null, onSalvo }) {
         </div>
       </section>
 
-      {/* ── QUESTIONÁRIO 22-34 ── */}
+      {/* ── BLOCO 1: ORIGEM, DESLOCAMENTO E VACINAÇÃO (22-26) ── */}
       <section className={leish.bloco}>
-        <h3 className={leish.blocoTitulo}>Questionário investigativo</h3>
+        <h3 className={leish.blocoTitulo}>Origem, deslocamento e vacinação</h3>
 
         <div className={leish.linhaCampos}>
           <Campo
@@ -709,99 +721,102 @@ export default function CadastroFichaGrs({ registroInicial = null, onSalvo }) {
           label="O animal ou sua genitora se deslocou para outra área nos últimos 2 anos?"
           valor={form.deslocouOutraArea}
           onChange={(v) => atualizar("deslocouOutraArea", v)}
+          complemento={{
+            tipo: "texto",
+            valor: form.deslocouParaOnde,
+            onChange: (v) => atualizar("deslocouParaOnde", v),
+            placeholder: "Para onde? (município / área)",
+            anexo: {
+              valor: form.deslocouHaQuantoTempo,
+              onChange: (v) => atualizar("deslocouHaQuantoTempo", v),
+              placeholder: "Há quanto tempo? Ex.: 6 meses",
+            },
+          }}
         />
-        <div className={leish.linhaCampos}>
-          <div className={`${styles.field} ${styles.colLg}`}>
-            <label>Para onde?</label>
-            <input
-              value={form.deslocouParaOnde}
-              onChange={(e) => atualizar("deslocouParaOnde", e.target.value)}
-              disabled={form.deslocouOutraArea !== "Sim"}
-              placeholder="Município / área de destino"
-            />
-          </div>
-          <div className={`${styles.field} ${styles.colLg}`}>
-            <label>Há quanto tempo?</label>
-            <input
-              value={form.deslocouHaQuantoTempo}
-              onChange={(e) =>
-                atualizar("deslocouHaQuantoTempo", e.target.value)
-              }
-              disabled={form.deslocouOutraArea !== "Sim"}
-              placeholder="Ex.: 6 meses"
-            />
-          </div>
-        </div>
 
-        <div className={leish.linhaCampos}>
-          <SimNao
-            numero="25"
-            label="O animal está vacinado contra Leishmaniose?"
-            valor={form.vacinado}
-            onChange={(v) => atualizar("vacinado", v)}
-            coluna={styles.colLg}
-          />
-          <SimNao
-            numero="26"
-            label="Existe comprovante (carteira de vacinação) do animal vacinado?"
-            valor={form.comprovanteVacina}
-            onChange={(v) => atualizar("comprovanteVacina", v)}
-            coluna={styles.colLg}
-          />
-        </div>
-        <div className={leish.linhaCampos}>
-          <div className={`${styles.field} ${styles.colSm}`}>
-            <label>Possui assinatura de médico veterinário?</label>
-            <select
-              value={form.assinaturaVet}
-              onChange={(e) => atualizar("assinaturaVet", e.target.value)}
-              disabled={form.comprovanteVacina !== "Sim"}
-            >
-              <option value="">Selecione...</option>
-              {SIM_NAO.map((o) => (
-                <option key={o} value={o}>
-                  {o}
-                </option>
-              ))}
-            </select>
+        <SimNao
+          numero="25"
+          label="O animal está vacinado contra Leishmaniose?"
+          valor={form.vacinado}
+          onChange={(v) => atualizar("vacinado", v)}
+        />
+
+        <div className={fichas.grupo}>
+          <div className={fichas.grupoTitulo}>
+            26. Existe comprovante (carteira de vacinação) do animal vacinado?
           </div>
-          <div className={`${styles.field} ${styles.colLg}`}>
-            <label>Nome do profissional</label>
-            <input
-              value={form.vetNome}
-              onChange={(e) => atualizar("vetNome", e.target.value)}
-              disabled={form.assinaturaVet !== "Sim"}
-              placeholder="Nome do médico veterinário"
-            />
+          <div className={leish.linhaCampos}>
+            <div className={`${styles.field} ${styles.colSm}`}>
+              <label>Possui comprovante</label>
+              <select
+                value={form.comprovanteVacina}
+                onChange={(e) => atualizar("comprovanteVacina", e.target.value)}
+              >
+                <option value="">Selecione...</option>
+                {SIM_NAO.map((o) => (
+                  <option key={o} value={o}>
+                    {o}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className={`${styles.field} ${styles.colSm}`}>
+              <label>Possui assinatura de médico veterinário?</label>
+              <select
+                value={form.assinaturaVet}
+                onChange={(e) => atualizar("assinaturaVet", e.target.value)}
+                disabled={form.comprovanteVacina !== "Sim"}
+              >
+                <option value="">Selecione...</option>
+                {SIM_NAO.map((o) => (
+                  <option key={o} value={o}>
+                    {o}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className={`${styles.field} ${styles.colLg}`}>
+              <label>Nome do profissional</label>
+              <input
+                value={form.vetNome}
+                onChange={(e) => atualizar("vetNome", e.target.value)}
+                disabled={form.assinaturaVet !== "Sim"}
+                placeholder="Nome do médico veterinário"
+              />
+            </div>
           </div>
-          <div className={`${styles.field} ${styles.colSm}`}>
-            <label>CRMV / Nº</label>
-            <div className={styles.rowComposta}>
-              <div className={styles.colControle}>
-                <select
-                  value={form.vetCrmvEstado}
-                  onChange={(e) => atualizar("vetCrmvEstado", e.target.value)}
-                  disabled={form.assinaturaVet !== "Sim"}
-                >
-                  <option value="">UF</option>
-                  {ESTADOS.map((uf) => (
-                    <option key={uf} value={uf}>
-                      {uf}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className={styles.colAnexo}>
-                <input
-                  value={form.vetCrmvNumero}
-                  onChange={(e) => atualizar("vetCrmvNumero", e.target.value)}
-                  disabled={form.assinaturaVet !== "Sim"}
-                  placeholder="Nº"
-                />
-              </div>
+          <div className={leish.linhaCampos}>
+            <div className={`${styles.field} ${styles.colSm}`}>
+              <label>CRMV — estado do conselho</label>
+              <select
+                value={form.vetCrmvEstado}
+                onChange={(e) => atualizar("vetCrmvEstado", e.target.value)}
+                disabled={form.assinaturaVet !== "Sim"}
+              >
+                <option value="">UF</option>
+                {ESTADOS.map((uf) => (
+                  <option key={uf} value={uf}>
+                    {uf}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className={`${styles.field} ${styles.colCrmv}`}>
+              <label>Número de registro</label>
+              <input
+                value={form.vetCrmvNumero}
+                onChange={(e) => atualizar("vetCrmvNumero", e.target.value)}
+                disabled={form.assinaturaVet !== "Sim"}
+                placeholder="Nº do registro no CRMV"
+              />
             </div>
           </div>
         </div>
+      </section>
+
+      {/* ── BLOCO 2: AVALIAÇÃO CLÍNICA (27) ── */}
+      <section className={leish.bloco}>
+        <h3 className={leish.blocoTitulo}>Avaliação clínica do animal</h3>
 
         <SimNao
           numero="27"
@@ -809,61 +824,70 @@ export default function CadastroFichaGrs({ registroInicial = null, onSalvo }) {
           valor={form.sinaisClinicos}
           onChange={(v) => atualizar("sinaisClinicos", v)}
         />
-        <div className={leish.linhaCampos}>
-          <SimNao
-            label="Lesões cutâneas (alopecia, despigmentação, descamação, eczema, dermatites, úlceras, hiperqueratose)"
-            valor={form.lesoesCutaneas}
-            onChange={(v) => atualizar("lesoesCutaneas", v)}
-            coluna={styles.colLg}
-          />
-          <SimNao
-            label="Onicogrifose (crescimento exagerado das unhas)"
-            valor={form.onicogrifose}
-            onChange={(v) => atualizar("onicogrifose", v)}
-            coluna={styles.colLg}
-          />
-        </div>
-        <div className={leish.linhaCampos}>
-          <SimNao
-            label="Lesões oculares (coriza, conjuntivites, ceratites, ceratoconjuntivite, blefarites e/ou uveítes)"
-            valor={form.lesoesOculares}
-            onChange={(v) => atualizar("lesoesOculares", v)}
-            coluna={styles.colLg}
-          />
-          <SimNao
-            label="Estado nutricional satisfatório"
-            valor={form.estadoNutricional}
-            onChange={(v) => atualizar("estadoNutricional", v)}
-            coluna={styles.colLg}
-          />
-        </div>
-        <div className={leish.linhaCampos}>
-          <div className={`${styles.field} ${styles.colFull}`}>
-            <label>
-              Condições nutricionais do animal (quando não satisfatório)
-            </label>
-            <textarea
-              rows={2}
-              value={form.estadoNutricionalDesc}
-              onChange={(e) =>
-                atualizar("estadoNutricionalDesc", e.target.value)
-              }
-              disabled={form.estadoNutricional !== "Não"}
-              placeholder="Descreva as condições nutricionais"
+
+        <div className={fichas.grupo}>
+          <div className={fichas.grupoTitulo}>Sinais clínicos observados</div>
+          <div className={leish.linhaCampos}>
+            <SimNao
+              label="Lesões cutâneas (alopecia, despigmentação, descamação, eczema, dermatites, úlceras, hiperqueratose)"
+              valor={form.lesoesCutaneas}
+              onChange={(v) => atualizar("lesoesCutaneas", v)}
+              coluna={styles.colLg}
+            />
+            <SimNao
+              label="Onicogrifose (crescimento exagerado das unhas)"
+              valor={form.onicogrifose}
+              onChange={(v) => atualizar("onicogrifose", v)}
+              coluna={styles.colLg}
             />
           </div>
+          <div className={leish.linhaCampos}>
+            <SimNao
+              label="Lesões oculares (coriza, conjuntivites, ceratites, ceratoconjuntivite, blefarites e/ou uveítes)"
+              valor={form.lesoesOculares}
+              onChange={(v) => atualizar("lesoesOculares", v)}
+              coluna={styles.colLg}
+            />
+            <SimNao
+              label="Estado nutricional satisfatório"
+              valor={form.estadoNutricional}
+              onChange={(v) => atualizar("estadoNutricional", v)}
+              coluna={styles.colLg}
+            />
+          </div>
+          <div className={leish.linhaCampos}>
+            <div className={`${styles.field} ${styles.colFull}`}>
+              <label>
+                Condições nutricionais do animal (quando não satisfatório)
+              </label>
+              <textarea
+                rows={2}
+                value={form.estadoNutricionalDesc}
+                onChange={(e) =>
+                  atualizar("estadoNutricionalDesc", e.target.value)
+                }
+                disabled={form.estadoNutricional !== "Não"}
+                placeholder="Descreva as condições nutricionais"
+              />
+            </div>
+          </div>
+          <SimNao
+            label="Existem outros achados clínicos não especificados acima?"
+            valor={form.outrosAchados}
+            onChange={(v) => atualizar("outrosAchados", v)}
+            complemento={{
+              tipo: "textarea",
+              valor: form.outrosAchadosDesc,
+              onChange: (v) => atualizar("outrosAchadosDesc", v),
+              placeholder: "Especifique os achados",
+            }}
+          />
         </div>
-        <SimNao
-          label="Existem outros achados clínicos não especificados acima?"
-          valor={form.outrosAchados}
-          onChange={(v) => atualizar("outrosAchados", v)}
-          complemento={{
-            tipo: "textarea",
-            valor: form.outrosAchadosDesc,
-            onChange: (v) => atualizar("outrosAchadosDesc", v),
-            placeholder: "Especifique os achados",
-          }}
-        />
+      </section>
+
+      {/* ── BLOCO 3: TRATAMENTO E DIAGNÓSTICO (28-29) ── */}
+      <section className={leish.bloco}>
+        <h3 className={leish.blocoTitulo}>Tratamento e diagnóstico</h3>
 
         <SimNao
           numero="28"
@@ -871,57 +895,58 @@ export default function CadastroFichaGrs({ registroInicial = null, onSalvo }) {
           valor={form.emTratamento}
           onChange={(v) => atualizar("emTratamento", v)}
         />
-        <div className={leish.linhaCampos}>
-          <div className={`${styles.field} ${styles.colLg}`}>
-            <label>Médico veterinário responsável</label>
-            <input
-              value={form.tratVeterinario}
-              onChange={(e) => atualizar("tratVeterinario", e.target.value)}
-              disabled={form.emTratamento !== "Sim"}
-              placeholder="Nome do médico veterinário"
-            />
-          </div>
-          <div className={`${styles.field} ${styles.colSm}`}>
-            <label>CRMV / Nº</label>
-            <div className={styles.rowComposta}>
-              <div className={styles.colControle}>
-                <input
-                  value={form.tratCrmv}
-                  onChange={(e) => atualizar("tratCrmv", e.target.value)}
-                  disabled={form.emTratamento !== "Sim"}
-                  placeholder="UF"
-                  maxLength={2}
-                />
-              </div>
-              <div className={styles.colAnexo}>
-                <input
-                  value={form.tratCrmvNumero}
-                  onChange={(e) => atualizar("tratCrmvNumero", e.target.value)}
-                  disabled={form.emTratamento !== "Sim"}
-                  placeholder="Nº"
-                />
-              </div>
+
+        <div className={fichas.grupo}>
+          <div className={fichas.grupoTitulo}>Dados do tratamento</div>
+          <div className={leish.linhaCampos}>
+            <div className={`${styles.field} ${styles.colLg}`}>
+              <label>Médico veterinário responsável</label>
+              <input
+                value={form.tratVeterinario}
+                onChange={(e) => atualizar("tratVeterinario", e.target.value)}
+                disabled={form.emTratamento !== "Sim"}
+                placeholder="Nome do médico veterinário"
+              />
+            </div>
+            <div className={`${styles.field} ${styles.colSm}`}>
+              <label>CRMV — UF</label>
+              <input
+                value={form.tratCrmv}
+                onChange={(e) => atualizar("tratCrmv", e.target.value)}
+                disabled={form.emTratamento !== "Sim"}
+                placeholder="UF"
+                maxLength={2}
+              />
+            </div>
+            <div className={`${styles.field} ${styles.colCrmv}`}>
+              <label>Número de registro</label>
+              <input
+                value={form.tratCrmvNumero}
+                onChange={(e) => atualizar("tratCrmvNumero", e.target.value)}
+                disabled={form.emTratamento !== "Sim"}
+                placeholder="Nº do registro no CRMV"
+              />
             </div>
           </div>
-        </div>
-        <div className={leish.linhaCampos}>
-          <div className={`${styles.field} ${styles.colLg}`}>
-            <label>Local e endereço de atendimento</label>
-            <input
-              value={form.tratLocal}
-              onChange={(e) => atualizar("tratLocal", e.target.value)}
-              disabled={form.emTratamento !== "Sim"}
-              placeholder="Clínica e endereço"
-            />
-          </div>
-          <div className={`${styles.field} ${styles.colLg}`}>
-            <label>Medicamento utilizado</label>
-            <input
-              value={form.tratMedicamento}
-              onChange={(e) => atualizar("tratMedicamento", e.target.value)}
-              disabled={form.emTratamento !== "Sim"}
-              placeholder="Medicamento e posologia"
-            />
+          <div className={leish.linhaCampos}>
+            <div className={`${styles.field} ${styles.colLg}`}>
+              <label>Local e endereço do atendimento</label>
+              <input
+                value={form.tratLocal}
+                onChange={(e) => atualizar("tratLocal", e.target.value)}
+                disabled={form.emTratamento !== "Sim"}
+                placeholder="Clínica e endereço"
+              />
+            </div>
+            <div className={`${styles.field} ${styles.colLg}`}>
+              <label>Medicamento utilizado</label>
+              <input
+                value={form.tratMedicamento}
+                onChange={(e) => atualizar("tratMedicamento", e.target.value)}
+                disabled={form.emTratamento !== "Sim"}
+                placeholder="Medicamento e posologia"
+              />
+            </div>
           </div>
         </div>
 
@@ -932,19 +957,55 @@ export default function CadastroFichaGrs({ registroInicial = null, onSalvo }) {
           onChange={(v) => atualizar("laudoExames", v)}
           complemento={{
             tipo: "select",
-            opcoes: ["Sim", "Não"],
+            opcoes: SIM_NAO,
             valor: form.laudoSolicitado,
             onChange: (v) => atualizar("laudoSolicitado", v),
             placeholder: "Cópia solicitada?",
           }}
         />
+      </section>
 
-        <SimNao
-          numero="30"
-          label="O animal suspeito possui contato com outros animais ou com a vizinhança?"
-          valor={form.contatoOutros}
-          onChange={(v) => atualizar("contatoOutros", v)}
-        />
+      {/* ── BLOCO 4: CONTATO, AMBIENTE E INVESTIGAÇÃO (30-34 + coleira) ── */}
+      <section className={leish.bloco}>
+        <h3 className={leish.blocoTitulo}>Contato, ambiente e investigação</h3>
+
+        <div className={leish.linhaCampos}>
+          <SimNao
+            numero="30"
+            label="O animal suspeito possui contato com outros animais ou com a vizinhança?"
+            valor={form.contatoOutros}
+            onChange={(v) => atualizar("contatoOutros", v)}
+            coluna={styles.colLg}
+          />
+          <SimNao
+            numero="34"
+            label="No momento desta investigação o profissional da vigilância em saúde realizou o teste (TR-DPP) no animal suspeito?"
+            valor={form.testeTrDpp}
+            onChange={(v) => atualizar("testeTrDpp", v)}
+            coluna={styles.colLg}
+          />
+        </div>
+
+        <div className={leish.linhaCampos}>
+          <div className={`${styles.field} ${styles.colSm}`}>
+            <label>Resultado do TR-DPP</label>
+            <select
+              value={form.trDppResultado}
+              onChange={(e) => atualizar("trDppResultado", e.target.value)}
+              disabled={form.testeTrDpp !== "Sim"}
+            >
+              <option value="">Selecione...</option>
+              <option value="Reagente">Reagente</option>
+              <option value="Não reagente">Não reagente</option>
+            </select>
+          </div>
+          <SimNao
+            label="O animal foi identificado com coleira repelente contra o vetor da Leishmaniose Visceral?"
+            valor={form.coleiraRepelente}
+            onChange={(v) => atualizar("coleiraRepelente", v)}
+            coluna={styles.colLg}
+          />
+        </div>
 
         <SimNao
           numero="31"
@@ -984,70 +1045,47 @@ export default function CadastroFichaGrs({ registroInicial = null, onSalvo }) {
             placeholder: "Especifique quando Não",
           }}
         />
-
-        <div className={leish.linhaCampos}>
-          <SimNao
-            numero="34"
-            label="No momento desta investigação o profissional da vigilância em saúde realizou o teste (TR-DPP) no animal suspeito?"
-            valor={form.testeTrDpp}
-            onChange={(v) => atualizar("testeTrDpp", v)}
-            coluna={styles.colLg}
-          />
-          <div className={`${styles.field} ${styles.colSm}`}>
-            <label>Resultado</label>
-            <select
-              value={form.trDppResultado}
-              onChange={(e) => atualizar("trDppResultado", e.target.value)}
-              disabled={form.testeTrDpp !== "Sim"}
-            >
-              <option value="">Selecione...</option>
-              <option value="Reagente">Reagente</option>
-              <option value="Não reagente">Não reagente</option>
-            </select>
-          </div>
-        </div>
-
-        <SimNao
-          label="O animal foi identificado com coleira repelente contra o vetor da Leishmaniose Visceral?"
-          valor={form.coleiraRepelente}
-          onChange={(v) => atualizar("coleiraRepelente", v)}
-        />
       </section>
 
       {/* ── 36 AUTORIDADES SANITÁRIAS ── */}
       <section className={leish.bloco}>
         <h3 className={leish.blocoTitulo}>36. Autoridades sanitárias</h3>
-        {[1, 2, 3].map((n) => (
-          <div className={leish.linhaCampos} key={n}>
-            <div className={`${styles.field} ${styles.colLg}`}>
-              <label>Autoridade sanitária {n} — nome</label>
-              <input
-                value={form[`autoridade${n}Nome`]}
-                onChange={(e) =>
-                  atualizar(`autoridade${n}Nome`, e.target.value)
-                }
-              />
-            </div>
-            <div className={`${styles.field} ${styles.colSm}`}>
-              <label>MASP</label>
-              <input
-                value={form[`autoridade${n}Masp`]}
-                onChange={(e) =>
-                  atualizar(`autoridade${n}Masp`, e.target.value)
-                }
-              />
-            </div>
-            <div className={`${styles.field} ${styles.colLg}`}>
-              <label>Função</label>
-              <input
-                value={form[`autoridade${n}Funcao`]}
-                onChange={(e) =>
-                  atualizar(`autoridade${n}Funcao`, e.target.value)
-                }
-              />
-            </div>
+        <div className={fichas.grupo}>
+          <div className={fichas.grupoTitulo}>
+            Autoridade sanitária · MASP · função
           </div>
-        ))}
+          {[1, 2, 3].map((n) => (
+            <div className={leish.linhaCampos} key={n}>
+              <div className={`${styles.field} ${styles.colLg}`}>
+                <label>Autoridade sanitária {n} — nome</label>
+                <input
+                  value={form[`autoridade${n}Nome`]}
+                  onChange={(e) =>
+                    atualizar(`autoridade${n}Nome`, e.target.value)
+                  }
+                />
+              </div>
+              <div className={`${styles.field} ${styles.colSm}`}>
+                <label>MASP</label>
+                <input
+                  value={form[`autoridade${n}Masp`]}
+                  onChange={(e) =>
+                    atualizar(`autoridade${n}Masp`, e.target.value)
+                  }
+                />
+              </div>
+              <div className={`${styles.field} ${styles.colLg}`}>
+                <label>Função</label>
+                <input
+                  value={form[`autoridade${n}Funcao`]}
+                  onChange={(e) =>
+                    atualizar(`autoridade${n}Funcao`, e.target.value)
+                  }
+                />
+              </div>
+            </div>
+          ))}
+        </div>
         <div className={leish.linhaCampos}>
           <div className={`${styles.field} ${styles.colFull}`}>
             <label>Local e data</label>
