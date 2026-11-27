@@ -41,6 +41,15 @@ const TIPOS_RETORNO_ZOONOSE = {
   "Retorno de Leishmaniose": "LEISHMANIOSE",
 };
 
+// Ficha de Fiscalização: o tipo do agendamento é "Retorno de Fiscalização:
+// <Zoonose>" (texto livre), identificado pelo prefixo. Nunca se confunde com
+// Esporotricose nem com Leishmaniose.
+const PREFIXO_RETORNO_FISCALIZACAO = "Retorno de Fiscalização:";
+const ehRetornoFiscalizacao = (tipo) =>
+  String(tipo || "")
+    .trim()
+    .startsWith(PREFIXO_RETORNO_FISCALIZACAO);
+
 export default function AgendaCCZ({ onAbrirProcedimento, onAbrirRetorno }) {
   const hoje = new Date();
   const [ano, setAno] = useState(hoje.getFullYear());
@@ -116,7 +125,11 @@ export default function AgendaCCZ({ onAbrirProcedimento, onAbrirRetorno }) {
   // (Esporotricose/Leishmaniose), com o animal e a data do agendamento.
   const abrirRetorno = (evento) => {
     if (!onAbrirRetorno || !evento.procedimentoId) return;
-    if (!TIPOS_RETORNO_ZOONOSE[evento.tipo]) return;
+    if (
+      !TIPOS_RETORNO_ZOONOSE[evento.tipo] &&
+      !ehRetornoFiscalizacao(evento.tipo)
+    )
+      return;
     setDiaSelecionado(null);
     onAbrirRetorno(evento.procedimentoId);
   };
@@ -303,7 +316,8 @@ export default function AgendaCCZ({ onAbrirProcedimento, onAbrirRetorno }) {
                             Relatório
                           </button>
                         )
-                      ) : TIPOS_RETORNO_ZOONOSE[e.tipo] &&
+                      ) : (TIPOS_RETORNO_ZOONOSE[e.tipo] ||
+                          ehRetornoFiscalizacao(e.tipo)) &&
                         onAbrirRetorno &&
                         e.procedimentoId ? (
                         <button

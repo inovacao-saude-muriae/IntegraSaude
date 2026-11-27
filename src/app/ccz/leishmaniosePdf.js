@@ -18,8 +18,18 @@ const MARGEM_X = 15;
 const LARGURA_UTIL = 180;
 
 const MESES = [
-  "janeiro", "fevereiro", "março", "abril", "maio", "junho",
-  "julho", "agosto", "setembro", "outubro", "novembro", "dezembro",
+  "janeiro",
+  "fevereiro",
+  "março",
+  "abril",
+  "maio",
+  "junho",
+  "julho",
+  "agosto",
+  "setembro",
+  "outubro",
+  "novembro",
+  "dezembro",
 ];
 
 const formatarData = (ymd) => {
@@ -41,13 +51,19 @@ const valor = (v) => {
   return t === "" ? "—" : t;
 };
 
-export async function gerarPdfLeishmaniose(registro) {
+// Núcleo do documento: recebe o título/subtítulo/nota e o registro. É usado
+// pela Leishmaniose e pela Ficha de Fiscalização (qualquer zoonose) — o
+// documento NUNCA apresenta uma zoonose como outra.
+async function gerarDocumentoFiscalizacao(
+  registro,
+  { subtitulo: subtituloDocumento, nota },
+) {
   const base = criarDocumentoCcz({
     logo: await obterLogoCcz(),
     titulo: "FICHA DE FISCALIZAÇÃO E ACOMPANHAMENTO",
-    subtitulo: "LEISHMANIOSE",
+    subtitulo: subtituloDocumento,
     identificacao: `Registro ${valor(registro.id)} · Fiscalização de ${formatarData(registro.dataFiscalizacao)}`,
-    nota: "Verificar as condições de manejo e tratamento de animal positivo para Leishmaniose, com foco na avaliação do risco à saúde pública e da responsabilidade do(a) tutor(a) quanto aos cuidados com o animal e o cumprimento das orientações sanitárias e terapêuticas passadas pelo Médico Veterinário.",
+    nota,
   });
 
   const doc = base.doc;
@@ -58,10 +74,14 @@ export async function gerarPdfLeishmaniose(registro) {
 
   /** Duas colunas de rótulo + valor (mesma apresentação do Histórico). */
   const linha = (rotulo1, valor1, rotulo2, valor2) => {
-    const pares = rotulo2 ? [[rotulo1, valor1], [rotulo2, valor2]] : [[rotulo1, valor1]];
+    const pares = rotulo2
+      ? [
+          [rotulo1, valor1],
+          [rotulo2, valor2],
+        ]
+      : [[rotulo1, valor1]];
     campos(pares, 2);
   };
-
 
   // ── 1. IDENTIFICAÇÃO DO RESPONSÁVEL PELO ANIMAL ────────────────────────
   if (registro.tutorNome) {
@@ -73,9 +93,19 @@ export async function gerarPdfLeishmaniose(registro) {
 
   // ── 2. IDENTIFICAÇÃO DO ANIMAL ─────────────────────────────────────────
   secao(`${registro.tutorNome ? "2" : "1"}. Identificação do Animal`);
-  linha("NOME DO ANIMAL", registro.animalNome || "Sem nome", "ID CCZ", registro.animalId);
+  linha(
+    "NOME DO ANIMAL",
+    registro.animalNome || "Sem nome",
+    "ID CCZ",
+    registro.animalId,
+  );
   linha("ESPÉCIE", registro.animalEspecie, "SEXO", registro.animalSexo);
-  linha("IDADE ESTIMADA", registro.animalIdade, "RAÇA/PELAGEM", registro.animalRacaPelagem);
+  linha(
+    "IDADE ESTIMADA",
+    registro.animalIdade,
+    "RAÇA/PELAGEM",
+    registro.animalRacaPelagem,
+  );
   linha(
     "POSSUI IDENTIFICAÇÃO (COLEIRA OU CHIP)",
     registro.animalIdentificacao,
@@ -137,7 +167,10 @@ export async function gerarPdfLeishmaniose(registro) {
     "QUANDO OCORREU",
     registro.deslocamentoQuando,
   );
-  paragrafo("PRODUTOS UTILIZADOS NA HIGIENIZAÇÃO E RESÍDUOS CONTAMINADOS", registro.produtosHigiene);
+  paragrafo(
+    "PRODUTOS UTILIZADOS NA HIGIENIZAÇÃO E RESÍDUOS CONTAMINADOS",
+    registro.produtosHigiene,
+  );
 
   // ── 5. OUTROS ANIMAIS E PESSOAS ────────────────────────────────────────
   secao("5. Outros Animais e Pessoas na Residência");
@@ -148,12 +181,15 @@ export async function gerarPdfLeishmaniose(registro) {
     registro.outrosComLesoes,
   );
   linha(
-    "PESSOAS COM LESÕES SUSPEITAS DE LEISHMANIOSE CUTÂNEA?",
+    `PESSOAS COM LESÕES SUSPEITAS RELACIONADAS A ${zoonoseRotulo(registro)}?`,
     registro.pessoasComLesoes,
     "ORIENTADAS A PROCURAR ATENDIMENTO MÉDICO?",
     registro.pessoasOrientadas,
   );
-  paragrafo("ESPÉCIES E QUANTIDADES DE OUTROS ANIMAIS", registro.outrosAnimaisDesc);
+  paragrafo(
+    "ESPÉCIES E QUANTIDADES DE OUTROS ANIMAIS",
+    registro.outrosAnimaisDesc,
+  );
 
   // ── 6. CONDIÇÕES DO AMBIENTE ───────────────────────────────────────────
   secao("6. Condições do Ambiente");
@@ -170,8 +206,18 @@ export async function gerarPdfLeishmaniose(registro) {
   // ── 7. CONHECIMENTO E COMPROMETIMENTO ──────────────────────────────────
   if (registro.tutorNome) {
     secao("7. Conhecimento, Comprometimento e Orientações");
-    linha("ORIENTADO SOBRE A ZOONOSE E FORMAS DE TRANSMISSÃO", registro.orientZoonose, "TRATAMENTO CONTÍNUO", registro.orientTratamento);
-    linha("USO CORRETO DA COLEIRA REPELENTE", registro.orientColeira, "CONTATAR O CCZ EM NOVAS LESÕES", registro.orientNovasLesoes);
+    linha(
+      "ORIENTADO SOBRE A ZOONOSE E FORMAS DE TRANSMISSÃO",
+      registro.orientZoonose,
+      "TRATAMENTO CONTÍNUO",
+      registro.orientTratamento,
+    );
+    linha(
+      "USO CORRETO DA COLEIRA REPELENTE",
+      registro.orientColeira,
+      "CONTATAR O CCZ EM NOVAS LESÕES",
+      registro.orientNovasLesoes,
+    );
     linha(
       "CIENTE DA OBRIGATORIEDADE DAS ORIENTAÇÕES SANITÁRIAS E TERAPÊUTICAS",
       registro.orientObrigacoes,
@@ -209,7 +255,10 @@ export async function gerarPdfLeishmaniose(registro) {
     linha("DESFECHO DO CASO", registro.desfecho);
     linha("DATA DO ENCERRAMENTO", formatarData(registro.dataEncerramento));
     linha("ENCERRADO POR", registro.encerradoPorNome);
-    paragrafo("OBSERVAÇÃO / JUSTIFICATIVA DO ENCERRAMENTO", registro.justificativaEncerramento);
+    paragrafo(
+      "OBSERVAÇÃO / JUSTIFICATIVA DO ENCERRAMENTO",
+      registro.justificativaEncerramento,
+    );
   }
 
   // ── 10. ASSINATURAS ────────────────────────────────────────────────────
@@ -254,30 +303,43 @@ export async function gerarPdfLeishmaniose(registro) {
   base.y += 4;
 
   // Assinaturas em espaço livre para assinatura manual, LADO A LADO.
-  const veterinarios = registro.veterinarios?.length ? registro.veterinarios : [];
+  const veterinarios = registro.veterinarios?.length
+    ? registro.veterinarios
+    : [];
 
   const assinaturas = [];
   if (registro.tutorNome) {
-    assinaturas.push({ nome: registro.tutorNome, funcao: "Tutor(a) do animal" });
+    assinaturas.push({
+      nome: registro.tutorNome,
+      funcao: "Tutor(a) do animal",
+    });
   }
   veterinarios.forEach((v, i) => {
     assinaturas.push({
       nome: v.nome,
       funcao:
-        v.cargo || (i === 0 ? "Médico(a) Veterinário(a) do CCZ" : "Médico(a) Veterinário(a)"),
+        v.cargo ||
+        (i === 0
+          ? "Médico(a) Veterinário(a) do CCZ"
+          : "Médico(a) Veterinário(a)"),
       registro: v.registro,
     });
   });
   assinaturas.push({
     nome: registro.coordenadorNome,
-    funcao: registro.coordenadorCargo || "Coordenador(a) e Responsável Técnico(a)",
+    funcao:
+      registro.coordenadorCargo || "Coordenador(a) e Responsável Técnico(a)",
   });
 
   base.assinaturas(assinaturas);
 
   base.finalizar();
 
-  const nomeArquivo = `leishmaniose-${(registro.animalNome || registro.animalId || "ficha")
+  const nomeArquivo = `${slugZoonose(registro)}-${(
+    registro.animalNome ||
+    registro.animalId ||
+    "ficha"
+  )
     .toString()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
@@ -286,4 +348,37 @@ export async function gerarPdfLeishmaniose(registro) {
 
   doc.save(nomeArquivo);
   return doc;
+}
+
+// Zoonose do registro, em caixa alta para os rótulos do documento.
+const zoonoseRotulo = (registro) =>
+  String(registro.zoonose || "LEISHMANIOSE")
+    .trim()
+    .toUpperCase();
+
+// Prefixo do nome do arquivo: a zoonose fiscalizada, sem acentos.
+const slugZoonose = (registro) =>
+  String(registro.zoonose || "leishmaniose")
+    .toString()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-zA-Z0-9]+/g, "-")
+    .toLowerCase()
+    .replace(/^-+|-+$/g, "") || "fiscalizacao";
+
+export async function gerarPdfLeishmaniose(registro) {
+  return gerarDocumentoFiscalizacao(registro, {
+    subtitulo: "LEISHMANIOSE",
+    nota: "Verificar as condições de manejo e tratamento de animal positivo para Leishmaniose, com foco na avaliação do risco à saúde pública e da responsabilidade do(a) tutor(a) quanto aos cuidados com o animal e o cumprimento das orientações sanitárias e terapêuticas passadas pelo Médico Veterinário.",
+  });
+}
+
+// Ficha de Fiscalização de QUALQUER zoonose (texto livre): mesmo padrão
+// visual e mesmas seções, com o título adaptado à zoonose informada.
+export async function gerarPdfFiscalizacao(registro) {
+  const zoonose = String(registro.zoonose || "").trim() || "Zoonose";
+  return gerarDocumentoFiscalizacao(registro, {
+    subtitulo: zoonose.toUpperCase(),
+    nota: `Verificar as condições de manejo e tratamento de animal relacionado à zoonose ${zoonose}, com foco na avaliação do risco à saúde pública e da responsabilidade do(a) tutor(a) quanto aos cuidados com o animal e o cumprimento das orientações sanitárias e terapêuticas passadas pelo Médico Veterinário.`,
+  });
 }

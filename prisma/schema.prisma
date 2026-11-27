@@ -435,6 +435,8 @@ model Animal {
   denuncias              DenunciaCaoAgressivo[]
   esporotricose          Esporotricose[]
   leishmanioses          Leishmaniose[]
+  fiscalizacoes          FiscalizacaoCcz[]
+  fichasGrs              FichaGrs[]
   procedimentos          CadastroProcedimento[]
   termos                 TermoInternacao[]
 
@@ -478,33 +480,33 @@ model TermoInternacao {
 }
 
 model DenunciaCaoAgressivo {
-  id                 String    @id(map: "zoonoses_denuncia_pkey") @db.VarChar(50)
-  dataDenuncia       DateTime? @default(now()) @db.Timestamptz(6)
-  cep                String?   @db.VarChar(10)
-  logradouro         String?   @db.VarChar(200)
-  numero             String?   @db.VarChar(20)
-  complemento        String?   @db.VarChar(100)
-  bairro             String?   @db.VarChar(100)
-  cidade             String?   @default("Muriaé") @db.VarChar(100)
-  uf                 String?   @default("MG") @db.VarChar(2)
-  pontoReferencia    String?   @map("ponto_referencia")
-  descricaoCao       String    @map("descricao_cao")
-  relato             String
-  animalId           String?   @map("animal_id") @db.VarChar(50)
-  causouRisco        String?   @default("Não") @map("causou_risco") @db.VarChar(10)
-  tipo               String    @default("AGRESSIVO") @map("tipo") @db.VarChar(20)
+  id                      String    @id(map: "zoonoses_denuncia_pkey") @db.VarChar(50)
+  dataDenuncia            DateTime? @default(now()) @db.Timestamptz(6)
+  cep                     String?   @db.VarChar(10)
+  logradouro              String?   @db.VarChar(200)
+  numero                  String?   @db.VarChar(20)
+  complemento             String?   @db.VarChar(100)
+  bairro                  String?   @db.VarChar(100)
+  cidade                  String?   @default("Muriaé") @db.VarChar(100)
+  uf                      String?   @default("MG") @db.VarChar(2)
+  pontoReferencia         String?   @map("ponto_referencia")
+  descricaoCao            String    @map("descricao_cao")
+  relato                  String
+  animalId                String?   @map("animal_id") @db.VarChar(50)
+  causouRisco             String?   @default("Não") @map("causou_risco") @db.VarChar(10)
+  tipo                    String    @default("AGRESSIVO") @map("tipo") @db.VarChar(20)
   // Situação da denúncia: Ativa | Inativa. Independente do ARQUIVAMENTO
   // (motivoArquivamento/arquivadaEm), que é outra coisa.
   // Justificativa obrigatória ao inativar; preservada como histórico da última
   // inativação após a reativação.
-  situacao               String    @default("Ativa") @db.VarChar(20)
-  justificativaInativacao String?  @map("justificativa_inativacao") @db.VarChar(500)
+  situacao                String    @default("Ativa") @db.VarChar(20)
+  justificativaInativacao String?   @map("justificativa_inativacao") @db.VarChar(500)
   // Arquivamento: a denúncia não é apagada — sai das listagens operacionais
   // e continua rastreável (histórico, investigação, relatórios).
-  motivoArquivamento String?   @map("motivo_arquivamento")
-  arquivadaEm        DateTime? @map("arquivada_em") @db.Timestamptz(6)
-  arquivadaPor       String?   @map("arquivada_por") @db.VarChar(150)
-  animal             Animal?   @relation(fields: [animalId], references: [id])
+  motivoArquivamento      String?   @map("motivo_arquivamento")
+  arquivadaEm             DateTime? @map("arquivada_em") @db.Timestamptz(6)
+  arquivadaPor            String?   @map("arquivada_por") @db.VarChar(150)
+  animal                  Animal?   @relation(fields: [animalId], references: [id])
 
   @@map("ccz_denuncias")
 }
@@ -563,14 +565,14 @@ model Leishmaniose {
   deslocamentoQuando String? @map("deslocamento_quando") @db.VarChar(150)
 
   // 5. Outros animais e pessoas na residência
-  outrosAnimais     String? @map("outros_animais") @db.VarChar(20)
-  outrosAnimaisDesc String? @map("outros_animais_desc")
-  outrosComLesoes        String? @map("outros_com_lesoes") @db.VarChar(20)
-  outrosComLesoesDesc    String? @map("outros_com_lesoes_desc")
-  pessoasComLesoes       String? @map("pessoas_com_lesoes") @db.VarChar(20)
-  pessoasComLesoesDesc   String? @map("pessoas_com_lesoes_desc")
-  pessoasOrientadas      String? @map("pessoas_orientadas") @db.VarChar(20)
-  pessoasOrientadasDesc  String? @map("pessoas_orientadas_desc")
+  outrosAnimais         String? @map("outros_animais") @db.VarChar(20)
+  outrosAnimaisDesc     String? @map("outros_animais_desc")
+  outrosComLesoes       String? @map("outros_com_lesoes") @db.VarChar(20)
+  outrosComLesoesDesc   String? @map("outros_com_lesoes_desc")
+  pessoasComLesoes      String? @map("pessoas_com_lesoes") @db.VarChar(20)
+  pessoasComLesoesDesc  String? @map("pessoas_com_lesoes_desc")
+  pessoasOrientadas     String? @map("pessoas_orientadas") @db.VarChar(20)
+  pessoasOrientadasDesc String? @map("pessoas_orientadas_desc")
 
   // 6. Condições do ambiente
   condicoesSanitarias String? @map("condicoes_sanitarias") @db.VarChar(20)
@@ -588,13 +590,13 @@ model Leishmaniose {
   comprometimento   String? @map("comprometimento") @db.VarChar(20)
 
   // 8. Conclusão da equipe técnica
-  condutaTutor       String? @map("conduta_tutor") @db.VarChar(30)
-  situacaoGeral      String? @map("situacao_geral") @db.VarChar(80)
-  encAcompanhamento  Boolean @default(false) @map("enc_acompanhamento")
+  condutaTutor         String? @map("conduta_tutor") @db.VarChar(30)
+  situacaoGeral        String? @map("situacao_geral") @db.VarChar(80)
+  encAcompanhamento    Boolean @default(false) @map("enc_acompanhamento")
   encNotificacao       Boolean @default(false) @map("enc_notificacao")
   encMinisterioPublico Boolean @default(false) @map("enc_ministerio_publico")
   encOutrasMedidas     Boolean @default(false) @map("enc_outras_medidas")
-  encOutrasDescricao String? @map("enc_outras_descricao")
+  encOutrasDescricao   String? @map("enc_outras_descricao")
 
   // 9. Assinaturas
   coordenadorNome  String? @map("coordenador_nome") @db.VarChar(150)
@@ -603,13 +605,13 @@ model Leishmaniose {
   // 10. Situação do caso e encerramento do acompanhamento
   // (EM_ACOMPANHAMENTO | ENCERRADO). O encerramento preserva a fiscalização:
   // nada é excluído nem reescrito.
-  situacaoCaso            String    @default("EM_ACOMPANHAMENTO") @map("situacao_caso") @db.VarChar(20)
-  desfecho                String?   @map("desfecho") @db.VarChar(20)
-  dataEncerramento        DateTime? @map("data_encerramento") @db.Date
-  justificativaEncerramento String? @map("justificativa_encerramento")
-  encerradoPorCpf         String?   @map("encerrado_por_cpf") @db.VarChar(11)
-  encerradoPorNome        String?   @map("encerrado_por_nome") @db.VarChar(150)
-  encerradoEm             DateTime? @map("encerrado_em") @db.Timestamptz(6)
+  situacaoCaso              String    @default("EM_ACOMPANHAMENTO") @map("situacao_caso") @db.VarChar(20)
+  desfecho                  String?   @map("desfecho") @db.VarChar(20)
+  dataEncerramento          DateTime? @map("data_encerramento") @db.Date
+  justificativaEncerramento String?   @map("justificativa_encerramento")
+  encerradoPorCpf           String?   @map("encerrado_por_cpf") @db.VarChar(11)
+  encerradoPorNome          String?   @map("encerrado_por_nome") @db.VarChar(150)
+  encerradoEm               DateTime? @map("encerrado_em") @db.Timestamptz(6)
 
   criadoPor String?  @map("criado_por") @db.VarChar(11)
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -655,54 +657,188 @@ model LeishmanioseVeterinario {
   @@map("ccz_leishmaniose_veterinarios")
 }
 
+// ── FICHA DE FISCALIZAÇÃO (CCZ) ───────────────────────────────────────────
+// Fiscalização de QUALQUER zoonose informada livremente pelo profissional
+// (Raiva, Leptospirose, Leishmaniose, ...). Reaproveita o formulário e as
+// regras da Leishmaniose, mas tem TABELA PRÓPRIA: os registros não se
+// misturam com ccz_leishmaniose nem com ccz_esporotricose.
+// Mesmo snapshot histórico da Leishmaniose: animal, tutor e equipe são
+// copiados no momento do salvamento.
+model FiscalizacaoCcz {
+  id               String   @id @default(uuid()) @db.VarChar(50)
+  // Zoonose fiscalizada — texto livre, obrigatório.
+  zoonose          String   @db.VarChar(120)
+  animalId         String   @map("animal_id") @db.VarChar(50)
+  pessoaCpf        String?  @map("pessoa_cpf") @db.VarChar(11)
+  dataFiscalizacao DateTime @map("data_fiscalizacao") @db.Date
+  responsavelCpf   String   @map("responsavel_cpf") @db.VarChar(11)
+  responsavelNome  String   @map("responsavel_nome") @db.VarChar(150)
+  responsavelCargo String?  @map("responsavel_cargo") @db.VarChar(150)
+
+  tutorNome     String? @map("tutor_nome") @db.VarChar(150)
+  tutorCpf      String? @map("tutor_cpf") @db.VarChar(14)
+  tutorEndereco String? @map("tutor_endereco") @db.VarChar(400)
+  tutorTelefone String? @map("tutor_telefone") @db.VarChar(30)
+  tutorBairro   String? @map("tutor_bairro") @db.VarChar(100)
+
+  animalNome          String? @map("animal_nome") @db.VarChar(100)
+  animalEspecie       String? @map("animal_especie") @db.VarChar(50)
+  animalSexo          String? @map("animal_sexo") @db.VarChar(20)
+  animalIdade         String? @map("animal_idade") @db.VarChar(50)
+  animalRacaPelagem   String? @map("animal_raca_pelagem") @db.VarChar(100)
+  animalIdentificacao String? @map("animal_identificacao") @db.VarChar(20)
+
+  apresentaLesoes    String?   @map("apresenta_lesoes") @db.VarChar(20)
+  quaisLesoes        String?   @map("quais_lesoes")
+  emTratamento       String?   @map("em_tratamento") @db.VarChar(20)
+  tratamentoInicio   DateTime? @map("tratamento_inicio") @db.Date
+  profissionalRef    String?   @map("profissional_ref") @db.VarChar(200)
+  medicamentos       String?   @map("medicamentos")
+  posologiaCorreta   String?   @map("posologia_correta") @db.VarChar(20)
+  interrupcao        String?   @map("interrupcao") @db.VarChar(20)
+  interrupcaoMotivo  String?   @map("interrupcao_motivo")
+  retornoVeterinario String?   @map("retorno_veterinario") @db.VarChar(20)
+  retornoData        DateTime? @map("retorno_data") @db.Date
+
+  coleiraRepelente   String? @map("coleira_repelente") @db.VarChar(20)
+  coleiraTroca       String? @map("coleira_troca") @db.VarChar(100)
+  produtosHigiene    String? @map("produtos_higiene")
+  frequenciaHigiene  String? @map("frequencia_higiene") @db.VarChar(100)
+  acessoAreaRural    String? @map("acesso_area_rural") @db.VarChar(20)
+  deslocamento       String? @map("deslocamento") @db.VarChar(20)
+  deslocamentoQuando String? @map("deslocamento_quando") @db.VarChar(150)
+
+  outrosAnimais         String? @map("outros_animais") @db.VarChar(20)
+  outrosAnimaisDesc     String? @map("outros_animais_desc")
+  outrosComLesoes       String? @map("outros_com_lesoes") @db.VarChar(20)
+  outrosComLesoesDesc   String? @map("outros_com_lesoes_desc")
+  pessoasComLesoes      String? @map("pessoas_com_lesoes") @db.VarChar(20)
+  pessoasComLesoesDesc  String? @map("pessoas_com_lesoes_desc")
+  pessoasOrientadas     String? @map("pessoas_orientadas") @db.VarChar(20)
+  pessoasOrientadasDesc String? @map("pessoas_orientadas_desc")
+
+  condicoesSanitarias String? @map("condicoes_sanitarias") @db.VarChar(20)
+  condicoesObs        String? @map("condicoes_obs")
+  riscoDisseminacao   String? @map("risco_disseminacao") @db.VarChar(20)
+  riscoSaudePublica   String? @map("risco_saude_publica") @db.VarChar(20)
+  riscoDescricao      String? @map("risco_descricao")
+
+  orientZoonose     String? @map("orient_zoonose") @db.VarChar(20)
+  orientTratamento  String? @map("orient_tratamento") @db.VarChar(20)
+  orientColeira     String? @map("orient_coleira") @db.VarChar(20)
+  orientNovasLesoes String? @map("orient_novas_lesoes") @db.VarChar(20)
+  orientObrigacoes  String? @map("orient_obrigacoes") @db.VarChar(20)
+  comprometimento   String? @map("comprometimento") @db.VarChar(20)
+
+  condutaTutor         String? @map("conduta_tutor") @db.VarChar(30)
+  situacaoGeral        String? @map("situacao_geral") @db.VarChar(80)
+  encAcompanhamento    Boolean @default(false) @map("enc_acompanhamento")
+  encNotificacao       Boolean @default(false) @map("enc_notificacao")
+  encMinisterioPublico Boolean @default(false) @map("enc_ministerio_publico")
+  encOutrasMedidas     Boolean @default(false) @map("enc_outras_medidas")
+  encOutrasDescricao   String? @map("enc_outras_descricao")
+
+  coordenadorNome  String? @map("coordenador_nome") @db.VarChar(150)
+  coordenadorCargo String? @map("coordenador_cargo") @db.VarChar(150)
+
+  situacaoCaso              String    @default("EM_ACOMPANHAMENTO") @map("situacao_caso") @db.VarChar(20)
+  desfecho                  String?   @map("desfecho") @db.VarChar(20)
+  dataEncerramento          DateTime? @map("data_encerramento") @db.Date
+  justificativaEncerramento String?   @map("justificativa_encerramento")
+  encerradoPorCpf           String?   @map("encerrado_por_cpf") @db.VarChar(11)
+  encerradoPorNome          String?   @map("encerrado_por_nome") @db.VarChar(150)
+  encerradoEm               DateTime? @map("encerrado_em") @db.Timestamptz(6)
+
+  criadoPor String?  @map("criado_por") @db.VarChar(11)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  animal       Animal                       @relation(fields: [animalId], references: [id], onDelete: Cascade)
+  equipe       FiscalizacaoCczEquipe[]
+  veterinarios FiscalizacaoCczVeterinario[]
+
+  @@index([animalId], map: "idx_fiscalizacao_animal")
+  @@index([dataFiscalizacao], map: "idx_fiscalizacao_data")
+  @@index([zoonose], map: "idx_fiscalizacao_zoonose")
+  @@map("ccz_fiscalizacoes")
+}
+
+model FiscalizacaoCczEquipe {
+  id             String          @id @default(uuid()) @db.VarChar(50)
+  fiscalizacaoId String          @map("fiscalizacao_id") @db.VarChar(50)
+  ordem          Int             @default(0)
+  nome           String          @db.VarChar(150)
+  cargo          String?         @db.VarChar(150)
+  usuarioCpf     String?         @map("usuario_cpf") @db.VarChar(11)
+  naoRemovivel   Boolean         @default(false) @map("nao_removivel")
+  fiscalizacao   FiscalizacaoCcz @relation(fields: [fiscalizacaoId], references: [id], onDelete: Cascade)
+
+  @@index([fiscalizacaoId], map: "idx_fiscalizacao_equipe")
+  @@map("ccz_fiscalizacoes_equipe")
+}
+
+model FiscalizacaoCczVeterinario {
+  id             String          @id @default(uuid()) @db.VarChar(50)
+  fiscalizacaoId String          @map("fiscalizacao_id") @db.VarChar(50)
+  ordem          Int             @default(0)
+  nome           String          @db.VarChar(150)
+  registro       String?         @db.VarChar(50)
+  cargo          String?         @db.VarChar(150)
+  principal      Boolean         @default(false)
+  fiscalizacao   FiscalizacaoCcz @relation(fields: [fiscalizacaoId], references: [id], onDelete: Cascade)
+
+  @@index([fiscalizacaoId], map: "idx_fiscalizacao_vet")
+  @@map("ccz_fiscalizacoes_veterinarios")
+}
+
 model Esporotricose {
-  id                       String                @id(map: "zoonoses_esporotricose_pkey") @db.VarChar(50)
-  animalId                 String?               @map("animal_id") @db.VarChar(50)
-  dataVisita               DateTime              @default(dbgenerated("CURRENT_DATE")) @db.Date
-  fiscalResponsavel        String?               @map("fiscal_responsavel") @db.VarChar(150)
-  apresentaLesoes          String?               @default("Sim") @db.VarChar(10)
-  descricaoLesoes          String?               @map("descricao_lesoes")
-  emTratamentoContinuo     String?               @default("Sim") @db.VarChar(10)
-  profissionalServicoRef   String?               @map("profissional_servico_ref") @db.VarChar(150)
-  medicamentosPrescritos   String?               @map("medicamentos_prescritos")
-  interrupcaoTratamento    String?               @default("Não") @db.VarChar(10)
-  retornoVeterinario       String?               @default("Sim") @db.VarChar(10)
-  isolamentoDomiciliar     String?               @default("Sim") @db.VarChar(10)
-  observacoesIsolamento    String?               @map("observacoes_isolamento")
-  acessoRua                String?               @default("Não") @db.VarChar(10)
-  usoEpi                   String?               @default("Sim") @db.VarChar(10)
-  quaisEpis                String?               @map("quais_epis") @db.VarChar(150)
-  higienizacaoAmbiente     String?               @map("higienizacao_ambiente")
-  outrosAnimaisResidencia  String?               @default("Não") @db.VarChar(10)
-  outrosAnimaisDescricao   String?               @map("outros_animais_descricao")
-  pessoasComLesoes         String?               @default("Não") @db.VarChar(10)
-  pessoasLesoesDescricao   String?               @map("pessoas_lesoes_descricao")
-  conclusaoTecnica         String?               @map("conclusao_tecnica")
-  encAcompanhamentoCcz     Boolean?              @default(false) @map("enc_acompanhamento_ccz")
-  encNotificacaoTutor      Boolean?              @default(false) @map("enc_notificacao_tutor")
-  encMinisterioPublico     Boolean?              @default(false) @map("enc_ministerio_publico")
-  encOutrasMedidas         Boolean?              @default(false) @map("enc_outras_medidas")
-  outrasMedidasDescricao   String?               @map("outras_medidas_descricao")
-  createdAt                DateTime?             @default(now()) @map("created_at") @db.Timestamptz(6)
-  cienteContencao          String?               @default("Não") @map("ciente_contencao") @db.VarChar(10)
-  cienteEpi                String?               @default("Não") @map("ciente_epi") @db.VarChar(10)
-  cienteResiduos           String?               @default("Não") @map("ciente_residuos") @db.VarChar(10)
-  cienteTratamentoContinuo String?               @default("Não") @map("ciente_tratamento_continuo") @db.VarChar(10)
-  condicoesGeraisAmbiente  String?               @map("condicoes_gerais_ambiente")
-  descricaoTratamentoVet   String?               @map("descricao_tratamento_vet")
-  emTratamentoVeterinario  String?               @default("Não") @map("em_tratamento_veterinario") @db.VarChar(10)
-  encerrado                Boolean               @default(false)
-  dataEncerramento         DateTime?             @map("data_encerramento") @db.Timestamptz(6)
-  encerradoPor             String?               @map("encerrado_por") @db.VarChar(150)
+  id                        String                @id(map: "zoonoses_esporotricose_pkey") @db.VarChar(50)
+  animalId                  String?               @map("animal_id") @db.VarChar(50)
+  dataVisita                DateTime              @default(dbgenerated("CURRENT_DATE")) @db.Date
+  fiscalResponsavel         String?               @map("fiscal_responsavel") @db.VarChar(150)
+  apresentaLesoes           String?               @default("Sim") @db.VarChar(10)
+  descricaoLesoes           String?               @map("descricao_lesoes")
+  emTratamentoContinuo      String?               @default("Sim") @db.VarChar(10)
+  profissionalServicoRef    String?               @map("profissional_servico_ref") @db.VarChar(150)
+  medicamentosPrescritos    String?               @map("medicamentos_prescritos")
+  interrupcaoTratamento     String?               @default("Não") @db.VarChar(10)
+  retornoVeterinario        String?               @default("Sim") @db.VarChar(10)
+  isolamentoDomiciliar      String?               @default("Sim") @db.VarChar(10)
+  observacoesIsolamento     String?               @map("observacoes_isolamento")
+  acessoRua                 String?               @default("Não") @db.VarChar(10)
+  usoEpi                    String?               @default("Sim") @db.VarChar(10)
+  quaisEpis                 String?               @map("quais_epis") @db.VarChar(150)
+  higienizacaoAmbiente      String?               @map("higienizacao_ambiente")
+  outrosAnimaisResidencia   String?               @default("Não") @db.VarChar(10)
+  outrosAnimaisDescricao    String?               @map("outros_animais_descricao")
+  pessoasComLesoes          String?               @default("Não") @db.VarChar(10)
+  pessoasLesoesDescricao    String?               @map("pessoas_lesoes_descricao")
+  conclusaoTecnica          String?               @map("conclusao_tecnica")
+  encAcompanhamentoCcz      Boolean?              @default(false) @map("enc_acompanhamento_ccz")
+  encNotificacaoTutor       Boolean?              @default(false) @map("enc_notificacao_tutor")
+  encMinisterioPublico      Boolean?              @default(false) @map("enc_ministerio_publico")
+  encOutrasMedidas          Boolean?              @default(false) @map("enc_outras_medidas")
+  outrasMedidasDescricao    String?               @map("outras_medidas_descricao")
+  createdAt                 DateTime?             @default(now()) @map("created_at") @db.Timestamptz(6)
+  cienteContencao           String?               @default("Não") @map("ciente_contencao") @db.VarChar(10)
+  cienteEpi                 String?               @default("Não") @map("ciente_epi") @db.VarChar(10)
+  cienteResiduos            String?               @default("Não") @map("ciente_residuos") @db.VarChar(10)
+  cienteTratamentoContinuo  String?               @default("Não") @map("ciente_tratamento_continuo") @db.VarChar(10)
+  condicoesGeraisAmbiente   String?               @map("condicoes_gerais_ambiente")
+  descricaoTratamentoVet    String?               @map("descricao_tratamento_vet")
+  emTratamentoVeterinario   String?               @default("Não") @map("em_tratamento_veterinario") @db.VarChar(10)
+  encerrado                 Boolean               @default(false)
+  dataEncerramento          DateTime?             @map("data_encerramento") @db.Timestamptz(6)
+  encerradoPor              String?               @map("encerrado_por") @db.VarChar(150)
   // Encerramento do acompanhamento (desfecho informado pelo profissional).
-  desfecho                 String?               @db.VarChar(40)
-  justificativaEncerramento String?              @map("justificativa_encerramento")
-  encerradoPorCpf          String?               @map("encerrado_por_cpf") @db.VarChar(11)
-  encerradoEm              DateTime?             @map("encerrado_em") @db.Timestamptz(6)
-  incinerado               String?               @default("") @map("incinerado") @db.VarChar(20)
-  dataIncineracao          DateTime?             @map("data_incineracao") @db.Timestamptz(6)
-  animal                   Animal?               @relation(fields: [animalId], references: [id])
-  visitas                  EsporotricoseVisita[]
+  desfecho                  String?               @db.VarChar(40)
+  justificativaEncerramento String?               @map("justificativa_encerramento")
+  encerradoPorCpf           String?               @map("encerrado_por_cpf") @db.VarChar(11)
+  encerradoEm               DateTime?             @map("encerrado_em") @db.Timestamptz(6)
+  incinerado                String?               @default("") @map("incinerado") @db.VarChar(20)
+  dataIncineracao           DateTime?             @map("data_incineracao") @db.Timestamptz(6)
+  animal                    Animal?               @relation(fields: [animalId], references: [id])
+  visitas                   EsporotricoseVisita[]
 
   @@map("ccz_esporotricose")
 }
@@ -1025,4 +1161,125 @@ model AuditoriaUnificacao {
   @@index([pessoaPrincipalCpf], map: "idx_auditoria_unif_principal")
   @@index([createdAt], map: "idx_auditoria_unif_data")
   @@map("auditoria_unificacoes")
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// FICHA GRS — QUESTIONÁRIO/ROTEIRO INVESTIGATIVO DE LEISHMANIOSE (CCZ)
+// Registros PRÓPRIOS, independentes de Leishmaniose, Esporotricose e Ficha de
+// Fiscalização. Guarda cópia histórica (snapshot) do tutor, do animal e do
+// profissional responsável na data da investigação: alterações posteriores
+// nos cadastros centrais NÃO reescrevem as fichas já emitidas.
+// A numeração das questões é a do documento oficial (01 a 37).
+// ═══════════════════════════════════════════════════════════════════════════
+model FichaGrs {
+  id        String  @id @default(uuid()) @db.VarChar(50)
+  numero    Int?    @unique @db.Integer
+  animalId  String  @map("animal_id") @db.VarChar(50)
+  pessoaCpf String? @map("pessoa_cpf") @db.VarChar(11)
+
+  // 01-03 Investigação
+  srsGrs           String?   @map("srs_grs") @db.VarChar(150)
+  municipio        String?   @db.VarChar(150)
+  dataInvestigacao DateTime? @map("data_investigacao") @db.Date
+
+  // 04-12 Proprietário / responsável pelo animal (snapshot)
+  propNome         String? @map("prop_nome") @db.VarChar(150)
+  propNaturalidade String? @map("prop_naturalidade") @db.VarChar(150)
+  propRg           String? @map("prop_rg") @db.VarChar(30)
+  propCpf          String? @map("prop_cpf") @db.VarChar(14)
+  propProfissao    String? @map("prop_profissao") @db.VarChar(150)
+  propEndereco     String? @map("prop_endereco")
+  propTelefone     String? @map("prop_telefone") @db.VarChar(30)
+  propCep          String? @map("prop_cep") @db.VarChar(15)
+  propMunicipio    String? @map("prop_municipio") @db.VarChar(150)
+
+  // 13-18 Animal (snapshot)
+  animalNome    String? @map("animal_nome") @db.VarChar(100)
+  animalSexo    String? @map("animal_sexo") @db.VarChar(20)
+  animalPelagem String? @map("animal_pelagem") @db.VarChar(100)
+  animalPorte   String? @map("animal_porte") @db.VarChar(30)
+  animalIdade   String? @map("animal_idade") @db.VarChar(50)
+  animalRaca    String? @map("animal_raca") @db.VarChar(100)
+
+  // 22-24
+  municipioOrigem       String? @map("municipio_origem") @db.VarChar(150)
+  qtdCaes               Int?    @map("qtd_caes")
+  deslocouOutraArea     String? @map("deslocou_outra_area") @db.VarChar(10)
+  deslocouParaOnde      String? @map("deslocou_para_onde") @db.VarChar(200)
+  deslocouHaQuantoTempo String? @map("deslocou_ha_quanto_tempo") @db.VarChar(100)
+
+  // 25-26
+  vacinado          String? @map("vacinado") @db.VarChar(10)
+  comprovanteVacina String? @map("comprovante_vacina") @db.VarChar(10)
+  assinaturaVet     String? @map("assinatura_vet") @db.VarChar(10)
+  vetNome           String? @map("vet_nome") @db.VarChar(150)
+  vetCrmv           String? @map("vet_crmv") @db.VarChar(30)
+  vetCrmvNumero     String? @map("vet_crmv_numero") @db.VarChar(30)
+  vetCrmvEstado     String? @map("vet_crmv_estado") @db.VarChar(2)
+
+  // 27 — sinais clínicos
+  sinaisClinicos        String? @map("sinais_clinicos") @db.VarChar(10)
+  lesoesCutaneas        String? @map("lesoes_cutaneas") @db.VarChar(10)
+  onicogrifose          String? @map("onicogrifose") @db.VarChar(10)
+  lesoesOculares        String? @map("lesoes_oculares") @db.VarChar(10)
+  estadoNutricional     String? @map("estado_nutricional") @db.VarChar(10)
+  estadoNutricionalDesc String? @map("estado_nutricional_desc")
+  outrosAchados         String? @map("outros_achados") @db.VarChar(10)
+  outrosAchadosDesc     String? @map("outros_achados_desc")
+
+  // 28 — tratamento
+  emTratamento    String? @map("em_tratamento") @db.VarChar(10)
+  tratVeterinario String? @map("trat_veterinario") @db.VarChar(150)
+  tratCrmv        String? @map("trat_crmv") @db.VarChar(30)
+  tratCrmvNumero  String? @map("trat_crmv_numero") @db.VarChar(30)
+  tratLocal       String? @map("trat_local")
+  tratMedicamento String? @map("trat_medicamento")
+
+  // 29-34
+  laudoExames             String? @map("laudo_exames") @db.VarChar(10)
+  laudoSolicitado         String? @map("laudo_solicitado") @db.VarChar(10)
+  contatoOutros           String? @map("contato_outros") @db.VarChar(10)
+  viajouFora              String? @map("viajou_fora") @db.VarChar(10)
+  viajouForaDesc          String? @map("viajou_fora_desc")
+  pessoaDoenca            String? @map("pessoa_doenca") @db.VarChar(10)
+  pessoaDoencaDesc        String? @map("pessoa_doenca_desc")
+  condicoesSanitarias     String? @map("condicoes_sanitarias") @db.VarChar(10)
+  condicoesSanitariasDesc String? @map("condicoes_sanitarias_desc")
+  testeTrDpp              String? @map("teste_tr_dpp") @db.VarChar(10)
+  trDppResultado          String? @map("tr_dpp_resultado") @db.VarChar(20)
+  coleiraRepelente        String? @map("coleira_repelente") @db.VarChar(10)
+
+  // 36 — autoridades sanitárias e assinaturas
+  autoridade1Nome   String? @map("autoridade1_nome") @db.VarChar(150)
+  autoridade1Masp   String? @map("autoridade1_masp") @db.VarChar(50)
+  autoridade1Funcao String? @map("autoridade1_funcao") @db.VarChar(150)
+  autoridade2Nome   String? @map("autoridade2_nome") @db.VarChar(150)
+  autoridade2Masp   String? @map("autoridade2_masp") @db.VarChar(50)
+  autoridade2Funcao String? @map("autoridade2_funcao") @db.VarChar(150)
+  autoridade3Nome   String? @map("autoridade3_nome") @db.VarChar(150)
+  autoridade3Masp   String? @map("autoridade3_masp") @db.VarChar(50)
+  autoridade3Funcao String? @map("autoridade3_funcao") @db.VarChar(150)
+  localData         String? @map("local_data") @db.VarChar(200)
+
+  // 37 — testemunhas (recusa/ausência do responsável)
+  testemunha1Nome     String? @map("testemunha1_nome") @db.VarChar(150)
+  testemunha1Rg       String? @map("testemunha1_rg") @db.VarChar(30)
+  testemunha1Endereco String? @map("testemunha1_endereco")
+  testemunha2Nome     String? @map("testemunha2_nome") @db.VarChar(150)
+  testemunha2Rg       String? @map("testemunha2_rg") @db.VarChar(30)
+  testemunha2Endereco String? @map("testemunha2_endereco")
+
+  // Responsável pelo preenchimento (sessão autenticada)
+  responsavelCpf  String? @map("responsavel_cpf") @db.VarChar(11)
+  responsavelNome String? @map("responsavel_nome") @db.VarChar(150)
+
+  criadoPor String?  @map("criado_por") @db.VarChar(11)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  animal Animal @relation(fields: [animalId], references: [id], onDelete: Cascade)
+
+  @@index([animalId], map: "idx_ficha_grs_animal")
+  @@index([dataInvestigacao], map: "idx_ficha_grs_data")
+  @@map("ccz_fichas_grs")
 }

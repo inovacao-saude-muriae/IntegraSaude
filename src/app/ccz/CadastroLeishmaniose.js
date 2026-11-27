@@ -67,6 +67,8 @@ const FORM_VAZIO = {
   riscoSaudePublica: "",
   riscoDescricao: "",
   // 8. Orientações
+  // Zoonose fiscalizada (Ficha de Fiscalização). Nunca pré-preenchida.
+  zoonose: "",
   orientZoonose: "",
   orientTratamento: "",
   orientColeira: "",
@@ -182,9 +184,19 @@ function SimNao({
   );
 }
 
+// Formulário da fiscalização. É o MESMO formulário para a Leishmaniose e para
+// a Ficha de Fiscalização (qualquer zoonose): o que muda é o conjunto de
+// ações (`acoes`) e a flag `exigirZoonose`, nunca a estrutura. Assim as regras,
+// validações, etapas e condicionais ficam em um único lugar.
 export default function CadastroLeishmaniose({
   registroInicial = null,
   onSalvo,
+  acoes = {
+    obterDadosFormulario: obterDadosFormularioLeishmaniose,
+    buscarAnimais: buscarAnimaisLeishmaniose,
+    salvar: salvarLeishmaniose,
+  },
+  exigirZoonose = false,
 }) {
   const [form, setForm] = useState(
     registroInicial
@@ -258,7 +270,7 @@ export default function CadastroLeishmaniose({
 
   useEffect(() => {
     let ativo = true;
-    obterDadosFormularioLeishmaniose().then((res) => {
+    acoes.obterDadosFormulario().then((res) => {
       if (!ativo || !res?.success) return;
       setResponsavel(res.responsavel || { nome: "", cpf: "", cargo: "" });
       setPodeEditar(Boolean(res.podeEditar));
@@ -316,7 +328,7 @@ export default function CadastroLeishmaniose({
 
     setAnimalBuscando(true);
     setAnimalDropAberto(true);
-    buscarAnimaisLeishmaniose(valor === " " ? "" : valor.trim()).then((res) => {
+    acoes.buscarAnimais(valor === " " ? "" : valor.trim()).then((res) => {
       setAnimalResultados(res?.success ? res.data : []);
       setAnimalBuscando(false);
     });
@@ -396,6 +408,11 @@ export default function CadastroLeishmaniose({
         setErro("Informe a data da fiscalização para continuar.");
         return false;
       }
+      // Ficha de Fiscalização: a zoonose é obrigatória e NUNCA vem preenchida.
+      if (exigirZoonose && !String(form.zoonose || "").trim()) {
+        setErro("Informe a zoonose que está sendo fiscalizada.");
+        return false;
+      }
     }
     if (retornoCczInvalido()) {
       setErro("Adicione ao menos uma data na Agenda de Acompanhamento.");
@@ -446,7 +463,7 @@ export default function CadastroLeishmaniose({
 
     setSalvando(true);
     try {
-      const res = await salvarLeishmaniose({
+      const res = await acoes.salvar({
         ...form,
         retornoData: form.encAcompanhamento ? form.visitas[0]?.data || "" : "",
         equipe: form.equipe,
@@ -498,6 +515,23 @@ export default function CadastroLeishmaniose({
               <h3 className={leish.blocoTitulo}>
                 Identificação do Animal e Condição Clínica
               </h3>
+
+              {/* ── ZOONOSE FISCALIZADA (Ficha de Fiscalização) ── */}
+              {exigirZoonose && (
+                <div className={leish.linhaCampos}>
+                  <div className={`${styles.field} ${styles.colFull}`}>
+                    <label>
+                      Zoonose Fiscalizada <span className={leish.req}>*</span>
+                    </label>
+                    <input
+                      value={form.zoonose || ""}
+                      onChange={(e) => atualizar("zoonose", e.target.value)}
+                      placeholder="Informe a zoonose que está sendo fiscalizada"
+                      maxLength={120}
+                    />
+                  </div>
+                </div>
+              )}
 
               {/* ── IDENTIFICAÇÃO DO ANIMAL ── */}
               <div className={leish.grid2}>

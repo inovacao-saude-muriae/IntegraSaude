@@ -62,13 +62,13 @@ const menuSections = [
           </svg>
         ),
         subItems: [
+          // Dashboard: mesmo lugar da Auditoria de Alterações (substitui o antigo).
+          { name: "Dashboard", tab: "DASHBOARD", visivelSe: "REGULACAO" },
           { name: "Novo Pedido", tab: "NOVO_PEDIDO", visivelSe: "REGULACAO" },
           { name: "Lista de Espera", tab: "LISTA_ESPERA", visivelSe: "REGULACAO" },
           { name: "Liberados", tab: "LIBERADOS", visivelSe: "REGULACAO" },
           { name: "Financeiro", tab: "FINANCEIRO", visivelSe: "REGULACAO_ADMIN" },
-          { name: "separator", isSeparator: true, visivelSe: "REGULACAO" },
-          // Dashboard: mesmo lugar da Auditoria de Alterações (substitui o antigo).
-          { name: "Dashboard", tab: "DASHBOARD", visivelSe: "REGULACAO" },
+          { name: "separator", isSeparator: true, visivelSe: "REGULACAO" },          
           // Auditoria: GESTOR ou ADMIN da Regulação (regra revisada).
           { name: "Auditoria de Alterações", tab: "AUDITORIA", visivelSe: "REGULACAO_ADMIN" },
         ],
@@ -124,6 +124,11 @@ const menuSections = [
             visivelSe: "PROCESSOS",
             nestedItems: [
               {
+                name: "Dashboard",
+                path: "/camara-tecnica/processos/dashboard",
+                visivelSe: "PROCESSOS",
+              },
+              {
                 name: "Novo Processo",
                 path: "/camara-tecnica/processos",
                 visivelSe: "PROCESSOS",
@@ -133,11 +138,7 @@ const menuSections = [
                 path: "/camara-tecnica/processos/bloqueio",
                 visivelSe: "PROCESSOS",
               },
-              {
-                name: "Dashboard",
-                path: "/camara-tecnica/processos/dashboard",
-                visivelSe: "PROCESSOS",
-              },
+              
             ],
           },
           // Processos Administrativos: área separada, para desenvolvimento
@@ -234,6 +235,12 @@ const menuSections = [
             nestedItems: [
               { name: "Esporotricose", path: "/ccz?tab=ESPOROTRICOSE", visivelSe: "CCZ" },
               { name: "Leishmaniose", path: "/ccz?tab=LEISHMANIOSE", visivelSe: "CCZ" },
+              {
+                name: "Ficha de Fiscalização",
+                path: "/ccz?tab=FICHA_FISCALIZACAO",
+                visivelSe: "CCZ",
+              },
+              { name: "Ficha GRS", path: "/ccz?tab=FICHA_GRS", visivelSe: "CCZ" },
             ],
           },
           {

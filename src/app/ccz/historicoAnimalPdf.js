@@ -389,9 +389,17 @@ export async function gerarHistoricoCompletoPdf(dados) {
   };
   // Tipo de atendimento: registro inicial x retorno.
   const tipoAtendimento = (r) => {
-    if (r.origem === "ESPORO_VISITA" || r.origem === "LEISHMANIOSE_RETORNO")
+    if (
+      r.origem === "ESPORO_VISITA" ||
+      r.origem === "LEISHMANIOSE_RETORNO" ||
+      r.origem === "FISCALIZACAO_RETORNO"
+    )
       return "Retorno";
-    if (r.origem === "ESPOROTRICOSE" || r.origem === "LEISHMANIOSE")
+    if (
+      r.origem === "ESPOROTRICOSE" ||
+      r.origem === "LEISHMANIOSE" ||
+      r.origem === "FISCALIZACAO"
+    )
       return "Fiscalização";
     if (r.origem === "PROCEDIMENTO") return "Procedimento";
     return "—";
@@ -464,6 +472,39 @@ export async function gerarHistoricoCompletoPdf(dados) {
           valorDetalhe(r, "Observações gerais") ||
           r.resumo ||
           "—",
+      }),
+    },
+    {
+      // Ficha de Fiscalização: tabela própria, identificada pela zoonose
+      // informada. Nunca se mistura com Leishmaniose nem com Esporotricose.
+      origem: ["FISCALIZACAO", "FISCALIZACAO_RETORNO"],
+      titulo: "Ficha de Fiscalização",
+      vazio: "Nenhuma fiscalização registrada.",
+      colunas: [
+        { titulo: "Data", largura: 0.7, chave: "data" },
+        { titulo: "Zoonose Fiscalizada", largura: 1.6, chave: "zoonose" },
+        { titulo: "Tipo de Atendimento", largura: 1.3, chave: "atendimento" },
+        { titulo: "Situação do Caso", largura: 1.4, chave: "situacao" },
+        { titulo: "Conduta / Encaminhamentos", largura: 3.8, chave: "conduta" },
+      ],
+      montar: (r) => ({
+        data: formatarData(r.data),
+        zoonose: valorDetalhe(r, "Zoonose fiscalizada"),
+        atendimento: tipoAtendimento(r),
+        situacao: [
+          valorDetalhe(r, "Situação do caso") || "Em acompanhamento",
+          valorDetalhe(r, "Desfecho do caso"),
+        ]
+          .filter((v) => v && v !== "—")
+          .join(" · "),
+        conduta: [
+          valorDetalhe(r, "Conduta do tutor"),
+          valorDetalhe(r, "Situação geral") &&
+            `Situação geral: ${valorDetalhe(r, "Situação geral")}`,
+          valorDetalhe(r, "Acompanhamento pelo CCZ"),
+        ]
+          .filter((v) => v && v !== "—")
+          .join(" · "),
       }),
     },
     {

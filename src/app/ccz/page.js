@@ -13,6 +13,8 @@ import DenunciasTab from "./DenunciasTab";
 import AgendaCCZ from "./AgendaCCZ";
 import TermosEmBranco from "./TermosEmBranco";
 import LeishmanioseTab from "./LeishmanioseTab";
+import FiscalizacaoTab from "./FiscalizacaoTab";
+import FichaGrsTab from "./FichaGrsTab";
 import {
   obterProcedimento,
   obterRetornoAgendado,
@@ -130,6 +132,8 @@ function CczPageContent() {
   // Reaproveita o MESMO formulário (Novo Registro) da Esporotricose e da
   // Leishmaniose: só o animal e a data da visita são pré-selecionados.
   const [retornoInicial, setRetornoInicial] = useState(null);
+  // Ficha GRS: id da ficha aberta para edição (vinda da consulta).
+  const [edicaoGrsId, setEdicaoGrsId] = useState(null);
   const abrirRetorno = async (procedimentoId) => {
     const res = await obterRetornoAgendado(procedimentoId);
     if (!res.success) {
@@ -202,6 +206,31 @@ function CczPageContent() {
         onRetornoConcluido={fecharRetorno}
       />
     );
+  } else if (activeTab === "FICHA_FISCALIZACAO") {
+    // CCZ > Zoonoses > Ficha de Fiscalização: abas próprias (Novo Registro /
+    // Consultar Registros). Reaproveita o formulário da Leishmaniose, mas os
+    // registros são próprios (ccz_fiscalizacoes) e a zoonose é informada
+    // livremente. Um retorno aberto pela Agenda entra já identificado.
+    conteudo = (
+      <FiscalizacaoTab
+        key={retornoInicial?.procedimentoId || "ficha-fiscalizacao"}
+        retornoInicial={
+          retornoInicial?.zoonose === "FISCALIZACAO" ? retornoInicial : null
+        }
+        onRetornoConcluido={fecharRetorno}
+      />
+    );
+  } else if (activeTab === "FICHA_GRS") {
+    // CCZ > Zoonoses > Ficha GRS: abas próprias (Novo Registro / Consultar
+    // Registros). Questionário/Roteiro Investigativo de Leishmaniose, com
+    // tabela própria (ccz_fichas_grs) e snapshot histórico do animal e tutor.
+    conteudo = (
+      <FichaGrsTab
+        key={edicaoGrsId || "ficha-grs"}
+        fichaId={edicaoGrsId}
+        onEditar={(id) => setEdicaoGrsId(id)}
+      />
+    );
   } else if (activeTab === "ANIMAIS") {
     // CCZ > Zoonoses > Animais: abas próprias (Novo Registro / Consultar
     // Registros) no mesmo padrão da Leishmaniose e da Esporotricose.
@@ -242,6 +271,8 @@ function CczPageContent() {
     activeTab !== "AGENDA" &&
     activeTab !== "TERMOS" &&
     activeTab !== "LEISHMANIOSE" &&
+    activeTab !== "FICHA_FISCALIZACAO" &&
+    activeTab !== "FICHA_GRS" &&
     activeTab !== "ESPOROTRICOSE" &&
     activeTab !== "PROCEDIMENTOS" &&
     activeTab !== "ANIMAIS" &&

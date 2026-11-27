@@ -1133,6 +1133,16 @@ const TIPOS_RETORNO = {
   [RETORNO_LEISHMANIOSE]: "LEISHMANIOSE",
 };
 
+// Ficha de Fiscalização (qualquer zoonose): o tipo do procedimento é o rótulo
+// "Retorno de Fiscalização: <Zoonose>" gravado ao agendar. Identificado pelo
+// prefixo — nunca confundido com Esporotricose nem com Leishmaniose.
+const PREFIXO_RETORNO_FISCALIZACAO = "Retorno de Fiscalização:";
+const ehRetornoAgendado = (tipo) => Boolean(TIPOS_RETORNO[tipo]);
+const ehRetornoFiscalizacao = (tipo) =>
+  String(tipo || "").trim().startsWith(PREFIXO_RETORNO_FISCALIZACAO);
+const zoonoseDoTipo = (tipo) =>
+  String(tipo || "").replace(PREFIXO_RETORNO_FISCALIZACAO, "").trim();
+
 const ISO_DIA = (d) => (d ? new Date(d).toISOString().slice(0, 10) : "");
 
 // Data de ENCERRAMENTO gravada ao meio-dia UTC (dia escolhido no modal): o dia
@@ -1174,6 +1184,7 @@ export async function obterFichaCompleta(animalId) {
           orderBy: { dataVisita: "desc" },
         },
         leishmanioses: { orderBy: { dataFiscalizacao: "desc" } },
+        fiscalizacoes: { orderBy: { dataFiscalizacao: "desc" } },
         denuncias: { orderBy: { dataDenuncia: "desc" } },
       },
     });
@@ -1634,6 +1645,101 @@ export async function obterFichaCompleta(animalId) {
       });
     }
 
+    // ── FICHA DE FISCALIZAÇÃO (qualquer zoonose) ──────────────────────────
+    // Funcionalidade independente: registros próprios (ccz_fiscalizacoes),
+    // agrupados aqui e identificados pela zoonose informada. Nunca se misturam
+    // com Leishmaniose nem com Esporotricose.
+    for (const f of animal.fiscalizacoes || []) {
+      historico.push({
+        chave: `FISCALIZACAO:${f.id}`,
+        origem: "FISCALIZACAO",
+        origemId: f.id,
+        data: ISO_DIA(f.dataFiscalizacao),
+        tipo: "Ficha de Fiscalização",
+        titulo: `Fiscalização de ${f.zoonose}`,
+        subtitulo:
+          f.situacaoCaso === "ENCERRADO"
+            ? `Encerrado${f.desfecho ? ` — ${f.desfecho}` : ""}`
+            : f.situacaoGeral || "",
+        situacaoCaso:
+          f.situacaoCaso === "ENCERRADO" ? "ENCERRADO" : "EM_ACOMPANHAMENTO",
+        situacaoLabel:
+          f.situacaoCaso === "ENCERRADO" ? "Encerrado" : "Em acompanhamento",
+        desfecho: f.desfecho || "",
+        dataEncerramento: ISO_DIA_ENCERRAMENTO(f.dataEncerramento),
+        justificativaEncerramento: f.justificativaEncerramento || "",
+        finalidade: "Ficha de Fiscalização",
+        finalidadeDetalhe: `${f.zoonose} · fiscalização ${f.id}`,
+        dataRetorno: ISO_DIA(f.retornoData),
+        resumo: f.condicoesObs || f.riscoDescricao || "",
+        detalhes: [
+          { rotulo: "Zoonose fiscalizada", valor: f.zoonose || "" },
+          { rotulo: "Data da fiscalização", valor: dataBR(f.dataFiscalizacao) },
+          {
+            rotulo: "Responsável",
+            valor: [f.responsavelNome, f.responsavelCargo]
+              .filter(Boolean)
+              .join(" — "),
+          },
+          {
+            rotulo: "Animal (na data)",
+            valor: [f.animalNome, f.animalEspecie, f.animalSexo, f.animalIdade]
+              .filter(Boolean)
+              .join(" · "),
+          },
+          { rotulo: "Raça / pelagem (na data)", valor: f.animalRacaPelagem || "" },
+          { rotulo: "Identificação (na data)", valor: f.animalIdentificacao || "" },
+          { rotulo: "Tutor (na data)", valor: f.tutorNome || "" },
+          { rotulo: "Apresenta lesões", valor: f.apresentaLesoes || "" },
+          { rotulo: "Quais lesões", valor: f.quaisLesoes || "" },
+          { rotulo: "Em tratamento", valor: f.emTratamento || "" },
+          { rotulo: "Início do tratamento", valor: dataBR(f.tratamentoInicio) },
+          { rotulo: "Profissional de referência", valor: f.profissionalRef || "" },
+          { rotulo: "Medicamentos", valor: f.medicamentos || "" },
+          { rotulo: "Posologia correta", valor: f.posologiaCorreta || "" },
+          { rotulo: "Interrupção do tratamento", valor: f.interrupcao || "" },
+          { rotulo: "Motivo da interrupção", valor: f.interrupcaoMotivo || "" },
+          { rotulo: "Retorno veterinário", valor: f.retornoVeterinario || "" },
+          { rotulo: "Coleira repelente", valor: f.coleiraRepelente || "" },
+          { rotulo: "Produtos de higiene", valor: f.produtosHigiene || "" },
+          { rotulo: "Acesso a área rural", valor: f.acessoAreaRural || "" },
+          { rotulo: "Deslocamento", valor: f.deslocamento || "" },
+          { rotulo: "Outros animais", valor: f.outrosAnimais || "" },
+          { rotulo: "Pessoas com lesões", valor: f.pessoasComLesoes || "" },
+          { rotulo: "Condições sanitárias", valor: f.condicoesSanitarias || "" },
+          { rotulo: "Risco à saúde pública", valor: f.riscoSaudePublica || "" },
+          { rotulo: "Conduta do tutor", valor: f.condutaTutor || "" },
+          { rotulo: "Situação geral", valor: f.situacaoGeral || "" },
+          {
+            rotulo: "Acompanhamento pelo CCZ",
+            valor: f.encAcompanhamento ? "Sim" : "Não",
+          },
+          {
+            rotulo: "Situação do caso",
+            valor:
+              f.situacaoCaso === "ENCERRADO"
+                ? "Encerrado"
+                : "Em acompanhamento",
+          },
+          ...(f.situacaoCaso === "ENCERRADO"
+            ? [
+                { rotulo: "Desfecho do caso", valor: f.desfecho || "" },
+                {
+                  rotulo: "Data do encerramento",
+                  valor: dataBR(ISO_DIA_ENCERRAMENTO(f.dataEncerramento)),
+                },
+                { rotulo: "Encerrado por", valor: f.encerradoPorNome || "" },
+                {
+                  rotulo: "Observação / justificativa do encerramento",
+                  valor: f.justificativaEncerramento || "",
+                  largo: true,
+                },
+              ]
+            : []),
+        ],
+      });
+    }
+
     // ── RETORNOS REALIZADOS (Agenda do CCZ) ────────────────────────────────
     // Um procedimento de retorno só entra no histórico quando foi REALIZADO
     // (agendamento futuro fica apenas na Agenda). Ele aparece dentro da
@@ -1641,16 +1747,20 @@ export async function obterFichaCompleta(animalId) {
     const retornos = (animal.procedimentos || [])
       .filter(
         (p) =>
-          p.dataRetorno && TIPOS_RETORNO[p.tipo] && p.status === "Realizado",
+          p.dataRetorno &&
+          (TIPOS_RETORNO[p.tipo] || ehRetornoFiscalizacao(p.tipo)) &&
+          p.status === "Realizado",
       )
       .sort(
         (a, b) => new Date(b.dataProcedimento) - new Date(a.dataProcedimento),
       );
     for (const r of retornos) {
+      const retornoFiscalizacao = ehRetornoFiscalizacao(r.tipo);
       historico.push({
         chave: `RETORNO:${r.id}`,
-        origem:
-          TIPOS_RETORNO[r.tipo] === "LEISHMANIOSE"
+        origem: retornoFiscalizacao
+          ? "FISCALIZACAO_RETORNO"
+          : TIPOS_RETORNO[r.tipo] === "LEISHMANIOSE"
             ? "LEISHMANIOSE_RETORNO"
             : "ESPORO_VISITA",
         origemId: r.id,
@@ -1659,11 +1769,14 @@ export async function obterFichaCompleta(animalId) {
         titulo: "Retorno de acompanhamento",
         subtitulo: r.tipo,
         resumo: r.descricao || "Visita de retorno realizada",
-        finalidade:
-          TIPOS_RETORNO[r.tipo] === "LEISHMANIOSE"
+        finalidade: retornoFiscalizacao
+          ? "Ficha de Fiscalização"
+          : TIPOS_RETORNO[r.tipo] === "LEISHMANIOSE"
             ? "Leishmaniose"
             : "Esporotricose",
-        finalidadeDetalhe: r.tipo,
+        finalidadeDetalhe: retornoFiscalizacao
+          ? `${zoonoseDoTipo(r.tipo)} · retorno`
+          : r.tipo,
         situacaoCaso: "",
         situacaoLabel: "",
         detalhes: [
@@ -2184,7 +2297,14 @@ export async function getAgendaProcedimentos(ano, mes) {
         p.dataRetorno &&
         p.dataProcedimento &&
         dateParaYMD(p.dataRetorno) === dateParaYMD(p.dataProcedimento);
-      if (dentroDoMes(p.dataRetorno) && !mesmoDia) {
+      // Procedimento criado pela própria agenda de retorno (inclusive os da
+      // Ficha de Fiscalização, cujo tipo é "Retorno de Fiscalização: X") tem
+      // data_procedimento == data_retorno e continua precisando do evento de
+      // RETORNO, que é o único que oferece "Abrir retorno".
+      const retornoProgramado =
+        mesmoDia &&
+        (ehRetornoAgendado(p.tipo) || ehRetornoFiscalizacao(p.tipo));
+      if (dentroDoMes(p.dataRetorno) && (!mesmoDia || retornoProgramado)) {
         eventos.push({
           procedimentoId: p.id,
           tipoEvento: "RETORNO",
@@ -2665,7 +2785,12 @@ export async function obterRetornoAgendado(procedimentoId) {
     });
     if (!proc) return { success: false, error: "Agendamento não encontrado." };
 
-    const zoonose = TIPOS_RETORNO[proc.tipo] || "";
+    // Retorno da Ficha de Fiscalização: a zoonose vem do próprio agendamento
+    // ("Retorno de Fiscalização: <Zoonose>") e o formulário abre identificado.
+    const retornoFiscalizacao = ehRetornoFiscalizacao(proc.tipo);
+    const zoonose = retornoFiscalizacao
+      ? "FISCALIZACAO"
+      : TIPOS_RETORNO[proc.tipo] || "";
     if (!zoonose) {
       return {
         success: false,
@@ -2690,6 +2815,7 @@ export async function obterRetornoAgendado(procedimentoId) {
       success: true,
       data: {
         zoonose,
+        zoonoseNome: retornoFiscalizacao ? zoonoseDoTipo(proc.tipo) : "",
         procedimentoId: proc.id,
         dataAgendada: dateParaYMD(proc.dataProcedimento),
         animalId: animal.id,

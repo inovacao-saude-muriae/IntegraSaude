@@ -107,12 +107,26 @@ const ICONE_TIPO = {
     rotulo: "Leishmaniose",
   },
   DENUNCIA: { Icone: Info, css: "", badge: "", rotulo: "Denúncia" },
+  // Ficha de Fiscalização (qualquer zoonose) — funcionalidade independente.
+  FISCALIZACAO: {
+    Icone: ClipboardList,
+    css: styles.itemIconeLeish,
+    badge: styles.itemBadgeLeish,
+    rotulo: "Ficha de Fiscalização",
+  },
+  FISCALIZACAO_RETORNO: {
+    Icone: Stethoscope,
+    css: styles.itemIconeLeish,
+    badge: styles.itemBadgeLeish,
+    rotulo: "Retorno de Fiscalização",
+  },
 };
 
 // Agrupamento do histórico por ORIGEM do atendimento: a visita de retorno é
 // exibida junto da zoonose/procedimento que a originou (nunca em categoria
 // própria). Retorno sem origem confiável fica em "Acompanhamentos".
 const GRUPOS = [
+  { chave: "FISCALIZACAO", titulo: "Ficha de Fiscalização" },
   { chave: "LEISHMANIOSE", titulo: "Leishmaniose" },
   { chave: "ESPOROTRICOSE", titulo: "Esporotricose" },
   { chave: "PROCEDIMENTO", titulo: "Procedimentos Veterinários" },
@@ -120,6 +134,8 @@ const GRUPOS = [
 ];
 
 const grupoDoRegistro = (h) => {
+  if (h.origem === "FISCALIZACAO" || h.origem === "FISCALIZACAO_RETORNO")
+    return "FISCALIZACAO";
   if (h.origem === "LEISHMANIOSE" || h.origem === "LEISHMANIOSE_RETORNO")
     return "LEISHMANIOSE";
   if (h.origem === "ESPOROTRICOSE" || h.origem === "ESPORO_VISITA")
@@ -130,7 +146,11 @@ const grupoDoRegistro = (h) => {
 
 // Tipo de atendimento exibido em cada item do grupo.
 const tipoAtendimento = (h) => {
-  if (h.origem === "ESPORO_VISITA" || h.origem === "LEISHMANIOSE_RETORNO")
+  if (
+    h.origem === "ESPORO_VISITA" ||
+    h.origem === "LEISHMANIOSE_RETORNO" ||
+    h.origem === "FISCALIZACAO_RETORNO"
+  )
     return "Retorno";
   if (h.origem === "ESPOROTRICOSE" || h.origem === "LEISHMANIOSE")
     return "Fiscalização";
