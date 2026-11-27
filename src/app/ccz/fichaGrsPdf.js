@@ -218,9 +218,13 @@ export async function gerarPdfFichaGrs(registro = {}) {
   const pergunta = (numero, enunciado, resposta, complemento = "") => {
     doc.setFont("helvetica", "bold");
     doc.setFontSize(8.2);
-    const linhas = doc.splitTextToSize(
-      numero ? `${numero}. ${enunciado}` : enunciado,
-      LARGURA - (texto(resposta) ? 30 : 0),
+    // `splitTextToSize` recebe string e devolve array; sempre em array para
+    // o jsPDF não receber uma string em `text()`.
+    const linhas = [].concat(
+      doc.splitTextToSize(
+        numero ? `${numero}. ${enunciado}` : enunciado,
+        LARGURA - (texto(resposta) ? 30 : 0),
+      ),
     );
     const altura = linhas.length * 3.6 + (texto(complemento) ? 4.4 : 0) + 4;
     novaPagina(altura);
@@ -238,7 +242,9 @@ export async function gerarPdfFichaGrs(registro = {}) {
       doc.setFont("helvetica", "normal");
       doc.setFontSize(7.8);
       doc.setTextColor(...CINZA_ROTULO);
-      const comp = doc.splitTextToSize(texto(complemento), LARGURA - 4);
+      const comp = [].concat(
+        doc.splitTextToSize(texto(complemento), LARGURA - 4),
+      );
       doc.text(comp, MARGEM + 3, y + 2.6);
       y += comp.length * 3.3;
     }
@@ -444,122 +450,181 @@ export async function gerarPdfFichaGrs(registro = {}) {
     simNao(registro.coleiraRepelente),
   );
 
-  // ── ASSINATURA (mesmo padrão dos Termos do CCZ) ─────────────────────────
-  // Linha horizontal fina, identificação centralizada ABAIXO, sem caixas.
-  const larguraAssinatura = (LARGURA - 20) / 2;
-  const xColunas = [MARGEM, MARGEM + larguraAssinatura + 20];
-  const ALTURA_ASSINATURA = 26;
+  // ── ASSINATURAS (componente dos Termos do CCZ) ───────────────────────────
+  // Linha fina, nome centralizado abaixo e identificação (função/MASP/RG/
+  // endereço) abaixo do nome. Sem caixas, sem fundos e sem traços no lugar
+  // de nome ausente.
+  // Só o componente de assinaturas é usado (o cabeçalho institucional desta
+  // ficha já é próprio): o documento auxiliar não recebe logo nem rodapé.
 
-  // Linhas de uma assinatura: [nome] / [identificação]. Devolve a altura.
-  const linhasAssinatura = (nome, identificacao, largura) => {
+  const LARGURA_ASSINATURA = (LARGURA - 20) / 2;
+  const xColunas = [MARGEM, MARGEM + LARGURA_ASSINATURA + 20];
+
+  const ENTRE_ASSINATURAS = 10;
+
+  // As funções do componente usam o documento do próprio componente; o
+  // cursor desta ficha é sincronizado a cada desenho (mesmo formato A4).
+  // `criarDocumentoCcz` devolve a API (não o documento): o jsPDF é o que o
+  // próprio componente mantém em `doc` no seu escopo.
+  // Altura (mm) de uma assinatura: linha, nome e identificação, medidos com
+  // a fonte e a largura reais para que nada se separe na paginação.
+  const alturaAssinatura = (largura, item = {}) => {
+    const limite = largura - 2;
+    let altura = 4.2;
     doc.setFont("helvetica", "bold");
     doc.setFontSize(8.5);
-    const nomeLinhas = doc.splitTextToSize(texto(nome) || " ", largura);
+    const nome = texto(item.nome);
+    altura += nome ? doc.splitTextToSize(nome, limite).length * 3.4 : 3.4;
     doc.setFont("helvetica", "normal");
     doc.setFontSize(7.5);
-    const identLinhas = identificacao
-      ? doc.splitTextToSize(identificacao, largura)
-      : [];
-    return { nomeLinhas, identLinhas };
+    const identificacao = texto(item.identificacao);
+    if (identificacao) {
+      altura += doc.splitTextToSize(identificacao, limite).length * 3;
+    }
+    return altura;
   };
 
-  const alturaDoBloco = (itens) =>
-    Math.max(
-      ...itens.map((i) => {
-        const { nomeLinhas, identLinhas } = linhasAssinatura(
-          i.nome,
-          i.identificacao,
-          larguraAssinatura,
-        );
-        return 10 + nomeLinhas.length * 3.4 + identLinhas.length * 3 + 4;
-      }),
-    );
+  // Desenha uma assinatura: linha fina, nome centralizado abaixo e a
+  // identificação (função/MASP/RG/endereço) abaixo do nome. Sem caixas e sem
+  // traços no lugar de nome ausente.
+  const desenharAssinatura = (x, topo, largura, item = {}) => {
+    const centro = x + largura / 2;
+    const limite = largura - 2;
 
-  // Desenha 1 ou 2 assinaturas lado a lado, sempre juntas na mesma página.
-  const blocoAssinaturas = (itens) => {
-    const lista = itens.filter(Boolean);
-    for (let i = 0; i < lista.length; i += 2) {
-      const par = lista.slice(i, i + 2);
-      const altura = alturaDoBloco(par);
-      novaPagina(altura);
-      const base = y;
-      par.forEach((item, coluna) => {
-        const x = xColunas[coluna];
-        const centro = x + larguraAssinatura / 2;
-        doc.setDrawColor(120, 130, 145);
-        doc.setLineWidth(0.3);
-        doc.line(x, base, x + larguraAssinatura, base);
+    doc.setDrawColor(120, 130, 145);
+    doc.setLineWidth(0.3);
+    doc.line(x, topo, x + largura, topo);
 
-        const { nomeLinhas, identLinhas } = linhasAssinatura(
-          item.nome,
-          item.identificacao,
-          larguraAssinatura,
-        );
-        let linhaY = base + 4.2;
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(8.5);
-        doc.setTextColor(...AZUL);
-        nomeLinhas.forEach((l) => {
-          doc.text(l, centro, linhaY, { align: "center" });
-          linhaY += 3.4;
-        });
-        if (identLinhas.length) {
-          doc.setFont("helvetica", "normal");
-          doc.setFontSize(7.5);
-          doc.setTextColor(...CINZA_ROTULO);
-          identLinhas.forEach((l) => {
-            doc.text(l, centro, linhaY, { align: "center" });
-            linhaY += 3;
-          });
-        }
+    let linhaY = topo + 4.2;
+    const nome = texto(item.nome);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(8.5);
+    if (nome) {
+      doc.setTextColor(...AZUL);
+      [].concat(doc.splitTextToSize(nome, limite)).forEach((l) => {
+        doc.text(l, centro, linhaY, { align: "center" });
+        linhaY += 3.4;
       });
-      y = base + altura;
+    } else {
+      linhaY += 3.4;
     }
+
+    const identificacao = texto(item.identificacao);
+    if (identificacao) {
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(7.5);
+      doc.setTextColor(...CINZA_ROTULO);
+      [].concat(doc.splitTextToSize(identificacao, limite)).forEach((l) => {
+        doc.text(l, centro, linhaY, { align: "center" });
+        linhaY += 3;
+      });
+    }
+  };
+
+  // Altura da linha de assinaturas = a da mais alta do par.
+  const alturaPar = (itens) =>
+    Math.max(...itens.map((it) => alturaAssinatura(LARGURA_ASSINATURA, it)));
+
+  // 1 ou 2 assinaturas lado a lado, sempre com linha e identificação juntas.
+  const desenharPar = (itens) => {
+    const lista = itens.filter(Boolean);
+    if (!lista.length) return;
+    novaPagina(alturaPar(lista) + 4);
+    const topo = y + 1;
+    lista.forEach((item, coluna) => {
+      desenharAssinatura(xColunas[coluna], topo, LARGURA_ASSINATURA, item);
+    });
+    y = topo + alturaPar(lista) + 3;
+  };
+
+  // Uma assinatura centralizada na largura útil (terceira autoridade).
+  const desenharCentro = (item) => {
+    novaPagina(alturaAssinatura(LARGURA_ASSINATURA, item) + 4);
+    const topo = y + 1;
+    const x = MARGEM + (LARGURA - LARGURA_ASSINATURA) / 2;
+    desenharAssinatura(x, topo, LARGURA_ASSINATURA, item);
+    y = topo + alturaAssinatura(LARGURA_ASSINATURA, item) + 3;
   };
 
   // ── 36 — AUTORIDADES SANITÁRIAS ──────────────────────────────────────────
   y += 4;
   secao("36. Autoridades sanitárias");
-  const autoridades = [1, 2, 3].map((n) => ({
-    nome: registro[`autoridade${n}Nome`],
-    masp: registro[`autoridade${n}Masp`],
-    funcao: registro[`autoridade${n}Funcao`],
-  }));
-  const identificacaoAutoridade = (a) =>
-    [a.masp ? `MASP: ${a.masp}` : "", a.funcao || ""]
-      .filter(Boolean)
-      .join(" · ") || "Autoridade sanitária";
-
-  blocoAssinaturas(
-    autoridades.map((a) => ({
-      nome: texto(a.nome) || "—",
-      identificacao: identificacaoAutoridade(a),
-    })),
-  );
-
-  // Local e data + assinatura do responsável pelo animal.
   y += 4;
-  novaPagina(ALTURA_ASSINATURA + 12);
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(8.6);
-  doc.setTextColor(...CINZA_TEXTO);
-  doc.text(
-    texto(registro.localData) ||
-      "Muriaé, _____ de ____________________ de __________",
-    MARGEM,
-    y + 3,
-  );
-  y += 12;
-  blocoAssinaturas([
-    {
-      nome: texto(registro.propNome) || "—",
-      identificacao: "Responsável pelo animal",
-    },
-  ]);
-  y += 2;
 
-  // ── 37 — RECUSA / AUSÊNCIA DO RESPONSÁVEL ────────────────────────────────
-  novaPagina(ALTURA_ASSINATURA + 16);
+  const autoridades = [1, 2, 3].map((n) => {
+    const nome = texto(registro[`autoridade${n}Nome`]);
+    const masp = texto(registro[`autoridade${n}Masp`]);
+    const funcao = texto(registro[`autoridade${n}Funcao`]);
+    return {
+      nome,
+      identificacao: [
+        funcao || `Autoridade sanitária ${n}`,
+        masp ? `MASP: ${masp}` : "",
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    };
+  });
+
+  const responsavelAnimal = {
+    nome: texto(registro.propNome),
+    identificacao: "Responsável pelo animal",
+  };
+
+  const testemunhas = [1, 2].map((n) => {
+    const rg = texto(registro[`testemunha${n}Rg`]);
+    const endereco = texto(registro[`testemunha${n}Endereco`]);
+    return {
+      nome: texto(registro[`testemunha${n}Nome`]),
+      identificacao: [`${n}ª testemunha`, rg ? `RG: ${rg}` : "", endereco]
+        .filter(Boolean)
+        .join(" · "),
+    };
+  });
+
+  const localData =
+    texto(registro.localData) ||
+    "Muriaé, ______ de __________________ de __________.";
+
+  // Cada bloco de assinatura (linha + nome + identificação) é tratado como
+  // um item indivisível: se não couber inteiro na página, vai para a próxima.
+  const alturaPar36 = alturaPar([autoridades[0], autoridades[1]]);
+  const alturaCentro36 = alturaAssinatura(LARGURA_ASSINATURA, autoridades[2]);
+  const alturaResponsavel = alturaAssinatura(
+    LARGURA_ASSINATURA,
+    responsavelAnimal,
+  );
+  const alturaTestemunhas = alturaPar(testemunhas);
+  const alturaTitulo37 = 16;
+  const alturaLocalData = 10;
+  const respiro = 6;
+
+  const alturaTotal =
+    alturaPar36 +
+    respiro +
+    alturaCentro36 +
+    respiro +
+    alturaResponsavel +
+    respiro +
+    alturaTitulo37 +
+    alturaTestemunhas +
+    respiro +
+    alturaLocalData;
+
+  // Mantém as assinaturas juntas quando possível; só quebra entre blocos.
+  novaPagina(Math.min(alturaTotal, limiteY() - MARGEM));
+
+  desenharPar([autoridades[0], autoridades[1]]);
+  y += respiro;
+
+  desenharCentro(autoridades[2]);
+  y += respiro;
+
+  desenharCentro(responsavelAnimal);
+  y += respiro;
+
+  // ── 37 — TESTEMUNHAS ─────────────────────────────────────────────────────
+  novaPagina(alturaTitulo37 + alturaTestemunhas);
   secao("37. Recusa / ausência do responsável");
   doc.setFont("helvetica", "bold");
   doc.setFontSize(7.6);
@@ -569,26 +634,18 @@ export async function gerarPdfFichaGrs(registro = {}) {
     MARGEM,
     y + 2,
   );
-  y += 7;
+  y += 6;
 
-  blocoAssinaturas(
-    [1, 2].map((n) => {
-      const detalhe = [
-        registro[`testemunha${n}Rg`]
-          ? `RG: ${registro[`testemunha${n}Rg`]}`
-          : "",
-        registro[`testemunha${n}Endereco`] || "",
-      ]
-        .filter(Boolean)
-        .join(" · ");
-      return {
-        nome: texto(registro[`testemunha${n}Nome`]) || "—",
-        identificacao: detalhe
-          ? `${n}ª testemunha · ${detalhe}`
-          : `${n}ª testemunha · RG / endereço`,
-      };
-    }),
-  );
+  desenharPar(testemunhas);
+  y += respiro;
+
+  // ── LOCAL E DATA (último elemento do documento) ──────────────────────────
+  novaPagina(alturaLocalData);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8.6);
+  doc.setTextColor(...CINZA_TEXTO);
+  doc.text(localData, MARGEM, y + 3);
+  y += 8;
 
   // ── RODAPÉ: paginação e identificação do questionário ────────────────────
   const total = doc.internal.getNumberOfPages();
