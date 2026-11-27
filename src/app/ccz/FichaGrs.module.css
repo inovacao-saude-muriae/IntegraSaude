@@ -5,6 +5,16 @@
    tela, os avisos e o invólucro do formulário.
    ══════════════════════════════════════════════════════════════════════════ */
 
+/* Blocos do questionário: a separação de 16px vem do gap do wrapper
+   (margin-bottom do bloco zerada para não duplicar o respiro). */
+.wrapper :global(section[class*="_bloco"]) {
+  margin-bottom: 0;
+}
+
+.wrapper :global(section[class*="_bloco"]:last-of-type) {
+  margin-bottom: 0;
+}
+
 .wrapper {
   display: flex;
   flex-direction: column;
@@ -75,21 +85,22 @@
 }
 
 /* ── Questionário: grupos internos dos blocos (26, 27 e 28) ───────────────
-   Borda fina, cantos arredondados e fundo discreto para separar os assuntos
-   dentro do mesmo bloco, sem criar cards dentro de cards. */
+   Agrupamento por espaçamento e título discreto, sem caixa própria: evita
+   containers dentro de containers e o espaço vazio que eles geravam. */
 .grupo {
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  background-color: #ffffff;
-  padding: 0.85rem 0.9rem 0.35rem;
-  margin-bottom: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 0.9rem;
 }
 
 .grupoTitulo {
-  font-size: 0.78rem;
+  font-size: 0.72rem;
   font-weight: 700;
-  color: #475569;
-  margin-bottom: 0.6rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #64748b;
+  margin: 0;
 }
 
 /* Aviso informativo discreto (ex.: 29 — "Solicitar uma cópia."). */
@@ -111,13 +122,135 @@
   flex: 0 0 auto;
 }
 
-/* Último bloco da página não deixa margem sobrando. */
-.grupo:last-child {
+/* Última linha/grupo do bloco não deixa respiro sobrando. */
+.grupo > :last-child,
+.blocoConteudo > :last-child {
   margin-bottom: 0;
 }
 
+/* ── Questionário: grade dos blocos 22-35 ─────────────────────────────────
+   Colunas por conteúdo: perguntas Sim/Não em coluna própria (o dropdown tem
+   largura fixa), textos ocupam o restante. `linhaCampo` mantém rótulo e
+   controle alinhados quando o vizinho tem complemento na mesma linha. */
+.blocoConteudo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+/* Cada campo/família dentro do bloco ocupa a largura disponível por padrão:
+   quem define as colunas é a grade da linha, não o grid de 12 do módulo base
+   (que deixava campos com 3 de 12 colunas em uma linha de um só item). */
+.blocoConteudo > * {
+  grid-column: 1 / -1;
+}
+
+/* Campos e famílias entram na coluna da própria linha (não herdam o span do
+   grid de 12 do módulo base). */
+.linhaDupla > *,
+.linhaCampo > *,
+.linhaClinicos > *,
+.linhaComprovante > *,
+.linhaCrmv > * {
+  grid-column: auto;
+  min-width: 0;
+}
+
+.linhaCampo > :global([class*="_field"]):last-child,
+.linhaComprovante > :global([class*="_field"]):last-child {
+  grid-column: auto;
+}
+
+.blocoConteudo > * {
+  margin-bottom: 0;
+}
+
+.linhaDupla,
+.linhaCampo,
+.linhaComprovante,
+.linhaCrmv,
+.linhaClinicos {
+  display: grid;
+}
+
+.linhaDupla {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem 1rem;
+  align-items: start;
+}
+
+/* Sim/Não + complementar na mesma linha, sem área vazia sob o dropdown. */
+.linhaCampo {
+  grid-template-columns: 190px minmax(0, 1fr);
+  gap: 0.75rem 1rem;
+  align-items: start;
+}
+
+/* Linha do grupo 26: comprovante + assinatura + nome do profissional. */
+.linhaComprovante {
+  grid-template-columns: 190px 230px minmax(0, 1fr);
+  gap: 0.75rem 1rem;
+  align-items: start;
+}
+
+/* Segunda linha do grupo 26: CRMV (UF) + número, ambos com largura de conteúdo. */
+.linhaCrmv {
+  grid-template-columns: 190px 190px;
+  gap: 0.75rem 1rem;
+  align-items: start;
+}
+
+/* Quatro campos clínicos da 27: duas colunas iguais, dropdown uniforme. */
+.linhaClinicos {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem 1rem;
+  align-items: start;
+}
+
+/* Texto auxiliar do rótulo (descrição dos sinais clínicos da 27). */
+.detalhe {
+  display: block;
+  font-weight: 400;
+  color: #64748b;
+  font-size: 0.68rem;
+  line-height: 1.25;
+}
+
+/* Os quatro selects da 27 ficam no mesmo eixo: rótulo ocupa uma altura fixa
+   (cabeçalho do grupo) e o Sim/Não vem logo abaixo, na mesma linha de base. */
+.linhaClinicos > :global([class*="_field"]) {
+  display: grid;
+  grid-template-rows: auto auto;
+  align-content: start;
+  gap: 0.3rem;
+}
+
+.linhaClinicos > :global([class*="_field"]) > label {
+  min-height: 2.6rem;
+}
+
+/* Na 27 a pergunta e o complemento ficam lado a lado e o conjunto é compacto. */
+.linhaClinicos :global([class*="_rowComposta"]) {
+  max-width: 420px;
+}
+
+@media (max-width: 900px) {
+  .linhaComprovante,
+  .linhaCrmv {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 640px) {
-  .grupo {
-    padding: 0.7rem 0.65rem 0.25rem;
+  .linhaDupla,
+  .linhaCampo,
+  .linhaComprovante,
+  .linhaCrmv,
+  .linhaClinicos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .linhaClinicos :global([class*="_rowComposta"]) {
+    max-width: none;
   }
 }

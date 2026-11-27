@@ -149,8 +149,9 @@ function SimNao({
   opcoes = SIM_NAO,
   obrigatorio = false,
   complemento = null,
-  coluna = styles.colFull,
+  coluna = "",
   desabilitado = false,
+  detalhe = "",
 }) {
   // Habilitado só com resposta positiva; `desabilitado` força o bloqueio
   // (ex.: 27 sem sinais clínicos), sem ocultar nem mover o campo.
@@ -167,6 +168,7 @@ function SimNao({
         {numero ? `${numero}. ` : ""}
         {label}
         {obrigatorio && <span className={leish.req}> *</span>}
+        {detalhe && <span className={fichas.detalhe}>{detalhe}</span>}
       </label>
       {complemento ? (
         <div className={styles.rowComposta}>
@@ -252,7 +254,7 @@ function Campo({
   valor,
   onChange,
   tipo = "text",
-  coluna = styles.colSm,
+  coluna = "",
   placeholder,
   maxLength,
 }) {
@@ -584,7 +586,6 @@ export default function CadastroFichaGrs({ registroInicial = null, onSalvo }) {
             tipo="date"
             valor={form.dataInvestigacao}
             onChange={(v) => atualizar("dataInvestigacao", v)}
-            coluna={styles.colSm}
           />
         </div>
       </section>
@@ -600,21 +601,18 @@ export default function CadastroFichaGrs({ registroInicial = null, onSalvo }) {
             label="Nome"
             valor={form.propNome}
             onChange={(v) => atualizar("propNome", v)}
-            coluna={styles.colLg}
           />
           <Campo
             numero="05"
             label="Naturalidade"
             valor={form.propNaturalidade}
             onChange={(v) => atualizar("propNaturalidade", v)}
-            coluna={styles.colSm}
           />
           <Campo
             numero="06"
             label="RG"
             valor={form.propRg}
             onChange={(v) => atualizar("propRg", v)}
-            coluna={styles.colSm}
           />
         </div>
         <div className={leish.linhaCampos}>
@@ -623,21 +621,18 @@ export default function CadastroFichaGrs({ registroInicial = null, onSalvo }) {
             label="CPF"
             valor={form.propCpf}
             onChange={(v) => atualizar("propCpf", v)}
-            coluna={styles.colSm}
           />
           <Campo
             numero="08"
             label="Profissão"
             valor={form.propProfissao}
             onChange={(v) => atualizar("propProfissao", v)}
-            coluna={styles.colLg}
           />
           <Campo
             numero="10"
             label="Fone"
             valor={form.propTelefone}
             onChange={(v) => atualizar("propTelefone", v)}
-            coluna={styles.colSm}
           />
         </div>
         <div className={leish.linhaCampos}>
@@ -646,21 +641,18 @@ export default function CadastroFichaGrs({ registroInicial = null, onSalvo }) {
             label="Endereço (av., rua, nº, bairro)"
             valor={form.propEndereco}
             onChange={(v) => atualizar("propEndereco", v)}
-            coluna={styles.colLg}
           />
           <Campo
             numero="11"
             label="CEP"
             valor={form.propCep}
             onChange={(v) => atualizar("propCep", v)}
-            coluna={styles.colSm}
           />
           <Campo
             numero="12"
             label="Município"
             valor={form.propMunicipio}
             onChange={(v) => atualizar("propMunicipio", v)}
-            coluna={styles.colSm}
           />
         </div>
       </section>
@@ -674,21 +666,18 @@ export default function CadastroFichaGrs({ registroInicial = null, onSalvo }) {
             label="Nome"
             valor={form.animalNome}
             onChange={(v) => atualizar("animalNome", v)}
-            coluna={styles.colLg}
           />
           <Campo
             numero="14"
             label="Sexo"
             valor={form.animalSexo}
             onChange={(v) => atualizar("animalSexo", v)}
-            coluna={styles.colSm}
           />
           <Campo
             numero="15"
             label="Cor da pelagem"
             valor={form.animalPelagem}
             onChange={(v) => atualizar("animalPelagem", v)}
-            coluna={styles.colSm}
           />
         </div>
         <div className={leish.linhaCampos}>
@@ -697,21 +686,18 @@ export default function CadastroFichaGrs({ registroInicial = null, onSalvo }) {
             label="Porte"
             valor={form.animalPorte}
             onChange={(v) => atualizar("animalPorte", v)}
-            coluna={styles.colSm}
           />
           <Campo
             numero="17"
             label="Idade"
             valor={form.animalIdade}
             onChange={(v) => atualizar("animalIdade", v)}
-            coluna={styles.colSm}
           />
           <Campo
             numero="18"
             label="Raça"
             valor={form.animalRaca}
             onChange={(v) => atualizar("animalRaca", v)}
-            coluna={styles.colLg}
           />
         </div>
       </section>
@@ -720,117 +706,119 @@ export default function CadastroFichaGrs({ registroInicial = null, onSalvo }) {
       <section className={leish.bloco}>
         <h3 className={leish.blocoTitulo}>Origem, deslocamento e vacinação</h3>
 
-        <div className={leish.linhaCampos}>
-          <Campo
-            numero="22"
-            label="Município de origem do animal"
-            valor={form.municipioOrigem}
-            onChange={(v) => atualizar("municipioOrigem", v)}
-            coluna={styles.colLg}
-          />
-          <Campo
-            numero="23"
-            label="Quantos cães existem no local?"
-            tipo="number"
-            valor={form.qtdCaes}
-            onChange={(v) => atualizar("qtdCaes", v)}
-            coluna={styles.colSm}
-          />
-        </div>
-
-        <SimNao
-          numero="24"
-          label="O animal ou sua genitora se deslocou para outra área nos últimos 2 anos?"
-          valor={form.deslocouOutraArea}
-          onChange={(v) => atualizar("deslocouOutraArea", v)}
-          complemento={{
-            tipo: "texto",
-            valor: form.deslocouParaOnde,
-            onChange: (v) => atualizar("deslocouParaOnde", v),
-            placeholder: "Para onde? (município / área)",
-            anexo: {
-              valor: form.deslocouHaQuantoTempo,
-              onChange: (v) => atualizar("deslocouHaQuantoTempo", v),
-              placeholder: "Há quanto tempo? Ex.: 6 meses",
-            },
-          }}
-        />
-
-        <SimNao
-          numero="25"
-          label="O animal está vacinado contra Leishmaniose?"
-          valor={form.vacinado}
-          onChange={(v) => atualizar("vacinado", v)}
-        />
-
-        <div className={fichas.grupo}>
-          <div className={fichas.grupoTitulo}>
-            26. Existe comprovante (carteira de vacinação) do animal vacinado?
+        <div className={fichas.blocoConteudo}>
+          <div className={fichas.linhaDupla}>
+            <Campo
+              numero="22"
+              label="Município de origem do animal"
+              valor={form.municipioOrigem}
+              onChange={(v) => atualizar("municipioOrigem", v)}
+            />
+            <Campo
+              numero="23"
+              label="Quantos cães existem no local?"
+              tipo="number"
+              valor={form.qtdCaes}
+              onChange={(v) => atualizar("qtdCaes", v)}
+            />
           </div>
-          <div className={leish.linhaCampos}>
-            <div className={`${styles.field} ${styles.colSm}`}>
-              <label>Possui comprovante</label>
-              <select
-                value={form.comprovanteVacina}
-                onChange={(e) => atualizar("comprovanteVacina", e.target.value)}
-              >
-                <option value="">Selecione...</option>
-                {SIM_NAO.map((o) => (
-                  <option key={o} value={o}>
-                    {o}
-                  </option>
-                ))}
-              </select>
+
+          <SimNao
+            numero="24"
+            label="O animal ou sua genitora se deslocou para outra área nos últimos 2 anos?"
+            valor={form.deslocouOutraArea}
+            onChange={(v) => atualizar("deslocouOutraArea", v)}
+            complemento={{
+              tipo: "texto",
+              valor: form.deslocouParaOnde,
+              onChange: (v) => atualizar("deslocouParaOnde", v),
+              placeholder: "Para onde? (município / área)",
+              anexo: {
+                valor: form.deslocouHaQuantoTempo,
+                onChange: (v) => atualizar("deslocouHaQuantoTempo", v),
+                placeholder: "Há quanto tempo? Ex.: 6 meses",
+              },
+            }}
+          />
+
+          <SimNao
+            numero="25"
+            label="O animal está vacinado contra Leishmaniose?"
+            valor={form.vacinado}
+            onChange={(v) => atualizar("vacinado", v)}
+          />
+
+          <div className={fichas.grupo}>
+            <div className={fichas.grupoTitulo}>
+              26. Existe comprovante (carteira de vacinação) do animal vacinado?
             </div>
-            <div className={`${styles.field} ${styles.colSm}`}>
-              <label>Possui assinatura de médico veterinário?</label>
-              <select
-                value={form.assinaturaVet}
-                onChange={(e) => atualizar("assinaturaVet", e.target.value)}
-                disabled={form.comprovanteVacina !== "Sim"}
-              >
-                <option value="">Selecione...</option>
-                {SIM_NAO.map((o) => (
-                  <option key={o} value={o}>
-                    {o}
-                  </option>
-                ))}
-              </select>
+            <div className={fichas.linhaComprovante}>
+              <div className={styles.field}>
+                <label>Possui comprovante</label>
+                <select
+                  value={form.comprovanteVacina}
+                  onChange={(e) =>
+                    atualizar("comprovanteVacina", e.target.value)
+                  }
+                >
+                  <option value="">Selecione...</option>
+                  {SIM_NAO.map((o) => (
+                    <option key={o} value={o}>
+                      {o}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className={styles.field}>
+                <label>Possui assinatura de médico veterinário?</label>
+                <select
+                  value={form.assinaturaVet}
+                  onChange={(e) => atualizar("assinaturaVet", e.target.value)}
+                  disabled={form.comprovanteVacina !== "Sim"}
+                >
+                  <option value="">Selecione...</option>
+                  {SIM_NAO.map((o) => (
+                    <option key={o} value={o}>
+                      {o}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className={styles.field}>
+                <label>Nome do profissional</label>
+                <input
+                  value={form.vetNome}
+                  onChange={(e) => atualizar("vetNome", e.target.value)}
+                  disabled={form.assinaturaVet !== "Sim"}
+                  placeholder="Nome do médico veterinário"
+                />
+              </div>
             </div>
-            <div className={`${styles.field} ${styles.colLg}`}>
-              <label>Nome do profissional</label>
-              <input
-                value={form.vetNome}
-                onChange={(e) => atualizar("vetNome", e.target.value)}
-                disabled={form.assinaturaVet !== "Sim"}
-                placeholder="Nome do médico veterinário"
-              />
-            </div>
-          </div>
-          <div className={leish.linhaCampos}>
-            <div className={`${styles.field} ${styles.colSm}`}>
-              <label>CRMV — estado do conselho</label>
-              <select
-                value={form.vetCrmvEstado}
-                onChange={(e) => atualizar("vetCrmvEstado", e.target.value)}
-                disabled={form.assinaturaVet !== "Sim"}
-              >
-                <option value="">UF</option>
-                {ESTADOS.map((uf) => (
-                  <option key={uf} value={uf}>
-                    {uf}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className={`${styles.field} ${styles.colCrmv}`}>
-              <label>Número de registro</label>
-              <input
-                value={form.vetCrmvNumero}
-                onChange={(e) => atualizar("vetCrmvNumero", e.target.value)}
-                disabled={form.assinaturaVet !== "Sim"}
-                placeholder="Nº do registro no CRMV"
-              />
+            <div className={fichas.linhaCrmv}>
+              <div className={styles.field}>
+                <label>CRMV — estado do conselho</label>
+                <select
+                  value={form.vetCrmvEstado}
+                  onChange={(e) => atualizar("vetCrmvEstado", e.target.value)}
+                  disabled={form.assinaturaVet !== "Sim"}
+                >
+                  <option value="">UF</option>
+                  {ESTADOS.map((uf) => (
+                    <option key={uf} value={uf}>
+                      {uf}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className={styles.field}>
+                <label>Número de registro</label>
+                <input
+                  value={form.vetCrmvNumero}
+                  onChange={(e) => atualizar("vetCrmvNumero", e.target.value)}
+                  disabled={form.assinaturaVet !== "Sim"}
+                  placeholder="Nº do registro no CRMV"
+                />
+              </div>
             </div>
           </div>
         </div>
@@ -840,66 +828,64 @@ export default function CadastroFichaGrs({ registroInicial = null, onSalvo }) {
       <section className={leish.bloco}>
         <h3 className={leish.blocoTitulo}>Avaliação clínica do animal</h3>
 
-        <SimNao
-          numero="27"
-          label="O animal apresenta sinais clínicos da doença?"
-          valor={form.sinaisClinicos}
-          onChange={(v) => {
-            // Ao não haver sinais clínicos, as respostas dos campos
-            // dependentes são limpas no formulário (posição e visibilidade
-            // preservadas; registros salvos não são afetados).
-            if (v !== "Sim") {
-              setForm((prev) => ({
-                ...prev,
-                sinaisClinicos: v,
-                lesoesCutaneas: "",
-                onicogrifose: "",
-                lesoesOculares: "",
-                estadoNutricional: "",
-                estadoNutricionalDesc: "",
-              }));
-              return;
-            }
-            atualizar("sinaisClinicos", v);
-          }}
-        />
+        <div className={fichas.blocoConteudo}>
+          <SimNao
+            numero="27"
+            label="O animal apresenta sinais clínicos da doença?"
+            valor={form.sinaisClinicos}
+            onChange={(v) => {
+              // Ao não haver sinais clínicos, as respostas dos campos
+              // dependentes são limpas no formulário (posição e visibilidade
+              // preservadas; registros salvos não são afetados).
+              if (v !== "Sim") {
+                setForm((prev) => ({
+                  ...prev,
+                  sinaisClinicos: v,
+                  lesoesCutaneas: "",
+                  onicogrifose: "",
+                  lesoesOculares: "",
+                  estadoNutricional: "",
+                  estadoNutricionalDesc: "",
+                }));
+                return;
+              }
+              atualizar("sinaisClinicos", v);
+            }}
+          />
 
-        <div className={fichas.grupo}>
-          <div className={fichas.grupoTitulo}>Sinais clínicos observados</div>
-          <div className={leish.linhaCampos}>
-            <SimNao
-              label="Lesões cutâneas (alopecia, despigmentação, descamação, eczema, dermatites, úlceras, hiperqueratose)"
-              valor={form.lesoesCutaneas}
-              onChange={(v) => atualizar("lesoesCutaneas", v)}
-              coluna={styles.colLg}
-              desabilitado={semSinaisClinicos}
-            />
-            <SimNao
-              label="Onicogrifose (crescimento exagerado das unhas)"
-              valor={form.onicogrifose}
-              onChange={(v) => atualizar("onicogrifose", v)}
-              coluna={styles.colLg}
-              desabilitado={semSinaisClinicos}
-            />
-          </div>
-          <div className={leish.linhaCampos}>
-            <SimNao
-              label="Lesões oculares (coriza, conjuntivites, ceratites, ceratoconjuntivite, blefarites e/ou uveítes)"
-              valor={form.lesoesOculares}
-              onChange={(v) => atualizar("lesoesOculares", v)}
-              coluna={styles.colLg}
-              desabilitado={semSinaisClinicos}
-            />
-            <SimNao
-              label="Estado nutricional satisfatório"
-              valor={form.estadoNutricional}
-              onChange={(v) => atualizar("estadoNutricional", v)}
-              coluna={styles.colLg}
-              desabilitado={semSinaisClinicos}
-            />
-          </div>
-          <div className={leish.linhaCampos}>
-            <div className={`${styles.field} ${styles.colFull}`}>
+          <div className={fichas.grupo}>
+            <div className={fichas.grupoTitulo}>Sinais clínicos observados</div>
+            {/* Grade 2x2: rótulo curto na linha do Sim/Não, detalhe abaixo. */}
+            <div className={fichas.linhaClinicos}>
+              <SimNao
+                label="Lesões cutâneas"
+                detalhe="alopecia, despigmentação, descamação, eczema, dermatites, úlceras, hiperqueratose"
+                valor={form.lesoesCutaneas}
+                onChange={(v) => atualizar("lesoesCutaneas", v)}
+                desabilitado={semSinaisClinicos}
+              />
+              <SimNao
+                label="Onicogrifose"
+                detalhe="crescimento exagerado das unhas"
+                valor={form.onicogrifose}
+                onChange={(v) => atualizar("onicogrifose", v)}
+                desabilitado={semSinaisClinicos}
+              />
+              <SimNao
+                label="Lesões oculares"
+                detalhe="coriza, conjuntivites, ceratites, ceratoconjuntivite, blefarites e/ou uveítes"
+                valor={form.lesoesOculares}
+                onChange={(v) => atualizar("lesoesOculares", v)}
+                desabilitado={semSinaisClinicos}
+              />
+              <SimNao
+                label="Estado nutricional satisfatório"
+                valor={form.estadoNutricional}
+                onChange={(v) => atualizar("estadoNutricional", v)}
+                desabilitado={semSinaisClinicos}
+              />
+            </div>
+            <div className={styles.field}>
               <label>Condições nutricionais do animal</label>
               <textarea
                 rows={2}
@@ -915,19 +901,19 @@ export default function CadastroFichaGrs({ registroInicial = null, onSalvo }) {
                 }
               />
             </div>
+            {/* Mantido exatamente como estava: pergunta com o complemento ao lado. */}
+            <SimNao
+              label="Existem outros achados clínicos não especificados acima?"
+              valor={form.outrosAchados}
+              onChange={(v) => atualizar("outrosAchados", v)}
+              complemento={{
+                tipo: "textarea",
+                valor: form.outrosAchadosDesc,
+                onChange: (v) => atualizar("outrosAchadosDesc", v),
+                placeholder: "Especifique os achados",
+              }}
+            />
           </div>
-          {/* Mantido exatamente como estava: pergunta com o complemento ao lado. */}
-          <SimNao
-            label="Existem outros achados clínicos não especificados acima?"
-            valor={form.outrosAchados}
-            onChange={(v) => atualizar("outrosAchados", v)}
-            complemento={{
-              tipo: "textarea",
-              valor: form.outrosAchadosDesc,
-              onChange: (v) => atualizar("outrosAchadosDesc", v),
-              placeholder: "Especifique os achados",
-            }}
-          />
         </div>
       </section>
 
@@ -935,79 +921,81 @@ export default function CadastroFichaGrs({ registroInicial = null, onSalvo }) {
       <section className={leish.bloco}>
         <h3 className={leish.blocoTitulo}>Tratamento e diagnóstico</h3>
 
-        <SimNao
-          numero="28"
-          label="O animal está em tratamento?"
-          valor={form.emTratamento}
-          onChange={(v) => atualizar("emTratamento", v)}
-        />
+        <div className={fichas.blocoConteudo}>
+          <SimNao
+            numero="28"
+            label="O animal está em tratamento?"
+            valor={form.emTratamento}
+            onChange={(v) => atualizar("emTratamento", v)}
+          />
 
-        <div className={fichas.grupo}>
-          <div className={fichas.grupoTitulo}>Dados do tratamento</div>
-          <div className={leish.linhaCampos}>
-            <div className={`${styles.field} ${styles.colLg}`}>
-              <label>Médico veterinário responsável</label>
-              <input
-                value={form.tratVeterinario}
-                onChange={(e) => atualizar("tratVeterinario", e.target.value)}
-                disabled={form.emTratamento !== "Sim"}
-                placeholder="Nome do médico veterinário"
-              />
+          <div className={fichas.grupo}>
+            <div className={fichas.grupoTitulo}>Dados do tratamento</div>
+            <div className={fichas.linhaComprovante}>
+              <div className={styles.field}>
+                <label>Médico veterinário responsável</label>
+                <input
+                  value={form.tratVeterinario}
+                  onChange={(e) => atualizar("tratVeterinario", e.target.value)}
+                  disabled={form.emTratamento !== "Sim"}
+                  placeholder="Nome do médico veterinário"
+                />
+              </div>
+              <div className={styles.field}>
+                <label>CRMV — UF</label>
+                <input
+                  value={form.tratCrmv}
+                  onChange={(e) => atualizar("tratCrmv", e.target.value)}
+                  disabled={form.emTratamento !== "Sim"}
+                  placeholder="UF"
+                  maxLength={2}
+                />
+              </div>
+              <div className={styles.field}>
+                <label>Número de registro</label>
+                <input
+                  value={form.tratCrmvNumero}
+                  onChange={(e) => atualizar("tratCrmvNumero", e.target.value)}
+                  disabled={form.emTratamento !== "Sim"}
+                  placeholder="Nº do registro no CRMV"
+                />
+              </div>
             </div>
-            <div className={`${styles.field} ${styles.colSm}`}>
-              <label>CRMV — UF</label>
-              <input
-                value={form.tratCrmv}
-                onChange={(e) => atualizar("tratCrmv", e.target.value)}
-                disabled={form.emTratamento !== "Sim"}
-                placeholder="UF"
-                maxLength={2}
-              />
-            </div>
-            <div className={`${styles.field} ${styles.colCrmv}`}>
-              <label>Número de registro</label>
-              <input
-                value={form.tratCrmvNumero}
-                onChange={(e) => atualizar("tratCrmvNumero", e.target.value)}
-                disabled={form.emTratamento !== "Sim"}
-                placeholder="Nº do registro no CRMV"
-              />
+            <div className={fichas.linhaDupla}>
+              <div className={styles.field}>
+                <label>Local e endereço do atendimento</label>
+                <input
+                  value={form.tratLocal}
+                  onChange={(e) => atualizar("tratLocal", e.target.value)}
+                  disabled={form.emTratamento !== "Sim"}
+                  placeholder="Clínica e endereço"
+                />
+              </div>
+              <div className={styles.field}>
+                <label>Medicamento utilizado</label>
+                <input
+                  value={form.tratMedicamento}
+                  onChange={(e) => atualizar("tratMedicamento", e.target.value)}
+                  disabled={form.emTratamento !== "Sim"}
+                  placeholder="Medicamento e posologia"
+                />
+              </div>
             </div>
           </div>
-          <div className={leish.linhaCampos}>
-            <div className={`${styles.field} ${styles.colLg}`}>
-              <label>Local e endereço do atendimento</label>
-              <input
-                value={form.tratLocal}
-                onChange={(e) => atualizar("tratLocal", e.target.value)}
-                disabled={form.emTratamento !== "Sim"}
-                placeholder="Clínica e endereço"
-              />
-            </div>
-            <div className={`${styles.field} ${styles.colLg}`}>
-              <label>Medicamento utilizado</label>
-              <input
-                value={form.tratMedicamento}
-                onChange={(e) => atualizar("tratMedicamento", e.target.value)}
-                disabled={form.emTratamento !== "Sim"}
-                placeholder="Medicamento e posologia"
-              />
-            </div>
-          </div>
+
+          <SimNao
+            numero="29"
+            label="Existe algum laudo clínico (médico veterinário) ou exames que comprovem o diagnóstico de LV do animal suspeito?"
+            valor={form.laudoExames}
+            onChange={(v) => atualizar("laudoExames", v)}
+          />
+          {form.laudoExames === "Sim" && (
+            <p className={fichas.aviso}>
+              <Info size={14} aria-hidden="true" />
+              Solicitar uma cópia.
+            </p>
+          )}
         </div>
-
-        <SimNao
-          numero="29"
-          label="Existe algum laudo clínico (médico veterinário) ou exames que comprovem o diagnóstico de LV do animal suspeito?"
-          valor={form.laudoExames}
-          onChange={(v) => atualizar("laudoExames", v)}
-        />
-        {form.laudoExames === "Sim" && (
-          <p className={fichas.aviso}>
-            <Info size={14} aria-hidden="true" />
-            Solicitar uma cópia.
-          </p>
-        )}
       </section>
 
       {/* ── BLOCO 4: INVESTIGAÇÃO EPIDEMIOLÓGICA E AMBIENTE (30-35) ── */}
@@ -1016,104 +1004,106 @@ export default function CadastroFichaGrs({ registroInicial = null, onSalvo }) {
           Investigação epidemiológica e ambiente
         </h3>
 
-        <SimNao
-          numero="30"
-          label="O animal suspeito possui contato com outros animais ou com a vizinhança?"
-          valor={form.contatoOutros}
-          onChange={(v) => atualizar("contatoOutros", v)}
-        />
+        <div className={fichas.blocoConteudo}>
+          <SimNao
+            numero="30"
+            label="O animal suspeito possui contato com outros animais ou com a vizinhança?"
+            valor={form.contatoOutros}
+            onChange={(v) => atualizar("contatoOutros", v)}
+          />
 
-        <SimNao
-          numero="31"
-          label="O animal suspeito viajou ou permaneceu fora do seu ambiente de residência?"
-          valor={form.viajouFora}
-          onChange={(v) => atualizar("viajouFora", v)}
-          complemento={{
-            tipo: "textarea",
-            valor: form.viajouForaDesc,
-            onChange: (v) => atualizar("viajouForaDesc", v),
-            placeholder: "Especifique",
-          }}
-        />
+          <SimNao
+            numero="31"
+            label="O animal suspeito viajou ou permaneceu fora do seu ambiente de residência?"
+            valor={form.viajouFora}
+            onChange={(v) => atualizar("viajouFora", v)}
+            complemento={{
+              tipo: "textarea",
+              valor: form.viajouForaDesc,
+              onChange: (v) => atualizar("viajouForaDesc", v),
+              placeholder: "Especifique",
+            }}
+          />
 
-        <SimNao
-          numero="32"
-          label="Alguma pessoa envolvida com o animal declara ser portadora da doença ou apresenta histórico de febre e/ou outra patologia que possa estar associada à doença (esplenomegalia, hepatomegalia)?"
-          valor={form.pessoaDoenca}
-          onChange={(v) => atualizar("pessoaDoenca", v)}
-          complemento={{
-            tipo: "textarea",
-            valor: form.pessoaDoencaDesc,
-            onChange: (v) => atualizar("pessoaDoencaDesc", v),
-            placeholder: "Especifique",
-          }}
-        />
+          <SimNao
+            numero="32"
+            label="Alguma pessoa envolvida com o animal declara ser portadora da doença ou apresenta histórico de febre e/ou outra patologia que possa estar associada à doença (esplenomegalia, hepatomegalia)?"
+            valor={form.pessoaDoenca}
+            onChange={(v) => atualizar("pessoaDoenca", v)}
+            complemento={{
+              tipo: "textarea",
+              valor: form.pessoaDoencaDesc,
+              onChange: (v) => atualizar("pessoaDoencaDesc", v),
+              placeholder: "Especifique",
+            }}
+          />
 
-        {/* 33 — lógica própria: "Sim" (condições satisfatórias) dispensa
+          {/* 33 — lógica própria: "Sim" (condições satisfatórias) dispensa
             detalhamento; "Não" exige a descrição do que foi encontrado. */}
-        <SimNao
-          numero="33"
-          label="O local de residência do animal apresenta condições higiênico-sanitárias satisfatórias e está livre de focos de insalubridade e de condições que promovam ambiente favorável ao desenvolvimento de pragas e vetores?"
-          valor={form.condicoesSanitarias}
-          onChange={(v) => {
-            if (v === "Sim") {
-              setForm((prev) => ({
-                ...prev,
-                condicoesSanitarias: v,
-                condicoesSanitariasDesc: "",
-              }));
-              return;
-            }
-            atualizar("condicoesSanitarias", v);
-          }}
-          complemento={{
-            tipo: "textarea",
-            valor: form.condicoesSanitariasDesc,
-            onChange: (v) => atualizar("condicoesSanitariasDesc", v),
-            placeholder: "Especifique",
-            inverso: true,
-          }}
-        />
+          <SimNao
+            numero="33"
+            label="O local de residência do animal apresenta condições higiênico-sanitárias satisfatórias e está livre de focos de insalubridade e de condições que promovam ambiente favorável ao desenvolvimento de pragas e vetores?"
+            valor={form.condicoesSanitarias}
+            onChange={(v) => {
+              if (v === "Sim") {
+                setForm((prev) => ({
+                  ...prev,
+                  condicoesSanitarias: v,
+                  condicoesSanitariasDesc: "",
+                }));
+                return;
+              }
+              atualizar("condicoesSanitarias", v);
+            }}
+            complemento={{
+              tipo: "textarea",
+              valor: form.condicoesSanitariasDesc,
+              onChange: (v) => atualizar("condicoesSanitariasDesc", v),
+              placeholder: "Especifique",
+              inverso: true,
+            }}
+          />
 
-        <SimNao
-          numero="34"
-          label="No momento desta investigação o profissional da vigilância em saúde realizou o teste (TR-DPP) no animal suspeito?"
-          valor={form.testeTrDpp}
-          onChange={(v) => {
-            if (v !== "Sim") {
-              // Sem teste realizado não há resultado a registrar.
-              setForm((prev) => ({
-                ...prev,
-                testeTrDpp: v,
-                trDppResultado: "",
-              }));
-              return;
-            }
-            atualizar("testeTrDpp", v);
-          }}
-        />
+          <SimNao
+            numero="34"
+            label="No momento desta investigação o profissional da vigilância em saúde realizou o teste (TR-DPP) no animal suspeito?"
+            valor={form.testeTrDpp}
+            onChange={(v) => {
+              if (v !== "Sim") {
+                // Sem teste realizado não há resultado a registrar.
+                setForm((prev) => ({
+                  ...prev,
+                  testeTrDpp: v,
+                  trDppResultado: "",
+                }));
+                return;
+              }
+              atualizar("testeTrDpp", v);
+            }}
+          />
 
-        <div className={leish.linhaCampos}>
-          <div className={`${styles.field} ${styles.colLg}`}>
-            <label>Resultado do teste TR-DPP</label>
-            <select
-              value={form.trDppResultado}
-              onChange={(e) => atualizar("trDppResultado", e.target.value)}
-              disabled={form.testeTrDpp !== "Sim"}
-            >
-              <option value="">Selecione...</option>
-              <option value="Reagente">Reagente</option>
-              <option value="Não reagente">Não reagente</option>
-            </select>
+          <div className={fichas.linhaCampo}>
+            <div className={styles.field}>
+              <label>Resultado do teste TR-DPP</label>
+              <select
+                value={form.trDppResultado}
+                onChange={(e) => atualizar("trDppResultado", e.target.value)}
+                disabled={form.testeTrDpp !== "Sim"}
+              >
+                <option value="">Selecione...</option>
+                <option value="Reagente">Reagente</option>
+                <option value="Não reagente">Não reagente</option>
+              </select>
+            </div>
           </div>
-        </div>
 
-        <SimNao
-          numero="35"
-          label="O animal foi identificado com coleira repelente contra o vetor da Leishmaniose Visceral?"
-          valor={form.coleiraRepelente}
-          onChange={(v) => atualizar("coleiraRepelente", v)}
-        />
+          <SimNao
+            numero="35"
+            label="O animal foi identificado com coleira repelente contra o vetor da Leishmaniose Visceral?"
+            valor={form.coleiraRepelente}
+            onChange={(v) => atualizar("coleiraRepelente", v)}
+          />
+        </div>
       </section>
 
       {/* ── 36 AUTORIDADES SANITÁRIAS ── */}
