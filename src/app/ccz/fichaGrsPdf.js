@@ -99,6 +99,10 @@ export async function gerarPdfFichaGrs(registro = {}) {
   const CINZA_TEXTO = [30, 41, 59];
   const CINZA_LINHA = [203, 213, 225];
 
+  // Respiro padrão entre a barra azul do título da seção e o bloco de
+  // assinaturas (mm) — usado nas seções 36 e 37.
+  const RESPIRO_ASSINATURAS = 8;
+
   const novaPagina = (altura = 12) => {
     if (y + altura > limiteY()) {
       doc.addPage();
@@ -549,7 +553,8 @@ export async function gerarPdfFichaGrs(registro = {}) {
   // ── 36 — AUTORIDADES SANITÁRIAS ──────────────────────────────────────────
   y += 4;
   secao("36. Autoridades sanitárias");
-  y += 4;
+  // Respiro entre a barra azul do título e a primeira linha de assinatura.
+  y += RESPIRO_ASSINATURAS;
 
   const autoridades = [1, 2, 3].map((n) => {
     const nome = texto(registro[`autoridade${n}Nome`]);
@@ -595,7 +600,7 @@ export async function gerarPdfFichaGrs(registro = {}) {
     responsavelAnimal,
   );
   const alturaTestemunhas = alturaPar(testemunhas);
-  const alturaTitulo37 = 16;
+  const alturaTitulo37 = 16 + RESPIRO_ASSINATURAS + 6;
   const alturaLocalData = 10;
   const respiro = 6;
 
@@ -626,6 +631,9 @@ export async function gerarPdfFichaGrs(registro = {}) {
   // ── 37 — TESTEMUNHAS ─────────────────────────────────────────────────────
   novaPagina(alturaTitulo37 + alturaTestemunhas);
   secao("37. Recusa / ausência do responsável");
+  y += RESPIRO_ASSINATURAS;
+  // Aviso das testemunhas: mesmo respiro do título e da primeira linha.
+
   doc.setFont("helvetica", "bold");
   doc.setFontSize(7.6);
   doc.setTextColor(...AZUL);
