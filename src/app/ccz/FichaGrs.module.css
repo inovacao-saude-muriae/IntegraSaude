@@ -92,6 +92,25 @@
   margin-bottom: 0.6rem;
 }
 
+/* Aviso informativo discreto (ex.: 29 — "Solicitar uma cópia."). */
+.aviso {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0 0 0.85rem;
+  padding: 0.4rem 0.6rem;
+  border-left: 3px solid #1d4ed8;
+  border-radius: 4px;
+  background-color: #eff6ff;
+  color: #1e3a8a;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.aviso svg {
+  flex: 0 0 auto;
+}
+
 /* Último bloco da página não deixa margem sobrando. */
 .grupo:last-child {
   margin-bottom: 0;

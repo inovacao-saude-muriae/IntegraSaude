@@ -343,7 +343,7 @@ export async function gerarPdfFichaGrs(registro = {}) {
   );
   pergunta(
     27,
-    "O animal apresenta sinal(is) clínico(s) da doença? Se sim, marcar os itens abaixo.",
+    "O animal apresenta sinais clínicos da doença? Se sim, marcar os itens abaixo.",
     simNao(registro.sinaisClinicos),
   );
   if (registro.sinaisClinicos === "Sim") {
@@ -401,11 +401,9 @@ export async function gerarPdfFichaGrs(registro = {}) {
   );
   pergunta(
     29,
-    "Existe algum laudo clínico (médico veterinário) ou exames que comprove o diagnóstico de LV do animal suspeito? Se sim, solicitar uma cópia.",
+    "Existe algum laudo clínico (médico veterinário) ou exames que comprovem o diagnóstico de LV do animal suspeito? Se sim, solicitar uma cópia.",
     simNao(registro.laudoExames),
-    registro.laudoSolicitado
-      ? `Cópia solicitada: ${registro.laudoSolicitado}`
-      : "",
+    registro.laudoExames === "Sim" ? "Solicitar uma cópia." : "",
   );
   pergunta(
     30,
@@ -426,7 +424,7 @@ export async function gerarPdfFichaGrs(registro = {}) {
   );
   pergunta(
     33,
-    "O local de residência do animal apresenta condições higiênico-sanitárias satisfatórias e está livre de focos de insalubridade e condições favoráveis ao desenvolvimento de pragas e vetores? Se não, especificar.",
+    "O local de residência do animal apresenta condições higiênico-sanitárias satisfatórias e está livre de focos de insalubridade e de condições que promovam ambiente favorável ao desenvolvimento de pragas e vetores? Se não, especificar.",
     simNao(registro.condicoesSanitarias),
     registro.condicoesSanitarias === "Não"
       ? registro.condicoesSanitariasDesc
@@ -441,7 +439,7 @@ export async function gerarPdfFichaGrs(registro = {}) {
       : "",
   );
   pergunta(
-    null,
+    35,
     "O animal foi identificado com coleira repelente contra o vetor da Leishmaniose Visceral?",
     simNao(registro.coleiraRepelente),
   );

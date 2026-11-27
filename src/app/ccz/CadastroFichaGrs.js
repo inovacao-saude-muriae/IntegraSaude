@@ -12,7 +12,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AlertCircle, CheckCircle2, Download, Save } from "lucide-react";
+import { AlertCircle, CheckCircle2, Download, Info, Save } from "lucide-react";
 import styles from "./CadastroAnimal.module.css";
 import leish from "./Leishmaniose.module.css";
 import fichas from "./FichaGrs.module.css";
@@ -150,8 +150,17 @@ function SimNao({
   obrigatorio = false,
   complemento = null,
   coluna = styles.colFull,
+  desabilitado = false,
 }) {
-  const habilitado = opcoes.includes(valor) && valor !== "Não" && valor !== "";
+  // Habilitado só com resposta positiva; `desabilitado` força o bloqueio
+  // (ex.: 27 sem sinais clínicos), sem ocultar nem mover o campo.
+  // `complemento.inverso` inverte a regra: habilita no "Não" (questão 33).
+  const habilitado = complemento?.inverso
+    ? !desabilitado && valor === "Não"
+    : !desabilitado &&
+      opcoes.includes(valor) &&
+      valor !== "Não" &&
+      valor !== "";
   return (
     <div className={`${styles.field} ${coluna}`}>
       <label>
@@ -162,7 +171,11 @@ function SimNao({
       {complemento ? (
         <div className={styles.rowComposta}>
           <div className={styles.colControleSimNao}>
-            <select value={valor} onChange={(e) => onChange(e.target.value)}>
+            <select
+              value={valor}
+              onChange={(e) => onChange(e.target.value)}
+              disabled={desabilitado}
+            >
               <option value="">Selecione...</option>
               {opcoes.map((o) => (
                 <option key={o} value={o}>
@@ -215,7 +228,11 @@ function SimNao({
         </div>
       ) : (
         <div className={styles.simNao}>
-          <select value={valor} onChange={(e) => onChange(e.target.value)}>
+          <select
+            value={valor}
+            onChange={(e) => onChange(e.target.value)}
+            disabled={desabilitado}
+          >
             <option value="">Selecione...</option>
             {opcoes.map((o) => (
               <option key={o} value={o}>
@@ -285,6 +302,11 @@ export default function CadastroFichaGrs({ registroInicial = null, onSalvo }) {
   const dropRef = useRef(null);
 
   const editando = Boolean(form.id);
+  // Questão 27: os quatro campos clínicos só respondem com "Sim".
+  const semSinaisClinicos = form.sinaisClinicos !== "Sim";
+  // "Condições nutricionais" só com a avaliação ativa e estado não satisfatório.
+  const condicoesNutricionaisHabilitadas =
+    !semSinaisClinicos && form.estadoNutricional === "Não";
 
   useEffect(() => {
     let ativo = true;
@@ -814,15 +836,32 @@ export default function CadastroFichaGrs({ registroInicial = null, onSalvo }) {
         </div>
       </section>
 
-      {/* ── BLOCO 2: AVALIAÇÃO CLÍNICA (27) ── */}
+      {/* ── BLOCO 2: AVALIAÇÃO CLÍNICA DO ANIMAL (27) ── */}
       <section className={leish.bloco}>
         <h3 className={leish.blocoTitulo}>Avaliação clínica do animal</h3>
 
         <SimNao
           numero="27"
-          label="O animal apresenta sinal(is) clínico(s) da doença?"
+          label="O animal apresenta sinais clínicos da doença?"
           valor={form.sinaisClinicos}
-          onChange={(v) => atualizar("sinaisClinicos", v)}
+          onChange={(v) => {
+            // Ao não haver sinais clínicos, as respostas dos campos
+            // dependentes são limpas no formulário (posição e visibilidade
+            // preservadas; registros salvos não são afetados).
+            if (v !== "Sim") {
+              setForm((prev) => ({
+                ...prev,
+                sinaisClinicos: v,
+                lesoesCutaneas: "",
+                onicogrifose: "",
+                lesoesOculares: "",
+                estadoNutricional: "",
+                estadoNutricionalDesc: "",
+              }));
+              return;
+            }
+            atualizar("sinaisClinicos", v);
+          }}
         />
 
         <div className={fichas.grupo}>
@@ -833,12 +872,14 @@ export default function CadastroFichaGrs({ registroInicial = null, onSalvo }) {
               valor={form.lesoesCutaneas}
               onChange={(v) => atualizar("lesoesCutaneas", v)}
               coluna={styles.colLg}
+              desabilitado={semSinaisClinicos}
             />
             <SimNao
               label="Onicogrifose (crescimento exagerado das unhas)"
               valor={form.onicogrifose}
               onChange={(v) => atualizar("onicogrifose", v)}
               coluna={styles.colLg}
+              desabilitado={semSinaisClinicos}
             />
           </div>
           <div className={leish.linhaCampos}>
@@ -847,30 +888,35 @@ export default function CadastroFichaGrs({ registroInicial = null, onSalvo }) {
               valor={form.lesoesOculares}
               onChange={(v) => atualizar("lesoesOculares", v)}
               coluna={styles.colLg}
+              desabilitado={semSinaisClinicos}
             />
             <SimNao
               label="Estado nutricional satisfatório"
               valor={form.estadoNutricional}
               onChange={(v) => atualizar("estadoNutricional", v)}
               coluna={styles.colLg}
+              desabilitado={semSinaisClinicos}
             />
           </div>
           <div className={leish.linhaCampos}>
             <div className={`${styles.field} ${styles.colFull}`}>
-              <label>
-                Condições nutricionais do animal (quando não satisfatório)
-              </label>
+              <label>Condições nutricionais do animal</label>
               <textarea
                 rows={2}
                 value={form.estadoNutricionalDesc}
                 onChange={(e) =>
                   atualizar("estadoNutricionalDesc", e.target.value)
                 }
-                disabled={form.estadoNutricional !== "Não"}
-                placeholder="Descreva as condições nutricionais"
+                disabled={!condicoesNutricionaisHabilitadas}
+                placeholder={
+                  condicoesNutricionaisHabilitadas
+                    ? "Descreva as condições nutricionais"
+                    : "Habilitado quando o estado nutricional não for satisfatório"
+                }
               />
             </div>
           </div>
+          {/* Mantido exatamente como estava: pergunta com o complemento ao lado. */}
           <SimNao
             label="Existem outros achados clínicos não especificados acima?"
             valor={form.outrosAchados}
@@ -952,60 +998,30 @@ export default function CadastroFichaGrs({ registroInicial = null, onSalvo }) {
 
         <SimNao
           numero="29"
-          label="Existe algum laudo clínico (médico veterinário) ou exames que comprove o diagnóstico de LV do animal suspeito?"
+          label="Existe algum laudo clínico (médico veterinário) ou exames que comprovem o diagnóstico de LV do animal suspeito?"
           valor={form.laudoExames}
           onChange={(v) => atualizar("laudoExames", v)}
-          complemento={{
-            tipo: "select",
-            opcoes: SIM_NAO,
-            valor: form.laudoSolicitado,
-            onChange: (v) => atualizar("laudoSolicitado", v),
-            placeholder: "Cópia solicitada?",
-          }}
         />
+        {form.laudoExames === "Sim" && (
+          <p className={fichas.aviso}>
+            <Info size={14} aria-hidden="true" />
+            Solicitar uma cópia.
+          </p>
+        )}
       </section>
 
-      {/* ── BLOCO 4: CONTATO, AMBIENTE E INVESTIGAÇÃO (30-34 + coleira) ── */}
+      {/* ── BLOCO 4: INVESTIGAÇÃO EPIDEMIOLÓGICA E AMBIENTE (30-35) ── */}
       <section className={leish.bloco}>
-        <h3 className={leish.blocoTitulo}>Contato, ambiente e investigação</h3>
+        <h3 className={leish.blocoTitulo}>
+          Investigação epidemiológica e ambiente
+        </h3>
 
-        <div className={leish.linhaCampos}>
-          <SimNao
-            numero="30"
-            label="O animal suspeito possui contato com outros animais ou com a vizinhança?"
-            valor={form.contatoOutros}
-            onChange={(v) => atualizar("contatoOutros", v)}
-            coluna={styles.colLg}
-          />
-          <SimNao
-            numero="34"
-            label="No momento desta investigação o profissional da vigilância em saúde realizou o teste (TR-DPP) no animal suspeito?"
-            valor={form.testeTrDpp}
-            onChange={(v) => atualizar("testeTrDpp", v)}
-            coluna={styles.colLg}
-          />
-        </div>
-
-        <div className={leish.linhaCampos}>
-          <div className={`${styles.field} ${styles.colSm}`}>
-            <label>Resultado do TR-DPP</label>
-            <select
-              value={form.trDppResultado}
-              onChange={(e) => atualizar("trDppResultado", e.target.value)}
-              disabled={form.testeTrDpp !== "Sim"}
-            >
-              <option value="">Selecione...</option>
-              <option value="Reagente">Reagente</option>
-              <option value="Não reagente">Não reagente</option>
-            </select>
-          </div>
-          <SimNao
-            label="O animal foi identificado com coleira repelente contra o vetor da Leishmaniose Visceral?"
-            valor={form.coleiraRepelente}
-            onChange={(v) => atualizar("coleiraRepelente", v)}
-            coluna={styles.colLg}
-          />
-        </div>
+        <SimNao
+          numero="30"
+          label="O animal suspeito possui contato com outros animais ou com a vizinhança?"
+          valor={form.contatoOutros}
+          onChange={(v) => atualizar("contatoOutros", v)}
+        />
 
         <SimNao
           numero="31"
@@ -1033,17 +1049,70 @@ export default function CadastroFichaGrs({ registroInicial = null, onSalvo }) {
           }}
         />
 
+        {/* 33 — lógica própria: "Sim" (condições satisfatórias) dispensa
+            detalhamento; "Não" exige a descrição do que foi encontrado. */}
         <SimNao
           numero="33"
-          label="O local de residência do animal apresenta condições higiênico-sanitárias satisfatórias e está livre de focos de insalubridade e condições favoráveis ao desenvolvimento de pragas e vetores?"
+          label="O local de residência do animal apresenta condições higiênico-sanitárias satisfatórias e está livre de focos de insalubridade e de condições que promovam ambiente favorável ao desenvolvimento de pragas e vetores?"
           valor={form.condicoesSanitarias}
-          onChange={(v) => atualizar("condicoesSanitarias", v)}
+          onChange={(v) => {
+            if (v === "Sim") {
+              setForm((prev) => ({
+                ...prev,
+                condicoesSanitarias: v,
+                condicoesSanitariasDesc: "",
+              }));
+              return;
+            }
+            atualizar("condicoesSanitarias", v);
+          }}
           complemento={{
             tipo: "textarea",
             valor: form.condicoesSanitariasDesc,
             onChange: (v) => atualizar("condicoesSanitariasDesc", v),
-            placeholder: "Especifique quando Não",
+            placeholder: "Especifique",
+            inverso: true,
           }}
+        />
+
+        <SimNao
+          numero="34"
+          label="No momento desta investigação o profissional da vigilância em saúde realizou o teste (TR-DPP) no animal suspeito?"
+          valor={form.testeTrDpp}
+          onChange={(v) => {
+            if (v !== "Sim") {
+              // Sem teste realizado não há resultado a registrar.
+              setForm((prev) => ({
+                ...prev,
+                testeTrDpp: v,
+                trDppResultado: "",
+              }));
+              return;
+            }
+            atualizar("testeTrDpp", v);
+          }}
+        />
+
+        <div className={leish.linhaCampos}>
+          <div className={`${styles.field} ${styles.colLg}`}>
+            <label>Resultado do teste TR-DPP</label>
+            <select
+              value={form.trDppResultado}
+              onChange={(e) => atualizar("trDppResultado", e.target.value)}
+              disabled={form.testeTrDpp !== "Sim"}
+            >
+              <option value="">Selecione...</option>
+              <option value="Reagente">Reagente</option>
+              <option value="Não reagente">Não reagente</option>
+            </select>
+          </div>
+        </div>
+
+        <SimNao
+          numero="35"
+          label="O animal foi identificado com coleira repelente contra o vetor da Leishmaniose Visceral?"
+          valor={form.coleiraRepelente}
+          onChange={(v) => atualizar("coleiraRepelente", v)}
         />
       </section>
 

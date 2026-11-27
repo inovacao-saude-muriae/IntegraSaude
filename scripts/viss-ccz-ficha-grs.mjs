@@ -80,11 +80,17 @@ async function main() {
   const abaCons = await page.getByRole("button", { name: /Consultar Registros/i }).count();
   check(abaNovo > 0 && abaCons > 0, "Duas abas presentes (Novo/Consultar)");
 
-  // Numeração original: 01..18 visíveis e ausência de 19,20,21,35
+  // Numeração original: 01..18 e 22..35; ausência de 19, 20 e 21.
   const corpo = await page.locator("body").innerText();
   const tem19 = /\b19\.\s/.test(corpo);
+  const tem20 = /\b20\.\s/.test(corpo);
+  const tem21 = /\b21\.\s/.test(corpo);
   const tem35 = /\b35\.\s/.test(corpo);
-  check(!tem19 && !tem35, "Sem questões 19-21 e 35", `19=${tem19} 35=${tem35}`);
+  check(
+    !tem19 && !tem20 && !tem21 && tem35,
+    "Sem questões 19-21 e com a 35 numerada",
+    `19=${tem19} 20=${tem20} 21=${tem21} 35=${tem35}`,
+  );
 
   // Complementar do 24 desabilitado até "Sim"
   const paraOnde = page.getByPlaceholder(/Para onde\?/);

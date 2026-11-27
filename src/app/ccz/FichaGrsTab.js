@@ -14,12 +14,15 @@ export default function FichaGrsTab({ fichaId = null, onEditar, onSalvo }) {
   const [chaveNova, setChaveNova] = useState(0);
   const [registro, setRegistro] = useState(null);
   const [carregando, setCarregando] = useState(Boolean(fichaId));
+  // `fichaId` vindo da consulta: força recarregar mesmo se o id for o mesmo
+  // (editar → salvar → editar de novo não pode exibir o formulário antigo).
+  const [alvoId, setAlvoId] = useState(fichaId);
 
   // Edição: carrega a ficha e abre a aba Novo Registro já preenchida.
   useEffect(() => {
-    if (!fichaId) return;
+    if (!alvoId) return;
     let ativo = true;
-    obterFichaGrs(fichaId).then((res) => {
+    obterFichaGrs(alvoId).then((res) => {
       if (!ativo) return;
       setCarregando(false);
       if (res?.success) {
@@ -33,13 +36,24 @@ export default function FichaGrsTab({ fichaId = null, onEditar, onSalvo }) {
     return () => {
       ativo = false;
     };
-  }, [fichaId]);
+  }, [alvoId]);
 
   // A aba permanece em Novo Registro com a ficha salva à vista: o PDF é
   // gerado a partir do registro gravado (snapshot) e o formulário fica
   // disponível para correção. Só "Limpar"/nova ficha reinicia o formulário.
   const aposSalvar = () => {
     onSalvo?.();
+  };
+
+  // Edição aberta pela aba Consultar: carrega a ficha e volta para o
+  // formulário preenchido (mesmo padrão de ida e volta da tela).
+  const editar = (id) => {
+    setRegistro(null);
+    setCarregando(true);
+    setAba("NOVO");
+    setAlvoId(null);
+    setTimeout(() => setAlvoId(id), 0);
+    onEditar?.(id);
   };
 
   return (
@@ -82,7 +96,7 @@ export default function FichaGrsTab({ fichaId = null, onEditar, onSalvo }) {
           />
         )
       ) : (
-        <ConsultarFichaGrs onEditar={onEditar} />
+        <ConsultarFichaGrs onEditar={editar} />
       )}
     </div>
   );
