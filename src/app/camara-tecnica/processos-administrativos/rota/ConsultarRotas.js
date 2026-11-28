@@ -107,31 +107,32 @@ export default function ConsultarRotas({
 
         <div className={styles.cardFiltros}>
           <div className={styles.cardFiltrosHeader}>
-            <h4>Filtros de consulta</h4>
+            <h4>Filtros da Consulta</h4>
           </div>
-          <div className={styles.gridFiltros}>
-            <div className={`${styles.fieldGroup} ${styles.colBuscaRegistro}`}>
+          <div className={styles.filtrosLinhas}>
+            <div className={styles.linhaFiltros}>
+            <div className={styles.fieldGroup}>
               <label>Paciente</label>
               <input
                 value={filtros.paciente}
                 onChange={(e) => alterar("paciente", e.target.value)}
-                placeholder="Nome ou CPF do paciente"
+                placeholder="Nome ou CPF"
               />
             </div>
-            <div className={`${styles.fieldGroup} ${styles.colMedicamento}`}>
+            <div className={styles.fieldGroup}>
               <label>Número do Processo</label>
               <input
                 value={filtros.numeroProcesso}
                 onChange={(e) => alterar("numeroProcesso", e.target.value)}
-                placeholder="Nº do processo"
+                placeholder="Número do processo"
               />
             </div>
-            <div className={`${styles.fieldGroup} ${styles.colSituacaoProcesso}`}>
+            <div className={styles.fieldGroup}>
               <label>Número da Pasta</label>
               <input
                 value={filtros.numeroPasta}
                 onChange={(e) => alterar("numeroPasta", e.target.value)}
-                placeholder="Nº da pasta"
+                placeholder="Número da pasta"
               />
             </div>
 
@@ -156,7 +157,7 @@ export default function ConsultarRotas({
               <input
                 value={filtros.diagnostico}
                 onChange={(e) => alterar("diagnostico", e.target.value)}
-                placeholder="Texto do diagnóstico"
+                placeholder="Diagnóstico"
               />
             </div>
             <div className={styles.fieldGroup}>
@@ -196,7 +197,7 @@ export default function ConsultarRotas({
               <input
                 value={filtros.bairro}
                 onChange={(e) => alterar("bairro", e.target.value)}
-                placeholder="Bairro do registro"
+                placeholder="Bairro"
               />
             </div>
             <div className={styles.fieldGroup}>
@@ -204,11 +205,14 @@ export default function ConsultarRotas({
               <input
                 value={filtros.insumo}
                 onChange={(e) => alterar("insumo", e.target.value)}
-                placeholder="Nome do insumo"
+                placeholder="Insumo"
               />
             </div>
+            </div>
 
-            <div className={`${styles.fieldGroup} ${styles.colPeriodoCadastro}`}>
+            <div className={styles.linhaAcoes}>
+
+            <div className={styles.fieldGroup}>
               <label>Período de Cadastro</label>
               <div className={styles.periodo}>
                 <input
@@ -225,22 +229,35 @@ export default function ConsultarRotas({
               </div>
             </div>
 
-            <div className={styles.filtrosAcoes}>
-              <button
-                type="button"
-                className={styles.btnPrimario}
-                onClick={() => consultar(1)}
-                disabled={consultando}
-              >
-                <Filter size={16} /> {consultando ? "Consultando..." : "Filtrar"}
-              </button>
-              <button
-                type="button"
-                className={styles.btnGhost}
-                onClick={limparFiltros}
-              >
-                Limpar filtros
-              </button>
+              <div className={styles.filtrosAcoes}>
+                <button
+                  type="button"
+                  className={styles.btnPrimario}
+                  onClick={() => consultar(1)}
+                  disabled={consultando}
+                >
+                  <Filter size={16} />{" "}
+                  {consultando ? "Consultando..." : "Filtrar"}
+                </button>
+                <button
+                  type="button"
+                  className={styles.btnGhost}
+                  onClick={limparFiltros}
+                >
+                  Limpar filtros
+                </button>
+                {podeExportar && (
+                  <button
+                    type="button"
+                    className={styles.btnGhost}
+                    onClick={exportar}
+                    disabled={exportando}
+                  >
+                    <FileDown size={16} />{" "}
+                    {exportando ? "Exportando..." : "Exportar Excel"}
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         </div>
@@ -267,17 +284,6 @@ export default function ConsultarRotas({
                   </span>
                 )}
               </span>
-              {podeExportar && (
-                <button
-                  type="button"
-                  className={styles.btnGhost}
-                  onClick={exportar}
-                  disabled={exportando}
-                >
-                  <FileDown size={16} />{" "}
-                  {exportando ? "Exportando..." : "Exportar Excel"}
-                </button>
-              )}
             </div>
 
             <div className={styles.tabelaWrapper}>

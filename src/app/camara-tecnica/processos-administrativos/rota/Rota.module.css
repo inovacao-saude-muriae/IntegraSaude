@@ -2192,3 +2192,190 @@
   border-radius: 8px;
   cursor: pointer;
 }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   CONSULTA DA ROTA — área de filtros
+
+   Mesma linguagem da consulta da Farmácia Judicial (card cinza-claro, título
+   em caixa alta, campos de 40 px, ações à direita), com a distribuição
+   própria desta tela: 9 filtros na primeira linha e, na segunda, o período à
+   esquerda e os botões à direita.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+.cardFiltros {
+  --filtro-altura: 2.5rem;
+  --filtro-padding-x: 0.85rem;
+  --filtro-rotulo-altura: 1.125rem;
+  --filtro-rotulo-gap: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 1.5rem;
+}
+
+.filtrosLinhas {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+/* Primeira linha: 6 filtros em colunas proporcionais (a largura acompanha a
+   tela e o conteúdo de cada campo, sem campos espremidos). */
+.linhaFiltros {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1.15fr)  /* Paciente */
+    minmax(0, 1.05fr)  /* Número do Processo */
+    minmax(0, 0.95fr)  /* Número da Pasta */
+    minmax(0, 0.85fr)  /* Demanda */
+    minmax(0, 1.35fr)  /* Diagnóstico */
+    minmax(0, 0.85fr)  /* Entrega */
+    minmax(0, 0.6fr)   /* Rota */
+    minmax(0, 0.95fr)  /* Bairro */
+    minmax(0, 0.95fr); /* Insumo */
+  gap: 1rem 0.75rem;
+  align-items: start;
+}
+
+/* Segunda linha: período à esquerda, ações à direita. */
+.linhaAcoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+/* Cada célula é uma grade de duas linhas: rótulo (altura fixa) e campo. */
+.linhaFiltros > *,
+.linhaAcoes > .fieldGroup {
+  display: grid;
+  grid-template-rows: var(--filtro-rotulo-altura) var(--filtro-altura);
+  row-gap: var(--filtro-rotulo-gap);
+  align-content: start;
+  min-width: 0;
+}
+
+.linhaFiltros label,
+.linhaAcoes label {
+  display: block;
+  height: var(--filtro-rotulo-altura);
+  margin: 0;
+  overflow: hidden;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: var(--filtro-rotulo-altura);
+  color: #475569;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.linhaFiltros input,
+.linhaFiltros select,
+.linhaAcoes input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: var(--filtro-altura);
+  min-height: var(--filtro-altura);
+  padding: 0 var(--filtro-padding-x);
+  font-family: inherit;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: #1e293b;
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  outline: none;
+  box-sizing: border-box;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.linhaFiltros input::placeholder,
+.linhaAcoes input::placeholder { color: #94a3b8; }
+
+.linhaFiltros input:focus,
+.linhaFiltros select:focus,
+.linhaAcoes input:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.08);
+}
+
+/* Período de cadastro: data | "até" | data, todos com a altura dos filtros. */
+.linhaAcoes .periodo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: var(--filtro-altura);
+  margin: 0;
+  padding: 0;
+}
+
+.linhaAcoes .periodo input[type="date"] {
+  flex: 0 0 auto;
+  width: 9.5rem;
+  padding: 0 0.65rem;
+}
+
+.linhaAcoes .periodo span {
+  display: flex;
+  align-items: center;
+  height: var(--filtro-altura);
+  font-size: 0.8125rem;
+  line-height: 1;
+  color: #64748b;
+}
+
+/* Botões: mesma linha do período, alinhados à direita e com a altura dos campos. */
+.linhaAcoes .filtrosAcoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.linhaAcoes .filtrosAcoes button {
+  height: var(--filtro-altura);
+  min-height: var(--filtro-altura);
+  padding: 0 1.1rem;
+  line-height: 1.25rem;
+  white-space: nowrap;
+}
+
+/* Respiro entre a área de filtros e o resultado da consulta. */
+.mainWrapper > .resultados { margin-top: 0.25rem; }
+
+/* Em telas médias (notebooks de 1024–1300 px) os 9 filtros não cabem legíveis
+   em uma linha: 3 colunas equilibradas e, abaixo, período e ações. */
+@media (max-width: 1300px) {
+  .linhaFiltros {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Mobile: tudo empilhado, botões em ordem lógica. */
+@media (max-width: 640px) {
+  .cardFiltros { padding: 1rem; }
+  .linhaFiltros { grid-template-columns: minmax(0, 1fr); }
+  /* Mobile: data | "até" | data na MESMA linha, dividindo a largura. */
+  .linhaAcoes .periodo {
+    flex-wrap: nowrap;
+    width: 100%;
+    height: auto;
+  }
+  .linhaAcoes .periodo input[type="date"] {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    padding: 0 0.4rem;
+    font-size: 0.8125rem;
+  }
+  .linhaAcoes .periodo span { height: auto; }
+  .linhaAcoes .filtrosAcoes { width: 100%; }
+  .linhaAcoes .filtrosAcoes button { flex: 1 1 100%; }
+}

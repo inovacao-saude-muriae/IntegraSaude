@@ -210,7 +210,7 @@ const resumoTexto = await page.locator('[class*="resumo"]').first().innerText();
 check(/\d+/.test(resumoTexto), "Consulta sem filtros devolve registros", resumoTexto.replace(/\n/g, " "));
 
 // Filtro individual: número do processo.
-await page.getByPlaceholder("Nº do processo").fill(processo);
+await page.getByPlaceholder("Número do processo").fill(processo);
 await page.getByRole("button", { name: /Filtrar/ }).click();
 await page.waitForTimeout(1800);
 const linhas = await page.locator("table tbody tr").count();
@@ -226,7 +226,7 @@ check(
 );
 
 // Filtro que não casa.
-await page.getByPlaceholder("Nº do processo").fill("INEXISTENTE-999");
+await page.getByPlaceholder("Número do processo").fill("INEXISTENTE-999");
 await page.getByRole("button", { name: /Filtrar/ }).click();
 await page.waitForTimeout(1800);
 check(
@@ -243,7 +243,7 @@ check(
 );
 
 // ── 7. Detalhe + edição ─────────────────────────────────────────────────────
-await page.getByPlaceholder("Nº do processo").fill(processo);
+await page.getByPlaceholder("Número do processo").fill(processo);
 await page.getByRole("button", { name: /Filtrar/ }).click();
 await page.waitForTimeout(1800);
 const linhaAlvo = page.locator(`table tbody tr:has-text("ROTA TESTE PACIENTE")`).first();
@@ -273,7 +273,7 @@ check(auditoriaEdicao.rows.some((r) => r.acao === "EDITAR"), "Auditoria EDITAR r
 // ── 8. Exportação Excel ─────────────────────────────────────────────────────
 await page.getByRole("button", { name: "Consultar Registros" }).click();
 await page.waitForTimeout(500);
-await page.getByPlaceholder("Nº do processo").fill(processo);
+await page.getByPlaceholder("Número do processo").fill(processo);
 await page.getByRole("button", { name: /Filtrar/ }).click();
 await page.waitForTimeout(1800);
 const [download] = await Promise.all([
