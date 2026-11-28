@@ -14,6 +14,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle, CheckCircle2, Download, Info, Save } from "lucide-react";
 import styles from "./CadastroAnimal.module.css";
+import {
+  numeroCampoGrs,
+  numeroQuestaoGrs,
+  REFERENCIAS_GRS,
+} from "./fichaGrsNumeracao";
 import leish from "./Leishmaniose.module.css";
 import fichas from "./FichaGrs.module.css";
 import {
@@ -565,13 +570,13 @@ export default function CadastroFichaGrs({ registroInicial = null, onSalvo }) {
 
           <div className={leish.grid2}>
             <Campo
-              numero="01"
+              numero={numeroCampoGrs("srsGrs")}
               label="SRS/GRS"
               valor={form.srsGrs}
               onChange={(v) => atualizar("srsGrs", v)}
             />
             <Campo
-              numero="02"
+              numero={numeroCampoGrs("municipio")}
               label="Município"
               valor={form.municipio}
               onChange={(v) => atualizar("municipio", v)}
@@ -581,7 +586,7 @@ export default function CadastroFichaGrs({ registroInicial = null, onSalvo }) {
 
         <div className={leish.linhaCampos}>
           <Campo
-            numero="03"
+            numero={numeroCampoGrs("dataInvestigacao")}
             label="Data da investigação"
             tipo="date"
             valor={form.dataInvestigacao}
@@ -597,19 +602,19 @@ export default function CadastroFichaGrs({ registroInicial = null, onSalvo }) {
         </h3>
         <div className={leish.linhaCampos}>
           <Campo
-            numero="04"
+            numero={numeroCampoGrs("propNome")}
             label="Nome"
             valor={form.propNome}
             onChange={(v) => atualizar("propNome", v)}
           />
           <Campo
-            numero="05"
+            numero={numeroCampoGrs("propNaturalidade")}
             label="Naturalidade"
             valor={form.propNaturalidade}
             onChange={(v) => atualizar("propNaturalidade", v)}
           />
           <Campo
-            numero="06"
+            numero={numeroCampoGrs("propRg")}
             label="RG"
             valor={form.propRg}
             onChange={(v) => atualizar("propRg", v)}
@@ -617,19 +622,19 @@ export default function CadastroFichaGrs({ registroInicial = null, onSalvo }) {
         </div>
         <div className={leish.linhaCampos}>
           <Campo
-            numero="07"
+            numero={numeroCampoGrs("propCpf")}
             label="CPF"
             valor={form.propCpf}
             onChange={(v) => atualizar("propCpf", v)}
           />
           <Campo
-            numero="08"
+            numero={numeroCampoGrs("propProfissao")}
             label="Profissão"
             valor={form.propProfissao}
             onChange={(v) => atualizar("propProfissao", v)}
           />
           <Campo
-            numero="10"
+            numero={numeroCampoGrs("propTelefone")}
             label="Fone"
             valor={form.propTelefone}
             onChange={(v) => atualizar("propTelefone", v)}
@@ -637,19 +642,19 @@ export default function CadastroFichaGrs({ registroInicial = null, onSalvo }) {
         </div>
         <div className={leish.linhaCampos}>
           <Campo
-            numero="09"
+            numero={numeroCampoGrs("propEndereco")}
             label="Endereço (av., rua, nº, bairro)"
             valor={form.propEndereco}
             onChange={(v) => atualizar("propEndereco", v)}
           />
           <Campo
-            numero="11"
+            numero={numeroCampoGrs("propCep")}
             label="CEP"
             valor={form.propCep}
             onChange={(v) => atualizar("propCep", v)}
           />
           <Campo
-            numero="12"
+            numero={numeroCampoGrs("propMunicipio")}
             label="Município"
             valor={form.propMunicipio}
             onChange={(v) => atualizar("propMunicipio", v)}
@@ -662,19 +667,19 @@ export default function CadastroFichaGrs({ registroInicial = null, onSalvo }) {
         <h3 className={leish.blocoTitulo}>Dados do animal</h3>
         <div className={leish.linhaCampos}>
           <Campo
-            numero="13"
+            numero={numeroCampoGrs("animalNome")}
             label="Nome"
             valor={form.animalNome}
             onChange={(v) => atualizar("animalNome", v)}
           />
           <Campo
-            numero="14"
+            numero={numeroCampoGrs("animalSexo")}
             label="Sexo"
             valor={form.animalSexo}
             onChange={(v) => atualizar("animalSexo", v)}
           />
           <Campo
-            numero="15"
+            numero={numeroCampoGrs("animalPelagem")}
             label="Cor da pelagem"
             valor={form.animalPelagem}
             onChange={(v) => atualizar("animalPelagem", v)}
@@ -682,19 +687,19 @@ export default function CadastroFichaGrs({ registroInicial = null, onSalvo }) {
         </div>
         <div className={leish.linhaCampos}>
           <Campo
-            numero="16"
+            numero={numeroCampoGrs("animalPorte")}
             label="Porte"
             valor={form.animalPorte}
             onChange={(v) => atualizar("animalPorte", v)}
           />
           <Campo
-            numero="17"
+            numero={numeroCampoGrs("animalIdade")}
             label="Idade"
             valor={form.animalIdade}
             onChange={(v) => atualizar("animalIdade", v)}
           />
           <Campo
-            numero="18"
+            numero={numeroCampoGrs("animalRaca")}
             label="Raça"
             valor={form.animalRaca}
             onChange={(v) => atualizar("animalRaca", v)}
@@ -709,13 +714,13 @@ export default function CadastroFichaGrs({ registroInicial = null, onSalvo }) {
         <div className={fichas.blocoConteudo}>
           <div className={fichas.linhaDupla}>
             <Campo
-              numero="22"
+              numero={numeroQuestaoGrs("municipioOrigem")}
               label="Município de origem do animal"
               valor={form.municipioOrigem}
               onChange={(v) => atualizar("municipioOrigem", v)}
             />
             <Campo
-              numero="23"
+              numero={numeroQuestaoGrs("qtdCaes")}
               label="Quantos cães existem no local?"
               tipo="number"
               valor={form.qtdCaes}
@@ -724,7 +729,7 @@ export default function CadastroFichaGrs({ registroInicial = null, onSalvo }) {
           </div>
 
           <SimNao
-            numero="24"
+            numero={numeroQuestaoGrs("deslocouOutraArea")}
             label="O animal ou sua genitora se deslocou para outra área nos últimos 2 anos?"
             valor={form.deslocouOutraArea}
             onChange={(v) => atualizar("deslocouOutraArea", v)}
@@ -742,15 +747,16 @@ export default function CadastroFichaGrs({ registroInicial = null, onSalvo }) {
           />
 
           <SimNao
-            numero="25"
-            label="O animal está vacinado contra Leishmaniose?"
+            numero={numeroQuestaoGrs("vacinado")}
+            label={`O animal está vacinado contra Leishmaniose? Se sim, responder à questão ${REFERENCIAS_GRS.comprovanteVacina}.`}
             valor={form.vacinado}
             onChange={(v) => atualizar("vacinado", v)}
           />
 
           <div className={fichas.grupo}>
             <div className={fichas.grupoTitulo}>
-              26. Existe comprovante (carteira de vacinação) do animal vacinado?
+              {numeroQuestaoGrs("comprovanteVacina")}. Existe comprovante
+              (carteira de vacinação) do animal vacinado?
             </div>
             <div className={fichas.linhaComprovante}>
               <div className={styles.field}>
@@ -830,7 +836,7 @@ export default function CadastroFichaGrs({ registroInicial = null, onSalvo }) {
 
         <div className={fichas.blocoConteudo}>
           <SimNao
-            numero="27"
+            numero={numeroQuestaoGrs("sinaisClinicos")}
             label="O animal apresenta sinais clínicos da doença?"
             valor={form.sinaisClinicos}
             onChange={(v) => {
@@ -923,7 +929,7 @@ export default function CadastroFichaGrs({ registroInicial = null, onSalvo }) {
 
         <div className={fichas.blocoConteudo}>
           <SimNao
-            numero="28"
+            numero={numeroQuestaoGrs("emTratamento")}
             label="O animal está em tratamento?"
             valor={form.emTratamento}
             onChange={(v) => atualizar("emTratamento", v)}
@@ -984,7 +990,7 @@ export default function CadastroFichaGrs({ registroInicial = null, onSalvo }) {
           </div>
 
           <SimNao
-            numero="29"
+            numero={numeroQuestaoGrs("laudoExames")}
             label="Existe algum laudo clínico (médico veterinário) ou exames que comprovem o diagnóstico de LV do animal suspeito?"
             valor={form.laudoExames}
             onChange={(v) => atualizar("laudoExames", v)}
@@ -1006,14 +1012,14 @@ export default function CadastroFichaGrs({ registroInicial = null, onSalvo }) {
 
         <div className={fichas.blocoConteudo}>
           <SimNao
-            numero="30"
+            numero={numeroQuestaoGrs("contatoOutros")}
             label="O animal suspeito possui contato com outros animais ou com a vizinhança?"
             valor={form.contatoOutros}
             onChange={(v) => atualizar("contatoOutros", v)}
           />
 
           <SimNao
-            numero="31"
+            numero={numeroQuestaoGrs("viajouFora")}
             label="O animal suspeito viajou ou permaneceu fora do seu ambiente de residência?"
             valor={form.viajouFora}
             onChange={(v) => atualizar("viajouFora", v)}
@@ -1026,7 +1032,7 @@ export default function CadastroFichaGrs({ registroInicial = null, onSalvo }) {
           />
 
           <SimNao
-            numero="32"
+            numero={numeroQuestaoGrs("pessoaDoenca")}
             label="Alguma pessoa envolvida com o animal declara ser portadora da doença ou apresenta histórico de febre e/ou outra patologia que possa estar associada à doença (esplenomegalia, hepatomegalia)?"
             valor={form.pessoaDoenca}
             onChange={(v) => atualizar("pessoaDoenca", v)}
@@ -1041,7 +1047,7 @@ export default function CadastroFichaGrs({ registroInicial = null, onSalvo }) {
           {/* 33 — lógica própria: "Sim" (condições satisfatórias) dispensa
             detalhamento; "Não" exige a descrição do que foi encontrado. */}
           <SimNao
-            numero="33"
+            numero={numeroQuestaoGrs("condicoesSanitarias")}
             label="O local de residência do animal apresenta condições higiênico-sanitárias satisfatórias e está livre de focos de insalubridade e de condições que promovam ambiente favorável ao desenvolvimento de pragas e vetores?"
             valor={form.condicoesSanitarias}
             onChange={(v) => {
@@ -1065,7 +1071,7 @@ export default function CadastroFichaGrs({ registroInicial = null, onSalvo }) {
           />
 
           <SimNao
-            numero="34"
+            numero={numeroQuestaoGrs("testeTrDpp")}
             label="No momento desta investigação o profissional da vigilância em saúde realizou o teste (TR-DPP) no animal suspeito?"
             valor={form.testeTrDpp}
             onChange={(v) => {
@@ -1098,7 +1104,7 @@ export default function CadastroFichaGrs({ registroInicial = null, onSalvo }) {
           </div>
 
           <SimNao
-            numero="35"
+            numero={numeroQuestaoGrs("coleiraRepelente")}
             label="O animal foi identificado com coleira repelente contra o vetor da Leishmaniose Visceral?"
             valor={form.coleiraRepelente}
             onChange={(v) => atualizar("coleiraRepelente", v)}

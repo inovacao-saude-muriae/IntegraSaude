@@ -11,6 +11,12 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { criarDocumentoCcz } from "./documentoCcz";
+import {
+  numeroCampoGrs,
+  numeroQuestaoGrs,
+  numeroAssinaturaGrs,
+  REFERENCIAS_GRS,
+} from "./fichaGrsNumeracao";
 
 export const LOGO_PREFEITURA_GRS = "/img/logo/prefeitura.png";
 
@@ -360,65 +366,100 @@ export async function gerarPdfFichaGrs(registro = {}) {
   // ── 01-03 ────────────────────────────────────────────────────────────────
   secao("Identificação da investigação");
   linha([
-    { rotulo: "01. SRS/GRS", valor: registro.srsGrs },
-    { rotulo: "02. Município", valor: registro.municipio },
+    { rotulo: `${numeroCampoGrs("srsGrs")}. SRS/GRS`, valor: registro.srsGrs },
     {
-      rotulo: "03. Data da investigação",
+      rotulo: `${numeroCampoGrs("municipio")}. Município`,
+      valor: registro.municipio,
+    },
+    {
+      rotulo: `${numeroCampoGrs("dataInvestigacao")}. Data da investigação`,
       valor: dataBR(registro.dataInvestigacao),
     },
   ]);
 
   // ── 04-12 ────────────────────────────────────────────────────────────────
   secao("Dados do proprietário ou responsável pelo animal");
-  linha([{ rotulo: "04. Nome", valor: registro.propNome }]);
   linha([
-    { rotulo: "05. Naturalidade", valor: registro.propNaturalidade },
-    { rotulo: "06. RG", valor: registro.propRg },
-    { rotulo: "07. CPF", valor: registro.propCpf },
-  ]);
-  linha([
-    { rotulo: "08. Profissão", valor: registro.propProfissao },
-    { rotulo: "10. Fone", valor: registro.propTelefone },
-    { rotulo: "11. CEP", valor: registro.propCep },
+    { rotulo: `${numeroCampoGrs("propNome")}. Nome`, valor: registro.propNome },
   ]);
   linha([
     {
-      rotulo: "09. Endereço (av., rua, nº, bairro)",
+      rotulo: `${numeroCampoGrs("propNaturalidade")}. Naturalidade`,
+      valor: registro.propNaturalidade,
+    },
+    { rotulo: `${numeroCampoGrs("propRg")}. RG`, valor: registro.propRg },
+    { rotulo: `${numeroCampoGrs("propCpf")}. CPF`, valor: registro.propCpf },
+  ]);
+  linha([
+    {
+      rotulo: `${numeroCampoGrs("propProfissao")}. Profissão`,
+      valor: registro.propProfissao,
+    },
+    {
+      rotulo: `${numeroCampoGrs("propTelefone")}. Fone`,
+      valor: registro.propTelefone,
+    },
+    { rotulo: `${numeroCampoGrs("propCep")}. CEP`, valor: registro.propCep },
+  ]);
+  linha([
+    {
+      rotulo: `${numeroCampoGrs("propEndereco")}. Endereço (av., rua, nº, bairro)`,
       valor: registro.propEndereco,
     },
-    { rotulo: "12. Município", valor: registro.propMunicipio },
+    {
+      rotulo: `${numeroCampoGrs("propMunicipio")}. Município`,
+      valor: registro.propMunicipio,
+    },
   ]);
 
   // ── 13-18 ────────────────────────────────────────────────────────────────
   secao("Dados do animal");
   linha([
-    { rotulo: "13. Nome", valor: registro.animalNome },
-    { rotulo: "14. Sexo", valor: registro.animalSexo },
-    { rotulo: "15. Cor da pelagem", valor: registro.animalPelagem },
+    {
+      rotulo: `${numeroCampoGrs("animalNome")}. Nome`,
+      valor: registro.animalNome,
+    },
+    {
+      rotulo: `${numeroCampoGrs("animalSexo")}. Sexo`,
+      valor: registro.animalSexo,
+    },
+    {
+      rotulo: `${numeroCampoGrs("animalPelagem")}. Cor da pelagem`,
+      valor: registro.animalPelagem,
+    },
   ]);
   linha([
-    { rotulo: "16. Porte", valor: registro.animalPorte },
-    { rotulo: "17. Idade", valor: registro.animalIdade },
-    { rotulo: "18. Raça", valor: registro.animalRaca },
+    {
+      rotulo: `${numeroCampoGrs("animalPorte")}. Porte`,
+      valor: registro.animalPorte,
+    },
+    {
+      rotulo: `${numeroCampoGrs("animalIdade")}. Idade`,
+      valor: registro.animalIdade,
+    },
+    {
+      rotulo: `${numeroCampoGrs("animalRaca")}. Raça`,
+      valor: registro.animalRaca,
+    },
   ]);
 
   // ── QUESTIONÁRIO ─────────────────────────────────────────────────────────
   secao("Questionário investigativo");
 
   pergunta(
-    22,
+    numeroQuestaoGrs("municipioOrigem"),
     "Município de origem do animal",
     valor(registro.municipioOrigem),
   );
   pergunta(
-    23,
+    numeroQuestaoGrs("qtdCaes"),
     "Quantos cães existem no local?",
     registro.qtdCaes !== null && registro.qtdCaes !== undefined
       ? String(registro.qtdCaes)
       : "—",
   );
   pergunta(
-    24,
+    numeroQuestaoGrs("deslocouOutraArea"),
     "O animal ou sua genitora se deslocou para outra área nos últimos 2 anos?",
     simNao(registro.deslocouOutraArea),
     registro.deslocouOutraArea === "Sim"
@@ -429,12 +470,12 @@ export async function gerarPdfFichaGrs(registro = {}) {
       : [],
   );
   pergunta(
-    25,
-    "O animal está vacinado contra Leishmaniose? Se sim, responder à questão 26.",
+    numeroQuestaoGrs("vacinado"),
+    `O animal está vacinado contra Leishmaniose? Se sim, responder à questão ${REFERENCIAS_GRS.comprovanteVacina}.`,
     simNao(registro.vacinado),
   );
   pergunta(
-    26,
+    numeroQuestaoGrs("comprovanteVacina"),
     "Existe comprovante (carteira de vacinação) do animal vacinado? Se sim, possui assinatura de médico veterinário?",
     simNao(registro.comprovanteVacina),
     registro.comprovanteVacina === "Sim"
@@ -455,7 +496,7 @@ export async function gerarPdfFichaGrs(registro = {}) {
 
   // 27 — avaliação clínica: cada informação em linha própria, sem colunas.
   pergunta(
-    27,
+    numeroQuestaoGrs("sinaisClinicos"),
     "O animal apresenta sinais clínicos da doença? Se sim, marcar os itens abaixo.",
     simNao(registro.sinaisClinicos),
     registro.sinaisClinicos === "Sim"
@@ -491,7 +532,7 @@ export async function gerarPdfFichaGrs(registro = {}) {
   );
 
   pergunta(
-    28,
+    numeroQuestaoGrs("emTratamento"),
     "O animal está em tratamento? Se sim, especificar o médico veterinário responsável e seu registro no CRMV, local do tratamento e medicamento utilizado.",
     simNao(registro.emTratamento),
     registro.emTratamento === "Sim"
@@ -511,7 +552,7 @@ export async function gerarPdfFichaGrs(registro = {}) {
       : [],
   );
   pergunta(
-    29,
+    numeroQuestaoGrs("laudoExames"),
     "Existe algum laudo clínico (médico veterinário) ou exames que comprovem o diagnóstico de LV do animal suspeito? Se sim, solicitar uma cópia.",
     simNao(registro.laudoExames),
     registro.laudoExames === "Sim"
@@ -519,12 +560,12 @@ export async function gerarPdfFichaGrs(registro = {}) {
       : [],
   );
   pergunta(
-    30,
+    numeroQuestaoGrs("contatoOutros"),
     "O animal suspeito possui contato com outros animais ou com a vizinhança?",
     simNao(registro.contatoOutros),
   );
   pergunta(
-    31,
+    numeroQuestaoGrs("viajouFora"),
     "O animal suspeito viajou ou permaneceu fora do seu ambiente de residência? Se sim, especificar.",
     simNao(registro.viajouFora),
     registro.viajouFora === "Sim"
@@ -532,7 +573,7 @@ export async function gerarPdfFichaGrs(registro = {}) {
       : [],
   );
   pergunta(
-    32,
+    numeroQuestaoGrs("pessoaDoenca"),
     "Alguma pessoa envolvida com o animal declara ser portadora da doença ou apresenta histórico de febre e/ou outra patologia que possa estar associada à doença (esplenomegalia, hepatomegalia)? Se sim, especificar.",
     simNao(registro.pessoaDoenca),
     registro.pessoaDoenca === "Sim"
@@ -540,7 +581,7 @@ export async function gerarPdfFichaGrs(registro = {}) {
       : [],
   );
   pergunta(
-    33,
+    numeroQuestaoGrs("condicoesSanitarias"),
     "O local de residência do animal apresenta condições higiênico-sanitárias satisfatórias e está livre de focos de insalubridade e de condições que promovam ambiente favorável ao desenvolvimento de pragas e vetores? Se não, especificar.",
     simNao(registro.condicoesSanitarias),
     registro.condicoesSanitarias === "Não"
@@ -548,7 +589,7 @@ export async function gerarPdfFichaGrs(registro = {}) {
       : [],
   );
   pergunta(
-    34,
+    numeroQuestaoGrs("testeTrDpp"),
     "No momento desta investigação o profissional da vigilância em saúde realizou o teste (TR-DPP) no animal suspeito? Se sim, informar o resultado.",
     simNao(registro.testeTrDpp),
     registro.testeTrDpp === "Sim"
@@ -561,7 +602,7 @@ export async function gerarPdfFichaGrs(registro = {}) {
       : [],
   );
   pergunta(
-    35,
+    numeroQuestaoGrs("coleiraRepelente"),
     "O animal foi identificado com coleira repelente contra o vetor da Leishmaniose Visceral?",
     simNao(registro.coleiraRepelente),
   );
@@ -749,7 +790,7 @@ export async function gerarPdfFichaGrs(registro = {}) {
   // ── 36 — AUTORIDADES SANITÁRIAS (+ responsável pelo animal) ──────────────
   if (assinaturas36.length) {
     y += 4;
-    secao("36. Autoridades sanitárias");
+    secao(`${numeroAssinaturaGrs("autoridades")}. Autoridades sanitárias`);
     y += RESPIRO_ASSINATURAS;
     desenharBloco(assinaturas36);
     y += ENTRE_LINHAS;
@@ -758,7 +799,9 @@ export async function gerarPdfFichaGrs(registro = {}) {
   // ── 37 — TESTEMUNHAS (somente quando houver testemunha informada) ────────
   if (testemunhas.length) {
     novaPagina(alturaTitulo37 + alturaBloco37);
-    secao("37. Recusa / ausência do responsável");
+    secao(
+      `${numeroAssinaturaGrs("testemunhas")}. Recusa / ausência do responsável`,
+    );
     y += RESPIRO_ASSINATURAS;
     doc.setFont("helvetica", "bold");
     doc.setFontSize(7.6);

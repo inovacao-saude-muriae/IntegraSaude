@@ -80,23 +80,28 @@ async function main() {
   const abaCons = await page.getByRole("button", { name: /Consultar Registros/i }).count();
   check(abaNovo > 0 && abaCons > 0, "Duas abas presentes (Novo/Consultar)");
 
-  // Numeração original: 01..18 e 22..35; ausência de 19, 20 e 21.
+  // Numeração contínua: 01..18 (cadastro) e 19..32 (questionário),
+  // com as assinaturas em 33 e 34.
   const corpo = await page.locator("body").innerText();
-  const tem19 = /\b19\.\s/.test(corpo);
-  const tem20 = /\b20\.\s/.test(corpo);
-  const tem21 = /\b21\.\s/.test(corpo);
-  const tem35 = /\b35\.\s/.test(corpo);
+  const presentes = [];
+  for (let n = 1; n <= 32; n += 1) {
+    const num = String(n).padStart(2, "0");
+    if (new RegExp(`\\b${num}\\.\\s`).test(corpo)) presentes.push(num);
+  }
+  const esperado = Array.from({ length: 32 }, (_, i) =>
+    String(i + 1).padStart(2, "0"),
+  );
   check(
-    !tem19 && !tem20 && !tem21 && tem35,
-    "Sem questões 19-21 e com a 35 numerada",
-    `19=${tem19} 20=${tem20} 21=${tem21} 35=${tem35}`,
+    presentes.join(",") === esperado.join(","),
+    "Numeração contínua de 01 a 32, sem saltos nem repetição",
+    presentes.join(","),
   );
 
-  // Complementar do 24 desabilitado até "Sim"
+  // Complementar da questão 21 (deslocamento) desabilitado até "Sim"
   const paraOnde = page.getByPlaceholder(/Para onde\?/);
-  check(await paraOnde.isDisabled(), "24: 'Para onde?' desabilitado inicialmente");
+  check(await paraOnde.isDisabled(), "21: 'Para onde?' desabilitado inicialmente");
   const bg = await paraOnde.evaluate((el) => getComputedStyle(el).backgroundColor);
-  check(bg !== "rgb(255, 255, 255)", "24: complementar com fundo cinza claro", bg);
+  check(bg !== "rgb(255, 255, 255)", "21: complementar com fundo cinza claro", bg);
 
   // Busca do animal
   const busca = page.getByPlaceholder(/Digite o nome, o ID CCZ ou o tutor/);
@@ -121,17 +126,17 @@ async function main() {
     const label = await s.evaluate(
       (el) => el.closest('[class*="_field"]')?.querySelector("label")?.innerText || "",
     );
-    if (label.startsWith("24.")) sel24 = s;
+    if (label.startsWith("21.")) sel24 = s;
   }
   if (sel24) {
     await sel24.selectOption("Sim");
     await page.waitForTimeout(300);
-    check(await paraOnde.isEnabled(), "24: 'Sim' habilita 'Para onde?'");
+    check(await paraOnde.isEnabled(), "21: 'Sim' habilita 'Para onde?'");
     const caixa = await paraOnde.boundingBox();
-    check(caixa && caixa.width > 150, "24: complementar mantém largura utilizável", `${Math.round(caixa?.width || 0)}px`);
+    check(caixa && caixa.width > 150, "21: complementar mantém largura utilizável", `${Math.round(caixa?.width || 0)}px`);
     await sel24.selectOption("Não");
     await page.waitForTimeout(250);
-    check(await paraOnde.isDisabled(), "24: voltar para 'Não' desabilita novamente");
+    check(await paraOnde.isDisabled(), "21: voltar para 'Não' desabilita novamente");
   } else {
     check(false, "Select da questão 24 localizado");
   }

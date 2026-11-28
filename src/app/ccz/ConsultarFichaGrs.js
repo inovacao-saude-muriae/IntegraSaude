@@ -12,6 +12,7 @@ import { Filter, SearchX, FileDown, Eye, Pencil } from "lucide-react";
 import styles from "../camara-tecnica/processos/ConsultarProcessos.module.css";
 import { listarFichasGrs, obterFichaGrs } from "./fichaGrsActions";
 import { gerarPdfFichaGrs } from "./fichaGrsPdf";
+import { numeroQuestaoGrs } from "./fichaGrsNumeracao";
 
 const FILTROS_VAZIOS = {
   busca: "",
@@ -322,37 +323,37 @@ export default function ConsultarFichaGrs({ onEditar } = {}) {
                 </div>
                 <div className={styles.grid3}>
                   <CampoLeitura
-                    label="22. Município de origem do animal"
+                    label={`${numeroQuestaoGrs("municipioOrigem")}. Município de origem do animal`}
                     valor={rotulo(detalhe.municipioOrigem)}
                   />
                   <CampoLeitura
-                    label="23. Cães no local"
+                    label={`${numeroQuestaoGrs("qtdCaes")}. Cães no local`}
                     valor={
                       detalhe.qtdCaes === null ? "—" : String(detalhe.qtdCaes)
                     }
                   />
                   <CampoLeitura
-                    label="25. Vacinado contra Leishmaniose"
+                    label={`${numeroQuestaoGrs("vacinado")}. Vacinado contra Leishmaniose`}
                     valor={rotulo(detalhe.vacinado)}
                   />
                   <CampoLeitura
-                    label="26. Comprovante de vacinação"
+                    label={`${numeroQuestaoGrs("comprovanteVacina")}. Comprovante de vacinação`}
                     valor={rotulo(detalhe.comprovanteVacina)}
                   />
                   <CampoLeitura
-                    label="27. Sinais clínicos"
+                    label={`${numeroQuestaoGrs("sinaisClinicos")}. Sinais clínicos`}
                     valor={rotulo(detalhe.sinaisClinicos)}
                   />
                   <CampoLeitura
-                    label="28. Em tratamento"
+                    label={`${numeroQuestaoGrs("emTratamento")}. Em tratamento`}
                     valor={rotulo(detalhe.emTratamento)}
                   />
                   <CampoLeitura
-                    label="34. Teste TR-DPP realizado"
+                    label={`${numeroQuestaoGrs("testeTrDpp")}. Teste TR-DPP realizado`}
                     valor={rotulo(detalhe.testeTrDpp)}
                   />
                   <CampoLeitura
-                    label="Coleira repelente"
+                    label={`${numeroQuestaoGrs("coleiraRepelente")}. Coleira repelente`}
                     valor={rotulo(detalhe.coleiraRepelente)}
                   />
                   <CampoLeitura
