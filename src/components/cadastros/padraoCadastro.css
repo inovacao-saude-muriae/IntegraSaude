@@ -289,12 +289,31 @@
 
 .cadBtnAdicionar:hover { background-color: #047857; }
 
-/* Barra do topo do card: apenas a ação principal de cadastro. */
+/* Barra do topo do card: ação principal de cadastro (+ ações secundárias). */
 .cadBarraAcoes {
   display: flex;
   justify-content: flex-end;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
   margin-bottom: 1rem;
 }
+
+/* Ação secundária da barra (ex.: Importar Excel) */
+.cadBtnSecundario {
+  background-color: #ffffff;
+  color: #475569;
+  border: 1px solid #cbd5e0;
+  padding: 0.6rem 1.1rem;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.875rem;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.2s ease;
+}
+
+.cadBtnSecundario:hover { background-color: #f1f5f9; }
 
 /* ── Hierarquia da listagem ─────────────────────────────────────────────────
    A categoria superior abre o grupo (linha destacada) e os registros

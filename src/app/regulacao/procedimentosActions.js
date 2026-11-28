@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { registrarAuditoria } from "@/lib/audit";
 import { revalidatePath } from "next/cache";
 import { situacaoRegistro } from "@/components/cadastros/situacaoCadastro";
+import { normalizarNomeCaixaAlta } from "@/lib/nomeCaixaAlta";
 
 // Tipos de exame / procedimentos pertencem à Regulação (design §4.4).
 
@@ -14,7 +15,7 @@ import { situacaoRegistro } from "@/components/cadastros/situacaoCadastro";
 async function resolverTipoExameId({ tipoExameId, tipoExameNome }) {
   if (tipoExameId) return Number(tipoExameId);
 
-  const nome = (tipoExameNome || "").trim();
+  const nome = normalizarNomeCaixaAlta(tipoExameNome);
   if (!nome) throw new Error("Informe o tipo de exame.");
 
   const existente = await prisma.tipoExame.findFirst({
@@ -126,7 +127,7 @@ export async function createRegistro(data) {
     const user = await requireAdminModulo(MODULOS.REGULACAO);
     const tipoExameId = await resolverTipoExameId(data);
 
-    const procedimentoNome = (data.procedimentoNome || "").trim();
+    const procedimentoNome = normalizarNomeCaixaAlta(data.procedimentoNome);
     let procedimentoCriado = null;
     if (procedimentoNome) {
       procedimentoCriado = await prisma.procedimento.create({
@@ -157,7 +158,7 @@ export async function updateRegistro(linha, data) {
   try {
     const user = await requireAdminModulo(MODULOS.REGULACAO);
     const tipoExameId = await resolverTipoExameId(data);
-    const procedimentoNome = (data.procedimentoNome || "").trim();
+    const procedimentoNome = normalizarNomeCaixaAlta(data.procedimentoNome);
 
     if (linha.procedimentoId) {
       if (procedimentoNome) {

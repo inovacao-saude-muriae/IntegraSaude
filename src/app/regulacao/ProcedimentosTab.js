@@ -5,7 +5,7 @@ import { getProcedimentosData } from "./procedimentosActions";
 import CadastroProcedimentos from "./CadastroProcedimentos";
 import "@/components/cadastros/padraoCadastro.css";
 
-export default function ProcedimentosTab({ podeInativar = false }) {
+export default function ProcedimentosTab({ podeInativar = false, podeImportar = false }) {
   const [data, setData] = useState({ tiposExame: [], linhas: [] });
 
   // Mantido para o componente filho invocar após criar/editar registros
@@ -39,6 +39,7 @@ export default function ProcedimentosTab({ podeInativar = false }) {
         data={data}
         reloadData={reloadData}
         podeInativar={podeInativar}
+        podeImportar={podeImportar}
       />
     </div>
   );

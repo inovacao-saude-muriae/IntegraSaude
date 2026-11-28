@@ -628,7 +628,7 @@ export async function createProcedimento(data) {
     const user = await requireAdminModulo(MODULOS.REGULACAO);
     const procedimento = await prisma.procedimento.create({
       data: {
-        nome: data.nome,
+        nome: normalizarNomeCaixaAlta(data.nome),
         valor: parseFloat(data.valor),
         tipoExameId: Number(data.tipoExameId),
       },
@@ -658,7 +658,7 @@ export async function updateProcedimento(id, data) {
     const procedimento = await prisma.procedimento.update({
       where: { id: Number(id) },
       data: {
-        nome: data.nome,
+        nome: normalizarNomeCaixaAlta(data.nome),
         valor: parseFloat(data.valor),
         tipoExameId: Number(data.tipoExameId),
       },

@@ -5,6 +5,8 @@ import "@/components/cadastros/padraoCadastro.css";
 import ModalConfirmacaoExclusao from "@/app/regulacao/Modals/ModalConfirmacaoExclusao";
 import { useConfirm, useNotify } from "@/components/ConfirmDialog";
 import BotaoEditar from "@/components/BotaoEditar";
+import { normalizarNomeCaixaAlta } from "@/lib/nomeCaixaAlta";
+import ImportarProcedimentosModal from "./ImportarProcedimentosModal";
 import FiltroSituacao, { passaSituacao } from "@/components/cadastros/FiltroSituacao";
 import StatusRegistro from "@/components/cadastros/StatusRegistro";
 import { situacaoRegistro, passaSituacaoOperacional } from "@/components/cadastros/situacaoCadastro";
@@ -32,6 +34,7 @@ export default function CadastroProcedimentos({
   data = { tiposExame: [], linhas: [] },
   reloadData = () => {},
   podeInativar = false,
+  podeImportar = false,
 }) {
   const confirm = useConfirm();
   const notify = useNotify();
@@ -39,6 +42,7 @@ export default function CadastroProcedimentos({
   const [deleteConfig, setDeleteConfig] = useState(null);
   const [form, setForm] = useState(FORM_VAZIO);
   const [filterTipoExameId, setFilterTipoExameId] = useState("");
+  const [importarAberto, setImportarAberto] = useState(false);
   const [situacao, setSituacao] = useState("ativos");
   const [alternando, setAlternando] = useState(null);
 
@@ -254,6 +258,15 @@ export default function CadastroProcedimentos({
 
         {/* AÇÃO PRINCIPAL — cadastro de um novo registro */}
         <div className="cadBarraAcoes">
+          {podeImportar && (
+            <button
+              type="button"
+              className="cadBtnSecundario"
+              onClick={() => setImportarAberto(true)}
+            >
+              Importar Excel
+            </button>
+          )}
           <button
             type="button"
             className="cadBtnAdicionar"
@@ -262,6 +275,13 @@ export default function CadastroProcedimentos({
             Adicionar novo
           </button>
         </div>
+
+        {importarAberto && (
+          <ImportarProcedimentosModal
+            onFechar={() => setImportarAberto(false)}
+            onImportado={() => reloadData()}
+          />
+        )}
 
         {/* FORMULÁRIO */}
         <form onSubmit={submit} className="cadForm">
@@ -316,7 +336,9 @@ export default function CadastroProcedimentos({
                     type="text"
                     value={form.tipoExameNome}
                     placeholder="Ex.: Imagem"
-                    onChange={(e) => setForm({ ...form, tipoExameNome: e.target.value })}
+                    onChange={(e) =>
+                      setForm({ ...form, tipoExameNome: normalizarNomeCaixaAlta(e.target.value) })
+                    }
                     disabled={!form.isFormActive}
                     required
                   />
@@ -348,7 +370,9 @@ export default function CadastroProcedimentos({
                     type="text"
                     value={form.procedimentoNome}
                     placeholder="Ex.: Ultrassonografia"
-                    onChange={(e) => setForm({ ...form, procedimentoNome: e.target.value })}
+                    onChange={(e) =>
+                      setForm({ ...form, procedimentoNome: normalizarNomeCaixaAlta(e.target.value) })
+                    }
                     disabled={!form.isFormActive}
                     required
                   />

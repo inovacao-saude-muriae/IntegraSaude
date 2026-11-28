@@ -13,6 +13,7 @@ const PermissoesRegulacaoContext = createContext({
   podeVerAuditoria: false,
   podeExcluirPedido: false,
   podeInativarProcedimentos: false,
+  podeImportarProcedimentos: false,
 });
 
 export function RegulacaoPermProvider({
@@ -22,6 +23,7 @@ export function RegulacaoPermProvider({
   podeVerAuditoria = false,
   podeExcluirPedido = false,
   podeInativarProcedimentos = false,
+  podeImportarProcedimentos = false,
   children,
 }) {
   return (
@@ -33,6 +35,7 @@ export function RegulacaoPermProvider({
         podeVerAuditoria,
         podeExcluirPedido,
         podeInativarProcedimentos,
+        podeImportarProcedimentos,
       }}
     >
       {children}

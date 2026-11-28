@@ -153,7 +153,8 @@ export const MODULOS_CATALOGO = {
       { chave: 'lista_espera', nome: 'Lista de Espera', permissoes: [V, E, L, EXP] },
       { chave: 'liberados', nome: 'Liberados', permissoes: [V, E, L] },
       { chave: 'financeiro', nome: 'Financeiro', permissoes: [V, E, EXP] },
-      { chave: 'procedimentos', nome: 'Procedimentos', permissoes: [V, C, E, X, "inativar"] },
+      // "importar" = carregar planilha (.xlsx/.csv) para a MESMA tabela de procedimentos.
+      { chave: 'procedimentos', nome: 'Procedimentos', permissoes: [V, C, E, X, "inativar", "importar"] },
       // Cadastro de médicos do Gerenciamento. "importar" = carregar planilha
       // (.xlsx/.csv) para a MESMA tabela, sem duplicar CRM/UF.
       { chave: 'medicos', nome: 'Médicos', permissoes: [V, C, E, X, "importar"] },
@@ -293,7 +294,7 @@ const PACOTES = {
       lista_espera: [V, E, L, EXP],
       liberados: [V, E, L],
       financeiro: [V, E, EXP],
-      procedimentos: [V, C, E, X, "inativar"],
+      procedimentos: [V, C, E, X, "inativar", "importar"],
       medicos: [V, C, E, X, "importar"],
       ubs: [V, C, E, X, "importar"],
       dashboard: [V, EXP],

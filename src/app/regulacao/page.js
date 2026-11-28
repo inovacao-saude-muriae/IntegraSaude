@@ -47,6 +47,7 @@ function RegulacaoPageContent() {
     podeVerAuditoria,
     podeExcluirPedido,
     podeInativarProcedimentos,
+    podeImportarProcedimentos,
   } = usePermissoesRegulacao();
 
   const activeTab = searchParams.get("tab") || "DASHBOARD";
@@ -300,7 +301,10 @@ function RegulacaoPageContent() {
       )}
 
       {activeTab === "PROCEDIMENTOS" && (
-        <ProcedimentosTab podeInativar={podeInativarProcedimentos} />
+        <ProcedimentosTab
+          podeInativar={podeInativarProcedimentos}
+          podeImportar={podeImportarProcedimentos}
+        />
       )}
 
       {activeTab === "PACIENTES" &&
