@@ -180,42 +180,73 @@ export async function gerarPdfFichaGrs(registro = {}) {
   };
 
   // Linha de campo: rótulo pequeno + valor destacado. Aceita 1 a 3 colunas.
+  // Respiro interno uniforme em TODAS as células (≈2 mm acima do rótulo,
+  // ≈1,7 mm entre rótulo e valor e ≈2,5 mm abaixo do valor), com altura
+  // calculada pelo conteúdo e divisória afastada do texto.
+  const ESP_ACIMA_ROTULO = 2.2;
+  const ESP_ROTULO_VALOR = 1.8;
+  const ESP_ABAIXO_VALOR = 2.6;
+
   const linha = (campos) => {
     const colunas = campos.filter(Boolean);
     if (!colunas.length) return;
     const larguraCol = LARGURA / colunas.length;
-    const preparar = (c) => {
+
+    const preparar = (c, indice) => {
       doc.setFont("helvetica", "bold");
       doc.setFontSize(6.4);
-      const rotulo = doc.splitTextToSize(
-        texto(c.rotulo).toUpperCase(),
-        larguraCol - 4,
+      const rotulo = [].concat(
+        doc.splitTextToSize(texto(c.rotulo).toUpperCase(), larguraCol - 4),
       );
       doc.setFont("helvetica", "normal");
       doc.setFontSize(8.4);
-      const v = doc.splitTextToSize(valor(c.valor), larguraCol - 4);
-      return { rotulo, v, x: MARGEM + c.indice * larguraCol };
+      const v = [].concat(doc.splitTextToSize(valor(c.valor), larguraCol - 4));
+      return { rotulo, v, x: MARGEM + indice * larguraCol };
     };
-    const cols = colunas.map((c, i) => preparar({ ...c, indice: i }));
-    const alturaRotulo = Math.max(...cols.map((c) => c.rotulo.length)) * 2.7;
+
+    const cols = colunas.map((c, i) => preparar(c, i));
+
+    // A linha inteira cresce junto com a célula mais alta (endereço, etc.).
+    const alturaRotulo = Math.max(...cols.map((c) => c.rotulo.length)) * 2.8;
     const alturaValor = Math.max(...cols.map((c) => c.v.length)) * 3.7;
-    const altura = alturaRotulo + alturaValor + 3.4;
+    const altura =
+      ESP_ACIMA_ROTULO +
+      alturaRotulo +
+      ESP_ROTULO_VALOR +
+      alturaValor +
+      ESP_ABAIXO_VALOR;
+
     novaPagina(altura + 2);
+
+    // Divisória superior (exceto na primeira linha, logo após a seção).
+    const topo = y;
+    if (topo > MARGEM + 1) {
+      doc.setDrawColor(...CINZA_LINHA);
+      doc.setLineWidth(0.15);
+      doc.line(MARGEM, topo, MARGEM + LARGURA, topo);
+    }
 
     cols.forEach((c) => {
       doc.setFont("helvetica", "bold");
       doc.setFontSize(6.4);
       doc.setTextColor(...CINZA_ROTULO);
-      doc.text(c.rotulo, c.x, y);
+      doc.text(c.rotulo, c.x, topo + ESP_ACIMA_ROTULO + 2.4);
+
       doc.setFont("helvetica", "normal");
       doc.setFontSize(8.4);
       doc.setTextColor(...CINZA_TEXTO);
-      doc.text(c.v, c.x, y + alturaRotulo + 3);
+      doc.text(
+        c.v,
+        c.x,
+        topo + ESP_ACIMA_ROTULO + alturaRotulo + ESP_ROTULO_VALOR + 2.6,
+      );
     });
-    y += altura;
+
+    y = topo + altura;
+
     doc.setDrawColor(...CINZA_LINHA);
     doc.setLineWidth(0.15);
-    doc.line(MARGEM, y - 1.6, MARGEM + LARGURA, y - 1.6);
+    doc.line(MARGEM, y, MARGEM + LARGURA, y);
   };
 
   // Pergunta numerada (mantém a numeração original) com a resposta e os
