@@ -72,7 +72,7 @@ function interpretarCrm(valor) {
 }
 
 export default function ImportarMedicosModal({ onFechar, onImportado }) {
-  const [montado, setMontado] = useState(false);
+  const [montado] = useState(() => typeof document !== "undefined");
   const [nomeArquivo, setNomeArquivo] = useState("");
   const [previa, setPrevia] = useState(null);
   const [erro, setErro] = useState("");
@@ -80,7 +80,6 @@ export default function ImportarMedicosModal({ onFechar, onImportado }) {
   const [resultado, setResultado] = useState(null);
 
   useEffect(() => {
-    setMontado(true);
     // Trava a rolagem do fundo e devolve o valor original ao fechar.
     const overflowAnterior = document.body.style.overflow;
     document.body.style.overflow = "hidden";
