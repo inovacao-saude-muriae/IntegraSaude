@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import * as XLSX from 'xlsx';
 import styles from './Relatorios.module.css';
+import { getAnosRelatorio } from './actions';
 
 const TIPOS_RELATORIO = [
   { value: 'TODOS', label: 'Todos os relatórios' },
@@ -20,10 +21,41 @@ export default function TabRelatorios({
   const [ano, setAno] = useState('');
   const [tipoRelatorio, setTipoRelatorio] = useState('TODOS');
 
+  // Anos disponíveis no banco para a modalidade selecionada (nunca lista fixa).
+  const [anosDisponiveis, setAnosDisponiveis] = useState([]);
+  const [carregandoAnos, setCarregandoAnos] = useState(true);
+
   const [relatorioGerado, setRelatorioGerado] = useState(false);
   const [entradasFiltradas, setEntradasFiltradas] = useState([]);
   const [saidasFiltradas, setSaidasFiltradas] = useState([]);
   const [saidaMedFiltrada, setSaidaMedFiltrada] = useState([]);
+
+  const carregarAnos = useCallback(async (tipo) => {
+    try {
+      const lista = await getAnosRelatorio(tipo);
+      const anos = Array.isArray(lista) ? lista.map(Number).filter(Number.isFinite) : [];
+      setAnosDisponiveis([...new Set(anos)].sort((a, b) => b - a));
+      // Se o ano selecionado não existir na nova modalidade, limpa a seleção.
+      setAno((atual) => (atual && !anos.includes(Number(atual)) ? '' : atual));
+    } catch {
+      setAnosDisponiveis([]);
+      setAno('');
+    } finally {
+      setCarregandoAnos(false);
+    }
+  }, []);
+
+  // Recarrega os anos ao trocar a modalidade. O estado de carregamento é
+  // ligado no clique do select (trocarTipoRelatorio), não dentro do efeito.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- a ação é assíncrona (server action); o estado só muda após o await.
+    carregarAnos(tipoRelatorio);
+  }, [tipoRelatorio, carregarAnos]);
+
+  const trocarTipoRelatorio = (valor) => {
+    setCarregandoAnos(true);
+    setTipoRelatorio(valor);
+  };
 
   const mostrarEntradas = tipoRelatorio === 'TODOS' || tipoRelatorio === 'ENTRADAS';
   const mostrarSaidas = tipoRelatorio === 'TODOS' || tipoRelatorio === 'SAIDAS';
@@ -172,7 +204,7 @@ export default function TabRelatorios({
         <form onSubmit={handleGerarRelatorio} className={styles.filterGrid}>
           <div className={styles.fieldGroup}>
             <label>Tipo de Relatório</label>
-            <select value={tipoRelatorio} onChange={(e) => setTipoRelatorio(e.target.value)}>
+            <select value={tipoRelatorio} onChange={(e) => trocarTipoRelatorio(e.target.value)}>
               {TIPOS_RELATORIO.map((t) => (
                 <option key={t.value} value={t.value}>{t.label}</option>
               ))}
@@ -200,12 +232,26 @@ export default function TabRelatorios({
 
           <div className={styles.fieldGroup}>
             <label>Ano</label>
-            <select value={ano} onChange={(e) => setAno(e.target.value)}>
-              <option value="">Todos os Anos</option>
-              <option value="2026">2026</option>
-              <option value="2025">2025</option>
-              <option value="2024">2024</option>
+            <select
+              value={ano}
+              onChange={(e) => setAno(e.target.value)}
+              disabled={carregandoAnos}
+              aria-label="Ano"
+            >
+              <option value="">
+                {carregandoAnos ? 'Carregando anos...' : 'Todos os Anos'}
+              </option>
+              {anosDisponiveis.map((a) => (
+                <option key={a} value={String(a)}>
+                  {a}
+                </option>
+              ))}
             </select>
+            {!carregandoAnos && anosDisponiveis.length === 0 && (
+              <small className={styles.semAnos}>
+                Nenhum registro encontrado para esta modalidade.
+              </small>
+            )}
           </div>
 
           <div className={styles.btnGroup}>

@@ -912,6 +912,42 @@ export async function registrarDispensacao(data) {
 // ==========================================
 // 5. RELATÓRIOS
 // ==========================================
+// Anos com registros por modalidade de relatório, lidos do PostgreSQL.
+// Entradas → data_entrada do lote; Saídas e Saída para Paciente → data_dispensacao.
+// O EXTRACT(YEAR) é feito no banco, em America/Sao_Paulo, para o fuso não deslocar o ano.
+export async function getAnosRelatorio(tipoRelatorio = "TODOS") {
+  try {
+    await requireAcessoModulo(MODULOS.FARMACIA);
+    const tipo = String(tipoRelatorio || "TODOS").toUpperCase();
+    const anos = new Set();
+
+    if (tipo === "TODOS" || tipo === "ENTRADAS") {
+      const rows = await prisma.$queryRaw`
+        SELECT DISTINCT EXTRACT(YEAR FROM lm.data_entrada)::integer AS ano
+        FROM public.farmacia_lotes_medicamentos lm
+        WHERE lm.data_entrada IS NOT NULL
+        ORDER BY ano DESC
+      `;
+      rows.forEach((r) => anos.add(Number(r.ano)));
+    }
+
+    if (tipo === "TODOS" || tipo === "SAIDAS" || tipo === "SAIDA_MED") {
+      const rows = await prisma.$queryRaw`
+        SELECT DISTINCT EXTRACT(YEAR FROM (dm.data_dispensacao AT TIME ZONE 'America/Sao_Paulo'))::integer AS ano
+        FROM public.farmacia_dispensacoes_medicamentos dm
+        WHERE dm.data_dispensacao IS NOT NULL
+        ORDER BY ano DESC
+      `;
+      rows.forEach((r) => anos.add(Number(r.ano)));
+    }
+
+    return [...anos].filter((a) => Number.isFinite(a)).sort((a, b) => b - a);
+  } catch (error) {
+    console.error("Erro ao buscar anos dos relatórios:", error);
+    return [];
+  }
+}
+
 export async function getRelatorioEntradas() {
   try {
     await requireAcessoModulo(MODULOS.FARMACIA);
