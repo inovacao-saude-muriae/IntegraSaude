@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useCallback } from "react";
 import Medicamentos from "@/app/camara-tecnica/farmacia-judicial/Medicamentos";
+import ImportarMedicamentosModal from "./ImportarMedicamentosModal";
+import styles from "./MedicamentosPage.module.css";
 import {
   getCatalogoCompleto,
   createMedicamento,
@@ -14,6 +16,7 @@ import {
 export default function MedicamentosPage() {
   const [catalogoCompleto, setCatalogoCompleto] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [importarAberto, setImportarAberto] = useState(false);
 
   const carregar = useCallback(async () => {
     setLoading(true);
@@ -56,12 +59,30 @@ export default function MedicamentosPage() {
   };
 
   return (
-    <Medicamentos
-      catalogo={catalogoCompleto}
-      onCreateMedicamento={handleCreate}
-      onUpdateMedicamento={handleUpdate}
-      onDeleteMedicamento={handleDelete}
-      loading={loading}
-    />
+    <>
+      <Medicamentos
+        catalogo={catalogoCompleto}
+        onCreateMedicamento={handleCreate}
+        onUpdateMedicamento={handleUpdate}
+        onDeleteMedicamento={handleDelete}
+        loading={loading}
+        acaoImportar={
+          <button
+            type="button"
+            className={styles.btnGhost}
+            onClick={() => setImportarAberto(true)}
+          >
+            Importar Excel
+          </button>
+        }
+      />
+
+      {importarAberto && (
+        <ImportarMedicamentosModal
+          onFechar={() => setImportarAberto(false)}
+          onImportado={() => carregar()}
+        />
+      )}
+    </>
   );
 }

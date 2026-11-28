@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useConfirm } from '@/components/ConfirmDialog';
+import { normalizarNomeCaixaAlta } from '@/lib/nomeCaixaAlta';
 import styles from './Medicamentos.module.css';
 
 const UNIDADES = ['mg', 'ml'];
@@ -12,7 +13,17 @@ const FORM_VAZIO = {
   concentracaoValor: '',
   concentracaoUnidade: 'mg',
   tipo: 'Comprimido',
+  volumeFrasco: '', // só para o tipo Frasco (mL, inteiro positivo)
 };
+
+// Chave de unicidade do catálogo: NOME + CONCENTRAÇÃO (tipo e volume não entram).
+const MSG_DUPLICADO = 'Já existe um medicamento cadastrado com este nome e concentração.';
+
+const chaveMedicamento = (nome, dosagem) =>
+  `${normalizarNomeCaixaAlta(nome)}|${String(dosagem ?? '').replace(/\s+/g, ' ').trim().toUpperCase()}`;
+
+// Só dígitos: bloqueia letras, sinais e símbolos no volume do frasco.
+const apenasDigitos = (valor) => String(valor ?? '').replace(/\D/g, '');
 
 // Divide "500 mg" em { valor: "500", unidade: "mg" }.
 const parseDosagem = (dosagem) => {
@@ -26,6 +37,7 @@ const parseDosagem = (dosagem) => {
 };
 
 export default function TabMedicamentos({
+  acaoImportar = null, // botão "Importar Excel" (só na tela do Gerenciamento)
   catalogo = [],
   onCreateMedicamento = () => {},
   onUpdateMedicamento = () => {},
@@ -52,6 +64,7 @@ export default function TabMedicamentos({
       concentracaoValor: valor,
       concentracaoUnidade: unidade,
       tipo: med.tipo || 'Comprimido',
+      volumeFrasco: med.volumeFrascoMl ? String(med.volumeFrascoMl) : '',
     });
     setShowForm(true);
   };
@@ -65,7 +78,13 @@ export default function TabMedicamentos({
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!form.nome.trim()) return alert('Informe o nome do medicamento.');
-    if (!form.concentracaoValor) return alert('Informe a concentração.');
+    const ehFrasco = form.tipo === 'Frasco';
+    if (ehFrasco) {
+      const volume = Number(form.volumeFrasco);
+      if (!form.volumeFrasco || !Number.isSafeInteger(volume) || volume <= 0) {
+        return alert('Informe o volume do frasco em mL (número inteiro positivo).');
+      }
+    }
 
     const ok = await confirm({
       title: editId ? 'Atualizar medicamento' : 'Cadastrar medicamento',
@@ -76,8 +95,24 @@ export default function TabMedicamentos({
     });
     if (!ok) return;
 
-    const dosagem = `${String(form.concentracaoValor).trim()} ${form.concentracaoUnidade}`;
-    const payload = { nome: form.nome.trim(), tipo: form.tipo, dosagem };
+    const dosagem = String(form.concentracaoValor ?? '').trim()
+      ? `${String(form.concentracaoValor).trim()} ${form.concentracaoUnidade}`
+      : '';
+    const nomeNormalizado = normalizarNomeCaixaAlta(form.nome);
+    const conflito = catalogo.some(
+      (med) =>
+        String(med.id) !== String(editId ?? '') &&
+        chaveMedicamento(med.nome, med.dosagem) === chaveMedicamento(nomeNormalizado, dosagem),
+    );
+    if (conflito) return alert(MSG_DUPLICADO);
+
+    const payload = {
+      nome: nomeNormalizado,
+      tipo: form.tipo,
+      dosagem,
+      // Fora do tipo Frasco o volume nunca é enviado.
+      volumeFrascoMl: ehFrasco ? Number(form.volumeFrasco) : null,
+    };
 
     setSalvando(true);
     const res = editId
@@ -107,9 +142,12 @@ export default function TabMedicamentos({
     <div className={styles.card}>
       <div className={styles.headerRow}>
         <h3 className={styles.sectionTitle}>Medicamentos do Catálogo</h3>
-        <button type="button" className={styles.addBtn} onClick={abrirNovo}>
-          Cadastrar medicamento
-        </button>
+        <div className={styles.headerAcoes}>
+          {acaoImportar}
+          <button type="button" className={styles.addBtn} onClick={abrirNovo}>
+            Cadastrar medicamento
+          </button>
+        </div>
       </div>
 
       {loading ? (
@@ -122,13 +160,14 @@ export default function TabMedicamentos({
                 <th>Nome do medicamento</th>
                 <th>Concentração</th>
                 <th>Tipo</th>
+                <th>Volume do frasco</th>
                 <th style={{ textAlign: 'center' }}>Editar</th>
               </tr>
             </thead>
             <tbody>
               {catalogo.length === 0 ? (
                 <tr>
-                  <td colSpan="4" style={{ textAlign: 'center', color: '#64748b' }}>
+                  <td colSpan="5" style={{ textAlign: 'center', color: '#64748b' }}>
                     Nenhum medicamento cadastrado.
                   </td>
                 </tr>
@@ -138,6 +177,13 @@ export default function TabMedicamentos({
                     <td><strong>{med.nome}</strong></td>
                     <td>{med.dosagem || '—'}</td>
                     <td>{med.tipo || '—'}</td>
+                    <td>
+                      {med.tipo === 'Frasco' && med.volumeFrascoMl
+                        ? `${med.volumeFrascoMl} mL`
+                        : med.tipo === 'Frasco'
+                          ? <span className={styles.pendente}>Pendente</span>
+                          : '—'}
+                    </td>
                     <td style={{ textAlign: 'center' }}>
                       <button
                         type="button"
@@ -175,13 +221,15 @@ export default function TabMedicamentos({
                   type="text"
                   placeholder="Ex: Dipirona Sódica"
                   value={form.nome}
-                  onChange={(e) => setForm({ ...form, nome: e.target.value })}
+                  onChange={(e) =>
+                    setForm({ ...form, nome: normalizarNomeCaixaAlta(e.target.value) })
+                  }
                   required
                 />
               </div>
 
               <div className={styles.fieldGroup}>
-                <label>Concentração *</label>
+                <label>Concentração</label>
                 <div className={styles.concentracaoRow}>
                   <input
                     type="number"
@@ -192,7 +240,6 @@ export default function TabMedicamentos({
                     onChange={(e) =>
                       setForm({ ...form, concentracaoValor: e.target.value })
                     }
-                    required
                   />
                   <select
                     value={form.concentracaoUnidade}
@@ -207,16 +254,51 @@ export default function TabMedicamentos({
                 </div>
               </div>
 
-              <div className={styles.fieldGroup}>
-                <label>Tipo *</label>
-                <select
-                  value={form.tipo}
-                  onChange={(e) => setForm({ ...form, tipo: e.target.value })}
-                >
-                  {TIPOS.map((t) => (
-                    <option key={t} value={t}>{t}</option>
-                  ))}
-                </select>
+              <div className={styles.linhaTipoVolume}>
+                <div className={styles.fieldGroup}>
+                  <label>Tipo *</label>
+                  <select
+                    value={form.tipo}
+                    onChange={(e) => {
+                      const tipo = e.target.value;
+                      // Trocar para outro tipo descarta o volume do frasco.
+                      setForm({
+                        ...form,
+                        tipo,
+                        volumeFrasco: tipo === 'Frasco' ? form.volumeFrasco : '',
+                      });
+                    }}
+                  >
+                    {TIPOS.map((t) => (
+                      <option key={t} value={t}>{t}</option>
+                    ))}
+                  </select>
+                </div>
+
+                {form.tipo === 'Frasco' && (
+                  <div className={styles.fieldGroup}>
+                    <label htmlFor="volumeFrasco">Volume do Frasco (mL) *</label>
+                    <div className={styles.volumeRow}>
+                      <input
+                        id="volumeFrasco"
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="off"
+                        placeholder="Ex.: 100"
+                        value={form.volumeFrasco}
+                        onChange={(e) =>
+                          setForm({ ...form, volumeFrasco: apenasDigitos(e.target.value) })
+                        }
+                        onKeyDown={(e) => {
+                          // Bloqueia sinais, expoente, ponto e vírgula.
+                          if (['-', '+', 'e', 'E', '.', ','].includes(e.key)) e.preventDefault();
+                        }}
+                        required
+                      />
+                      <span className={styles.volumeUnidade}>mL</span>
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className={styles.formActions}>

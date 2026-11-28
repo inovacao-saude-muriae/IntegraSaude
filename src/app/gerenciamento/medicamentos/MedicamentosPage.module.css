@@ -1,0 +1,15 @@
+/* Ação secundária do cabeçalho (Importar Excel), no padrão dos demais cadastros */
+.btnGhost {
+  background-color: #ffffff;
+  color: #475569;
+  border: 1px solid #cbd5e0;
+  padding: 0.6rem 1.1rem;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.875rem;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.2s ease;
+}
+
+.btnGhost:hover { background-color: #f1f5f9; }

@@ -1,0 +1,1 @@
+DROP INDEX IF EXISTS public.uq_farmacia_medicamentos_nome_concentracao;

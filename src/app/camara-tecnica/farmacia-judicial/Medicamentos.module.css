@@ -256,3 +256,52 @@
   font-size: 0.875rem;
   cursor: pointer;
 }
+
+/* ── Tipo + Volume do Frasco (campo condicional) ─────────────────────────── */
+.linhaTipoVolume {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  align-items: start;
+}
+
+.volumeRow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.volumeRow input {
+  flex: 1;
+  min-width: 0;
+}
+
+.volumeUnidade {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #475569;
+  flex-shrink: 0;
+}
+
+/* Frasco sem volume: pendente de complementação cadastral */
+.pendente {
+  display: inline-block;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background-color: #fef3c7;
+  color: #92400e;
+}
+
+@media (max-width: 640px) {
+  .linhaTipoVolume { grid-template-columns: 1fr; }
+}
+
+/* Ações do cabeçalho: Importar Excel + Cadastrar medicamento */
+.headerAcoes {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}

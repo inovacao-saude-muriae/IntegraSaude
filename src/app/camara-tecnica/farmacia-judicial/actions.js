@@ -12,6 +12,7 @@ import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
 import { exigirPessoaAptaParaVinculo } from "@/lib/situacaoPessoaGuard";
 import { registrarAuditoria } from "@/lib/audit";
+import { normalizarNomeCaixaAlta } from "@/lib/nomeCaixaAlta";
 import { revalidatePath } from "next/cache";
 import { normalizarCpfChave } from "@/lib/cpf";
 
@@ -331,7 +332,7 @@ export async function getCatalogoCompleto() {
   try {
     await requireAcessoModulo(MODULOS.FARMACIA);
     const rows = await prisma.$queryRaw`
-      SELECT id, nome, tipo, dosagem
+      SELECT id, nome, tipo, dosagem, volume_frasco_ml AS "volumeFrascoMl"
       FROM public.farmacia_medicamentos
       WHERE ativo = true
       ORDER BY nome ASC
@@ -343,13 +344,63 @@ export async function getCatalogoCompleto() {
   }
 }
 
+/**
+ * Chave de unicidade do catálogo: NOME + CONCENTRAÇÃO.
+ * Tipo de apresentação e volume do frasco NÃO entram na comparação.
+ * Concentração vazia é um valor válido na chave (vazia = vazia é duplicado).
+ */
+function normalizarChaveMedicamento(nome, dosagem) {
+  const nomeNorm = normalizarNomeCaixaAlta(nome);
+  const dosagemNorm = String(dosagem ?? "").replace(/\s+/g, " ").trim().toUpperCase();
+  return { nomeNorm, dosagemNorm };
+}
+
+/** Mensagem única de conflito (formulário, backend e importação). */
+const MSG_MEDICAMENTO_DUPLICADO =
+  "Já existe um medicamento cadastrado com este nome e concentração.";
+
+/**
+ * Verifica no PostgreSQL se já existe outro medicamento com o mesmo nome e
+ * concentração. `ignorarId` exclui o próprio registro na edição.
+ */
+async function verificarMedicamentoDuplicado(nome, dosagem, ignorarId = null) {
+  const { nomeNorm, dosagemNorm } = normalizarChaveMedicamento(nome, dosagem);
+  const rows = await prisma.$queryRaw`
+    SELECT id
+    FROM public.farmacia_medicamentos
+    WHERE upper(regexp_replace(btrim(nome), '\s+', ' ', 'g')) = ${nomeNorm}
+      AND upper(regexp_replace(btrim(coalesce(dosagem, '')), '\s+', ' ', 'g')) = ${dosagemNorm}
+      AND (${ignorarId}::int IS NULL OR id <> ${ignorarId}::int)
+    LIMIT 1
+  `;
+  return rows.length > 0;
+}
+
+/** Volume do frasco: só inteiro positivo quando o tipo é "Frasco"; senão, NULL. */
+function resolverVolumeFrasco(tipo, volume) {
+  const ehFrasco = String(tipo ?? "").trim().toLowerCase() === "frasco";
+  if (!ehFrasco) return null;
+  if (volume === null || volume === undefined || volume === "") return null;
+  const n = Number(String(volume).trim());
+  if (!Number.isSafeInteger(n) || n <= 0) {
+    throw new Error("Informe o volume do frasco em mL (número inteiro positivo).");
+  }
+  return n;
+}
+
 export async function createMedicamento(data) {
   try {
     const user = await requireAdminModulo(MODULOS.FARMACIA);
 
+    const volumeFrascoMl = resolverVolumeFrasco(data.tipo, data.volumeFrascoMl);
+
+    if (await verificarMedicamentoDuplicado(data.nome, data.dosagem)) {
+      return { success: false, error: MSG_MEDICAMENTO_DUPLICADO };
+    }
+
     await prisma.$executeRaw`
-      INSERT INTO public.farmacia_medicamentos (nome, tipo, dosagem, ativo)
-      VALUES (${data.nome}, ${data.tipo}, ${data.dosagem}, true)
+      INSERT INTO public.farmacia_medicamentos (nome, tipo, dosagem, volume_frasco_ml, ativo)
+      VALUES (${normalizarNomeCaixaAlta(data.nome)}, ${data.tipo}, ${data.dosagem}, ${volumeFrascoMl}, true)
     `;
     await registrarAuditoria({
       user,
@@ -374,13 +425,21 @@ export async function updateMedicamento(id, data) {
     if (!Number.isSafeInteger(medId) || medId <= 0) {
       throw new Error("Medicamento inválido.");
     }
-    if (!data.nome || !data.tipo || !data.dosagem) {
-      throw new Error("Informe o nome, a concentração e o tipo.");
+    // Concentração é opcional: vazia participa da chave de unicidade.
+    if (!data.nome || !data.tipo) {
+      throw new Error("Informe o nome e o tipo do medicamento.");
+    }
+
+    const volumeFrascoMl = resolverVolumeFrasco(data.tipo, data.volumeFrascoMl);
+
+    if (await verificarMedicamentoDuplicado(data.nome, data.dosagem, medId)) {
+      return { success: false, error: MSG_MEDICAMENTO_DUPLICADO };
     }
 
     await prisma.$executeRaw`
       UPDATE public.farmacia_medicamentos
-      SET nome = ${data.nome}, tipo = ${data.tipo}, dosagem = ${data.dosagem}
+      SET nome = ${normalizarNomeCaixaAlta(data.nome)}, tipo = ${data.tipo},
+          dosagem = ${data.dosagem}, volume_frasco_ml = ${volumeFrascoMl}
       WHERE id = ${medId}
     `;
 

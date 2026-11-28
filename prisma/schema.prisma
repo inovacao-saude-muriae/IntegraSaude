@@ -271,6 +271,9 @@ model Medicamento {
   nome        String               @db.VarChar(150)
   tipo        String               @db.VarChar(50)
   dosagem     String               @db.VarChar(50)
+  // Volume do frasco em mL — só para o tipo "Frasco". NULL = pendente de
+  // complementação. Nunca substitui a concentração (`dosagem`).
+  volumeFrascoMl Int?              @map("volume_frasco_ml")
   ativo       Boolean              @default(true)
   createdAt   DateTime?            @default(now()) @map("created_at") @db.Timestamptz(6)
   ajustes     AjusteEstoque[]
