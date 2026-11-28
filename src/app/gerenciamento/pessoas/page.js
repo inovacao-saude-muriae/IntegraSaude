@@ -13,15 +13,17 @@ import CadastroPessoas from "@/components/CadastroPessoas/CadastroPessoas";
 // módulo. A tela só mostra o botão para quem tem; o backend revalida.
 export default async function PessoasPage() {
   const ctx = await carregarContextoAcesso();
-  const [podeExcluir, podeInativar, podeReativar, podeEditarSituacao] = ctx
+  const [podeExcluir, podeInativar, podeReativar, podeEditarSituacao, podeImportar] = ctx
     ? await Promise.all([
         usuarioTemPermissao(ctx.user, MODULOS.GESTAO, "pessoas", "excluir"),
         usuarioTemPermissao(ctx.user, MODULOS.GESTAO, "pessoas", "inativar"),
         usuarioTemPermissao(ctx.user, MODULOS.GESTAO, "pessoas", "reativar"),
         // Registrar/corrigir FALECIDO é permissão de EDIÇÃO do cadastro central.
         usuarioTemPermissao(ctx.user, MODULOS.GESTAO, "pessoas", "editar"),
+        // Importação por planilha: mesma permissão de criação do cadastro.
+        usuarioTemPermissao(ctx.user, MODULOS.GESTAO, "pessoas", "criar"),
       ])
-    : [false, false, false, false];
+    : [false, false, false, false, false];
 
   return (
     <CadastroPessoas
@@ -29,6 +31,7 @@ export default async function PessoasPage() {
       podeInativar={podeInativar}
       podeReativar={podeReativar}
       podeEditarSituacao={podeEditarSituacao}
+      podeImportar={podeImportar}
     />
   );
 }

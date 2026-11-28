@@ -13,6 +13,8 @@ import { isCpfProvisorio, DATA_NASC_PLACEHOLDER } from "@/lib/cpf";
 import { mascararTelefone as maskTelefone } from "@/lib/telefone";
 import { validarCNS } from "@/lib/validations/cns";
 import { useModalKeyboard } from "@/hooks/useModalKeyboard";
+import { Upload } from "lucide-react";
+import ImportarPacientesModal from "@/app/gerenciamento/pessoas/ImportarPacientesModal";
 import {
   listarPessoas,
   listarUbs,
@@ -117,6 +119,9 @@ export default function CadastroPessoas({
   // Server action que grava o vínculo CCZ junto com a pessoa (variante tutor).
   // Passada como prop para este componente não importar regras do CCZ.
   salvarTutor = null,
+  // Importação por planilha: só a variante "paciente" (Pessoa Central) tem, e
+  // apenas para quem tem permissão de cadastro. O backend revalida.
+  podeImportar = false,
 }) {
   const confirm = useConfirm();
   const notify = useNotify();
@@ -129,6 +134,10 @@ export default function CadastroPessoas({
   const situacaoInicialRef = useRef(SITUACOES_PESSOA.ATIVO);
   // Modos: "leitura" (campos travados), "novo" (cadastro), "edicao" (editar).
   const [modo, setModo] = useState("leitura");
+  const [importarAberto, setImportarAberto] = useState(false);
+  // Recarga da lista após a importação por planilha: sinaliza o modal com uma
+  // chave e o efeito de carga (abaixo) refaz a busca — sem criar nova função.
+  const [versaoLista, setVersaoLista] = useState(0);
   const [salvando, setSalvando] = useState(false);
 
   // Busca (estilo Novo Pedido: campo select-like + dropdown em tabela).
@@ -194,7 +203,8 @@ export default function CadastroPessoas({
     return () => {
       ativo = false;
     };
-  }, []);
+    // versaoLista: recarrega as pessoas depois de uma importação por planilha.
+  }, [versaoLista]);
 
   // Fecha o dropdown ao clicar fora.
   useEffect(() => {
@@ -521,6 +531,15 @@ export default function CadastroPessoas({
         <div className={styles.cardHeaderRow}>
           <h2 className={styles.cardHeaderTitle}>{tituloForm}</h2>
           <div className={styles.headerAcoes}>
+            {podeImportar && (
+              <button
+                type="button"
+                className={styles.btnAdicionar}
+                onClick={() => setImportarAberto(true)}
+              >
+                <Upload size={16} /> Importar Excel
+              </button>
+            )}
             <button type="button" className={styles.btnAdicionar} onClick={novoCadastro}>
               Adicionar novo
             </button>
@@ -1099,6 +1118,16 @@ export default function CadastroPessoas({
             </div>
           </div>
         </div>
+      )}
+
+      {importarAberto && (
+        <ImportarPacientesModal
+          onFechar={() => setImportarAberto(false)}
+          onImportado={() => {
+            // Recarrega a lista depois da importação, sem tocar no formulário.
+            setVersaoLista((v) => v + 1);
+          }}
+        />
       )}
     </div>
   );
