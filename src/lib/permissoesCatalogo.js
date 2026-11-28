@@ -106,6 +106,9 @@ export const PERMISSOES = {
   // obriga a troca no próximo login. É permissão PRÓPRIA — não é herdada por
   // administrador de módulo (Regulação, Câmara Técnica, Junta, CCZ).
   RESETAR_SENHA: 'resetar_senha',
+  // Importação de planilha (Gerenciamento › Médicos). Permissão própria:
+  // importar não é criar um registro avulso — é gravar em lote.
+  IMPORTAR: 'importar',
 };
 
 // Nome legível de cada permissão (para a tela e para os relatórios).
@@ -151,6 +154,9 @@ export const MODULOS_CATALOGO = {
       { chave: 'liberados', nome: 'Liberados', permissoes: [V, E, L] },
       { chave: 'financeiro', nome: 'Financeiro', permissoes: [V, E, EXP] },
       { chave: 'procedimentos', nome: 'Procedimentos', permissoes: [V, C, E, X, "inativar"] },
+      // Cadastro de médicos do Gerenciamento. "importar" = carregar planilha
+      // (.xlsx/.csv) para a MESMA tabela, sem duplicar CRM/UF.
+      { chave: 'medicos', nome: 'Médicos', permissoes: [V, C, E, X, "importar"] },
       { chave: 'ubs', nome: 'UBS', permissoes: [V, C, E, X] },
       { chave: 'dashboard', nome: 'Dashboard', permissoes: [V, EXP] },
       { chave: 'auditoria', nome: 'Auditoria de Alterações', permissoes: [V, EXP] },
@@ -287,7 +293,7 @@ const PACOTES = {
       liberados: [V, E, L],
       financeiro: [V, E, EXP],
       procedimentos: [V, C, E, X, "inativar"],
-      medicos: [V, C, E, X],
+      medicos: [V, C, E, X, "importar"],
       ubs: [V, C, E, X],
       dashboard: [V, EXP],
       auditoria: [V, EXP],

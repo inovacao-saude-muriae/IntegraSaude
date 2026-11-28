@@ -5,6 +5,7 @@ import styles from "./CadastroMedicos.module.css";
 import ModalConfirmacaoExclusao from "@/app/regulacao/Modals/ModalConfirmacaoExclusao";
 import { useConfirm, useNotify } from "@/components/ConfirmDialog";
 import BotaoEditar from "@/components/BotaoEditar";
+import ImportarMedicosModal from "./ImportarMedicosModal";
 import { createMedico, updateMedico, deleteMedico } from "@/app/regulacao/actions";
 
 export default function CadastroMedicos({
@@ -16,6 +17,7 @@ export default function CadastroMedicos({
   const confirm = useConfirm();
   const notify = useNotify();
   const [deleteConfig, setDeleteConfig] = useState(null);
+  const [importarAberto, setImportarAberto] = useState(false);
 
   // Dropdown de busca (estilo Novo Pedido).
   const [dropAberto, setDropAberto] = useState(false);
@@ -100,17 +102,33 @@ export default function CadastroMedicos({
               ? "Novo médico"
               : "Médicos"}
         </h3>
-        <button
-          type="button"
-          className={styles.btnAdicionar}
-          onClick={() => {
-            resetFormMedico();
-            setFormMedico((prev) => ({ ...prev, isFormActive: true }));
-          }}
-        >
-          Cadastrar novo
-        </button>
+        <div className={styles.cardHeaderAcoes}>
+          <button
+            type="button"
+            className={styles.btnGhost}
+            onClick={() => setImportarAberto(true)}
+          >
+            Importar Excel
+          </button>
+          <button
+            type="button"
+            className={styles.btnAdicionar}
+            onClick={() => {
+              resetFormMedico();
+              setFormMedico((prev) => ({ ...prev, isFormActive: true }));
+            }}
+          >
+            Cadastrar novo
+          </button>
+        </div>
       </div>
+
+      {importarAberto && (
+        <ImportarMedicosModal
+          onFechar={() => setImportarAberto(false)}
+          onImportado={() => reloadData()}
+        />
+      )}
 
       <form
         onSubmit={async (e) => {
