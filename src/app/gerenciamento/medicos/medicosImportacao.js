@@ -16,6 +16,7 @@ import { MODULOS } from "@/lib/permissions";
 import { requirePermissao } from "@/lib/auth";
 import { registrarAuditoria } from "@/lib/audit";
 import { revalidatePath } from "next/cache";
+import { normalizarNomeCaixaAlta } from "@/lib/nomeCaixaAlta";
 
 const FUNCIONALIDADE = "medicos";
 const LOTE = 100;
@@ -27,11 +28,9 @@ function normalizarCrm(valor) {
     .replace(/[^0-9A-Z]/g, "");
 }
 
-/** Nome com espaços colapsados. */
+/** Nome em CAIXA ALTA, com acentos preservados e espaços normalizados. */
 function normalizarNome(valor) {
-  return String(valor ?? "")
-    .replace(/\s+/g, " ")
-    .trim();
+  return normalizarNomeCaixaAlta(valor);
 }
 
 function normalizarTexto(valor) {

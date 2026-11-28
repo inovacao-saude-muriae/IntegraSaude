@@ -5,6 +5,7 @@ import styles from "./CadastroUbs.module.css";
 import ModalConfirmacaoExclusao from "@/app/regulacao/Modals/ModalConfirmacaoExclusao";
 import { useConfirm, useNotify } from "@/components/ConfirmDialog";
 import BotaoEditar from "@/components/BotaoEditar";
+import { normalizarNomeCaixaAlta } from "@/lib/nomeCaixaAlta";
 import ImportarUbsModal from "./ImportarUbsModal";
 import { createUbs, updateUbs, deleteUbs } from "@/app/regulacao/actions";
 
@@ -172,7 +173,8 @@ export default function CadastroUbs({
                     // Em cadastro novo/edição, edita o nome (sem buscar).
                     // Fora disso, o campo funciona como busca de unidade.
                     if (formUbs.isFormActive) {
-                      setFormUbs({ ...formUbs, nome: e.target.value });
+                      // Nome sempre em CAIXA ALTA (acentos preservados).
+                      setFormUbs({ ...formUbs, nome: normalizarNomeCaixaAlta(e.target.value) });
                     } else {
                       setFormUbs((prev) => ({ ...prev, nome: e.target.value }));
                       setDropAberto(true);

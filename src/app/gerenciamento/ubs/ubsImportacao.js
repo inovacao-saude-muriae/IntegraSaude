@@ -16,6 +16,7 @@ import { MODULOS } from "@/lib/permissions";
 import { requirePermissao } from "@/lib/auth";
 import { registrarAuditoria } from "@/lib/audit";
 import { revalidatePath } from "next/cache";
+import { normalizarNomeCaixaAlta } from "@/lib/nomeCaixaAlta";
 
 const FUNCIONALIDADE = "ubs";
 const LOTE = 100;
@@ -26,7 +27,7 @@ function normalizarCnes(valor) {
 }
 
 function normalizarNome(valor) {
-  return String(valor ?? "").replace(/\s+/g, " ").trim();
+  return normalizarNomeCaixaAlta(valor);
 }
 
 /** Valida e classifica as linhas recebidas do cliente. */

@@ -5,6 +5,7 @@ import styles from "./CadastroMedicos.module.css";
 import ModalConfirmacaoExclusao from "@/app/regulacao/Modals/ModalConfirmacaoExclusao";
 import { useConfirm, useNotify } from "@/components/ConfirmDialog";
 import BotaoEditar from "@/components/BotaoEditar";
+import { normalizarNomeCaixaAlta } from "@/lib/nomeCaixaAlta";
 import ImportarMedicosModal from "./ImportarMedicosModal";
 import { createMedico, updateMedico, deleteMedico } from "@/app/regulacao/actions";
 
@@ -178,7 +179,8 @@ export default function CadastroMedicos({
                     // Em cadastro novo/edição, edita o nome (sem buscar).
                     // Fora disso, o campo funciona como busca de médico.
                     if (formMedico.isFormActive) {
-                      setFormMedico({ ...formMedico, nome: e.target.value });
+                      // Nome sempre em CAIXA ALTA (acentos preservados).
+                      setFormMedico({ ...formMedico, nome: normalizarNomeCaixaAlta(e.target.value) });
                     } else {
                       setFormMedico((prev) => ({ ...prev, nome: e.target.value }));
                       setDropAberto(true);

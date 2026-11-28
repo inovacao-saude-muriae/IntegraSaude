@@ -12,6 +12,7 @@ import { MODULOS } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { validarPessoaParaVinculo } from "@/lib/situacaoPessoaGuard";
 import { registrarAuditoria } from "@/lib/audit";
+import { normalizarNomeCaixaAlta } from "@/lib/nomeCaixaAlta";
 import { revalidatePath } from "next/cache";
 import { situacaoRegistro } from "@/components/cadastros/situacaoCadastro";
 import {
@@ -568,7 +569,7 @@ export async function createMedico(data) {
     const user = await requireAdminModulo(MODULOS.REGULACAO);
     const medico = await prisma.medico.create({
       data: {
-        nome: data.nome,
+        nome: normalizarNomeCaixaAlta(data.nome),
         crm: data.crm,
         ufCrm: data.ufCrm.toUpperCase(),
         especialidade: data.especialidade,
@@ -599,7 +600,7 @@ export async function createUbs(data) {
     const user = await requireAdminModulo(MODULOS.REGULACAO);
     const ubs = await prisma.ubs.create({
       data: {
-        nome: data.nome,
+        nome: normalizarNomeCaixaAlta(data.nome),
         cnes: data.cnes,
       },
     });
@@ -1127,7 +1128,7 @@ export async function updateMedico(id, data) {
     const medico = await prisma.medico.update({
       where: { id: Number(id) },
       data: {
-        nome: data.nome,
+        nome: normalizarNomeCaixaAlta(data.nome),
         crm: data.crm,
         ufCrm: data.ufCrm.toUpperCase(),
         especialidade: data.especialidade,
@@ -1238,7 +1239,7 @@ export async function updateUbs(id, data) {
     const ubs = await prisma.ubs.update({
       where: { id: Number(id) },
       data: {
-        nome: data.nome,
+        nome: normalizarNomeCaixaAlta(data.nome),
         cnes: data.cnes,
       },
     });
