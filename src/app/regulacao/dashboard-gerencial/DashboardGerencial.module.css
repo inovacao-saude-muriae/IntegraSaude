@@ -43,10 +43,13 @@
 
 .gridFiltros {
   display: grid;
+  /* 6 filtros + período na mesma linha: as larguras mínimas somadas precisam
+     caber na área útil real (1140px em 1440 com a sidebar expandida). */
   grid-template-columns:
-    minmax(9rem, 1.1fr) minmax(11rem, 1.5fr) minmax(6rem, 0.8fr)
-    minmax(15rem, 1.9fr) minmax(15rem, 1.9fr) minmax(8rem, 1fr);
-  gap: 0.875rem;
+    minmax(8rem, 1.1fr) minmax(9rem, 1.4fr) minmax(6rem, 0.8fr)
+    minmax(8rem, 1fr) minmax(8rem, 1fr) minmax(7.5rem, 0.9fr)
+    minmax(15rem, 1.9fr);
+  gap: 0.75rem;
   align-items: end;
 }
 
@@ -121,8 +124,10 @@
 }
 
 .periodo input {
+  /* o input date nativo do Chrome precisa de ~135px para mostrar dd/mm/aaaa
+     inteiro; abaixo disso o texto e o ícone do calendário são cortados. */
   flex: 1 1 auto;
-  min-width: 0;
+  min-width: 8.5rem;
 }
 
 .ate {
@@ -513,6 +518,15 @@
 }
 
 /* ── Responsivo ────────────────────────────────────────────────────────── */
+@media (max-width: 1340px) {
+  .gridFiltros {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .campoPeriodo {
+    grid-column: span 3;
+  }
+}
+
 @media (max-width: 1180px) {
   .gridFiltros,
   .gridFiltrosJunta,
@@ -537,6 +551,9 @@
   }
   .gridFiltros {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .campoPeriodo {
+    grid-column: span 1;
   }
   .acoesFiltros {
     flex-direction: column;

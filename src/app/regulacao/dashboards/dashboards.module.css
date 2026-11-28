@@ -36,8 +36,11 @@
 
 .chartsGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+  /* minmax(0, 1fr) + min() evitam que o mínimo de 500px force estouro em telas
+     estreitas (o gráfico Recharts mede a largura real do container). */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 500px), 1fr));
   gap: 2rem;
+  min-width: 0;
 }
 
 .chartWrapper {
@@ -45,6 +48,13 @@
   border-radius: 12px;
   padding: 1.5rem;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* O svg do Recharts nunca deve ultrapassar o card do gráfico. */
+.chartWrapper svg {
+  max-width: 100%;
 }
 
 @media (max-width: 768px) {

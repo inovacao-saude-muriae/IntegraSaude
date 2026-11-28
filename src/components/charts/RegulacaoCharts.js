@@ -137,9 +137,13 @@ export function RegulacaoStatusChart({ data }) {
             nameKey="status"
             cx="50%"
             cy="50%"
-            outerRadius={100}
-            label={(entry) => `${entry.status}: ${entry.total}`}
-            labelLine={true}
+            outerRadius="72%"
+            /* Em telas estreitas o rótulo externo (com linha) ultrapassa o card;
+               a legenda e o tooltip continuam informando status e total. */
+            label={(entry) =>
+              typeof window !== "undefined" && window.innerWidth < 640 ? undefined : `${entry.status}: ${entry.total}`
+            }
+            labelLine={typeof window !== "undefined" ? window.innerWidth >= 640 : true}
           >
             {data.map((entry, index) => (
               <Cell key={`cell-${index}`} fill={STATUS_COLORS[entry.status] || COLORS.primary} />
