@@ -119,6 +119,13 @@ export default function ConsultarFichaGrs({ onEditar } = {}) {
           </div>
           <div className={styles.filtrosAcoes}>
             <button
+              type="submit"
+              className={styles.btnPrimario}
+              disabled={consultando}
+            >
+              <Filter size={16} /> {consultando ? "Consultando..." : "Filtrar"}
+            </button>
+            <button
               type="button"
               className={styles.btnGhost}
               onClick={() => {
@@ -128,13 +135,6 @@ export default function ConsultarFichaGrs({ onEditar } = {}) {
               }}
             >
               Limpar filtros
-            </button>
-            <button
-              type="submit"
-              className={styles.btnPrimario}
-              disabled={consultando}
-            >
-              <Filter size={16} /> {consultando ? "Consultando..." : "Filtrar"}
             </button>
           </div>
         </div>
