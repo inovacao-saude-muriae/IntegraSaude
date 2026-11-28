@@ -318,6 +318,15 @@ export default function DashboardGerencial() {
                 ))}
               </select>
             </div>
+            <div className={styles.campoFiltro}>
+              <label htmlFor="dg-status">Status do Pedido</label>
+              <select id="dg-status" value={filtros.status} onChange={(e) => alterar("status", e.target.value)}>
+                <option value="">Todos</option>
+                {catalogo.status.map((s) => (
+                  <option key={s} value={s}>{ROTULO_STATUS[s] || s}</option>
+                ))}
+              </select>
+            </div>
             <div className={styles.campoPeriodo}>
               <span className={styles.rotuloPeriodo}>Período de Entrada</span>
               <div className={styles.periodo}>
@@ -353,15 +362,6 @@ export default function DashboardGerencial() {
                   onChange={(e) => alterar("liberacaoFim", e.target.value)}
                 />
               </div>
-            </div>
-            <div className={styles.campoFiltro}>
-              <label htmlFor="dg-status">Status do Pedido</label>
-              <select id="dg-status" value={filtros.status} onChange={(e) => alterar("status", e.target.value)}>
-                <option value="">Todos</option>
-                {catalogo.status.map((s) => (
-                  <option key={s} value={s}>{ROTULO_STATUS[s] || s}</option>
-                ))}
-              </select>
             </div>
           </div>
           <div className={styles.acoesFiltros}>

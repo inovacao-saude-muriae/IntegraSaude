@@ -43,6 +43,7 @@
   justify-content: space-between;
   align-items: center;
   gap: 1rem;
+  flex-wrap: wrap;
 }
 
 .infoGroup h3 {
@@ -65,6 +66,8 @@
 /* ESTRUTURA DA TABELA */
 .tableContainer {
   width: 100%;
+  min-width: 0;
+  /* A rolagem horizontal, quando existir, fica restrita à tabela. */
   overflow-x: auto;
   border: 1px solid #e2e8f0;
   border-radius: 0.5rem;
@@ -74,6 +77,9 @@
 
 .table {
   width: 100%;
+  /* No notebook a tabela cabe sem rolagem: as colunas têm larguras
+     proporcionais em vez de empurrar a linha inteira. */
+  table-layout: fixed;
   border-collapse: collapse;
   text-align: left;
   font-size: 0.875rem;
@@ -83,17 +89,36 @@
   background-color: #f8fafc;
   color: #475569;
   font-weight: 600;
-  padding: 0.75rem 1rem;
+  padding: 0.75rem 0.5rem;
   border-bottom: 1px solid #e2e8f0;
-  white-space: nowrap;
+  white-space: normal;
+  line-height: 1.25;
+  vertical-align: bottom;
 }
 
 .table td {
-  padding: 0.75rem 1rem;
+  padding: 0.75rem 0.5rem;
   border-bottom: 1px solid #f1f5f9;
   color: #1e293b;
   vertical-align: middle;
+  overflow-wrap: anywhere;
 }
+
+/* Larguras proporcionais (coluna de seleção, 40px, vem do JSX). */
+.table th:nth-child(2),
+.table td:nth-child(2) { width: 5.5rem; }
+.table th:nth-child(3),
+.table td:nth-child(3) { width: 19%; }
+.table th:nth-child(4),
+.table td:nth-child(4) { width: 17%; }
+.table th:nth-child(5),
+.table td:nth-child(5) { width: 7rem; }
+.table th:nth-child(6),
+.table td:nth-child(6) { width: 8.5rem; }
+.table th:nth-child(7),
+.table td:nth-child(7) { width: 9.5rem; }
+.table th:nth-child(8),
+.table td:nth-child(8) { width: 8.5rem; }
 
 .selectedRow {
   background-color: #f0fdf4 !important;
@@ -104,18 +129,31 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  flex-wrap: wrap;
+  min-width: 0;
 }
 
 .patientName {
   font-weight: 600;
   color: #0f172a;
+  /* quebra controlada: no máximo duas linhas, sem esticar a linha da tabela */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
 }
 
 .subText {
-  display: block;
-  font-size: 0.75rem;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 0.7rem;
   color: #64748b;
   margin-top: 0.125rem;
+  overflow-wrap: anywhere;
 }
 
 .riskTag {
@@ -142,8 +180,12 @@
 }
 
 .dateInput {
-  padding: 0.375rem 0.5rem;
-  font-size: 0.8125rem;
+  width: 100%;
+  min-width: 0;
+  height: 34px;
+  box-sizing: border-box;
+  padding: 0 0.25rem;
+  font-size: 0.75rem;
   border: 1px solid #cbd5e1;
   border-radius: 0.375rem;
   outline: none;
@@ -155,13 +197,16 @@
 }
 
 .statusSelect {
-  padding: 0.375rem 0.5rem;
+  width: 100%;
+  min-width: 0;
+  height: 34px;
+  box-sizing: border-box;
+  padding: 0 0.375rem;
   font-size: 0.8125rem;
   border: 1px solid #cbd5e1;
   border-radius: 0.375rem;
   outline: none;
   background-color: #ffffff;
-  min-width: 150px;
 }
 
 .statusSelect:focus {
@@ -173,11 +218,15 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
+  gap: 0.375rem;
+  /* Os botões quebram em até duas linhas em vez de estourar a célula. */
+  flex-wrap: wrap;
 }
 
 .releaseBtn {
-  padding: 0.375rem 0.75rem;
+  height: 32px;
+  padding: 0 0.75rem;
+  white-space: nowrap;
   font-size: 0.8125rem;
   font-weight: 600;
   color: #ffffff;
@@ -198,6 +247,9 @@
   border: 1px solid #15803d;
   border-radius: 0.375rem;
   padding: 0.375rem;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 auto;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -254,8 +306,7 @@
 
 /* Cancelar: ação padrão — preserva o histórico do pedido. */
 .cancelBtn {
-  margin-left: 6px;
-  padding: 6px 10px;
+  padding: 6px 8px;
   border-radius: 8px;
   border: 1px solid #e5c46b;
   background: #fff8e6;
@@ -269,8 +320,7 @@
 
 /* Excluir definitivamente: permissão excepcional, visual de alerta. */
 .excluirBtn {
-  margin-left: 6px;
-  padding: 6px 10px;
+  padding: 6px 8px;
   border-radius: 8px;
   border: 1px solid #f1b8b8;
   background: #fdf2f2;

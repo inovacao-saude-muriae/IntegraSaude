@@ -41,16 +41,18 @@
   border-bottom: 1px solid #e2e8f0;
 }
 
+/* Notebook (≥ 1025px): 1ª linha com os quatro selects e 2ª linha com os dois
+   períodos, cada um ocupando metade da largura. Assim nenhum campo fica
+   espremido e nenhuma data é cortada. */
 .gridFiltros {
   display: grid;
-  /* 6 filtros + período na mesma linha: as larguras mínimas somadas precisam
-     caber na área útil real (1140px em 1440 com a sidebar expandida). */
-  grid-template-columns:
-    minmax(8rem, 1.1fr) minmax(9rem, 1.4fr) minmax(6rem, 0.8fr)
-    minmax(8rem, 1fr) minmax(8rem, 1fr) minmax(7.5rem, 0.9fr)
-    minmax(15rem, 1.9fr);
-  gap: 0.75rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.875rem 1rem;
   align-items: end;
+}
+
+.gridFiltros > .campoPeriodo {
+  grid-column: span 2;
 }
 
 .gridFiltrosFarmacia {
@@ -141,6 +143,9 @@
   align-items: center;
   justify-content: flex-end;
   gap: 0.625rem;
+  padding-top: 0.25rem;
+  border-top: 1px solid #e2e8f0;
+  margin-top: 0.25rem;
 }
 
 .btnPrimario,
@@ -518,15 +523,6 @@
 }
 
 /* ── Responsivo ────────────────────────────────────────────────────────── */
-@media (max-width: 1340px) {
-  .gridFiltros {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .campoPeriodo {
-    grid-column: span 3;
-  }
-}
-
 @media (max-width: 1180px) {
   .gridFiltros,
   .gridFiltrosJunta,
@@ -535,7 +531,13 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .campoPeriodo {
-    grid-column: span 1;
+    grid-column: span 2;
+  }
+}
+
+@media (max-width: 1024px) {
+  .gridFiltros {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -552,7 +554,7 @@
   .gridFiltros {
     grid-template-columns: minmax(0, 1fr);
   }
-  .campoPeriodo {
+  .gridFiltros > .campoPeriodo {
     grid-column: span 1;
   }
   .acoesFiltros {
