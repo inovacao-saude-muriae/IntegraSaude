@@ -397,3 +397,11 @@
   background-color: transparent !important;
   color: #94a3b8 !important;
 }
+
+/* Cabeçalho com as duas ações (Importar Excel + Cadastrar novo) */
+.cardHeaderAcoes {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}

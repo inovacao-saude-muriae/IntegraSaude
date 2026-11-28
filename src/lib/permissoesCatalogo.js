@@ -157,7 +157,8 @@ export const MODULOS_CATALOGO = {
       // Cadastro de médicos do Gerenciamento. "importar" = carregar planilha
       // (.xlsx/.csv) para a MESMA tabela, sem duplicar CRM/UF.
       { chave: 'medicos', nome: 'Médicos', permissoes: [V, C, E, X, "importar"] },
-      { chave: 'ubs', nome: 'UBS', permissoes: [V, C, E, X] },
+      // "importar" = carregar planilha (.xlsx/.csv) para a MESMA tabela, sem duplicar CNES.
+      { chave: 'ubs', nome: 'UBS', permissoes: [V, C, E, X, "importar"] },
       { chave: 'dashboard', nome: 'Dashboard', permissoes: [V, EXP] },
       { chave: 'auditoria', nome: 'Auditoria de Alterações', permissoes: [V, EXP] },
     ],
@@ -294,7 +295,7 @@ const PACOTES = {
       financeiro: [V, E, EXP],
       procedimentos: [V, C, E, X, "inativar"],
       medicos: [V, C, E, X, "importar"],
-      ubs: [V, C, E, X],
+      ubs: [V, C, E, X, "importar"],
       dashboard: [V, EXP],
       auditoria: [V, EXP],
     },

@@ -5,6 +5,7 @@ import styles from "./CadastroUbs.module.css";
 import ModalConfirmacaoExclusao from "@/app/regulacao/Modals/ModalConfirmacaoExclusao";
 import { useConfirm, useNotify } from "@/components/ConfirmDialog";
 import BotaoEditar from "@/components/BotaoEditar";
+import ImportarUbsModal from "./ImportarUbsModal";
 import { createUbs, updateUbs, deleteUbs } from "@/app/regulacao/actions";
 
 export default function CadastroUbs({
@@ -16,6 +17,7 @@ export default function CadastroUbs({
   const confirm = useConfirm();
   const notify = useNotify();
   const [deleteConfig, setDeleteConfig] = useState(null);
+  const [importarAberto, setImportarAberto] = useState(false);
 
   const [dropAberto, setDropAberto] = useState(false);
   const dropdownRef = useRef(null);
@@ -94,17 +96,33 @@ export default function CadastroUbs({
               ? "Nova unidade"
               : "Unidades / UBS"}
         </h3>
-        <button
-          type="button"
-          className={styles.btnAdicionar}
-          onClick={() => {
-            resetFormUbs();
-            setFormUbs((prev) => ({ ...prev, isFormActive: true }));
-          }}
-        >
-          Cadastrar novo
-        </button>
+        <div className={styles.cardHeaderAcoes}>
+          <button
+            type="button"
+            className={styles.btnGhost}
+            onClick={() => setImportarAberto(true)}
+          >
+            Importar Excel
+          </button>
+          <button
+            type="button"
+            className={styles.btnAdicionar}
+            onClick={() => {
+              resetFormUbs();
+              setFormUbs((prev) => ({ ...prev, isFormActive: true }));
+            }}
+          >
+            Cadastrar novo
+          </button>
+        </div>
       </div>
+
+      {importarAberto && (
+        <ImportarUbsModal
+          onFechar={() => setImportarAberto(false)}
+          onImportado={() => reloadData()}
+        />
+      )}
 
       <form
         onSubmit={async (e) => {
