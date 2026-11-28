@@ -218,41 +218,112 @@ export async function gerarPdfFichaGrs(registro = {}) {
     doc.line(MARGEM, y - 1.6, MARGEM + LARGURA, y - 1.6);
   };
 
-  // Pergunta numerada (mantém a numeração original) + resposta.
-  const pergunta = (numero, enunciado, resposta, complemento = "") => {
+  // Pergunta numerada (mantém a numeração original) com a resposta e os
+  // complementares SEMPRE abaixo e alinhados à esquerda — nunca no canto
+  // direito da página e nunca em tabela de duas colunas.
+  const RECUO_COMPLEMENTO = 3;
+
+  // Linha de complementar: rótulo discreto + valor regular, com quebra
+  // automática dentro da largura útil.
+  const complementar = (rotulo, valor) => {
+    const conteudo = texto(valor);
+    if (!conteudo) return;
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(7.4);
+    const rotuloLinhas = [].concat(
+      doc.splitTextToSize(`${texto(rotulo)}:`, LARGURA - RECUO_COMPLEMENTO),
+    );
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8);
+    const valorLinhas = [].concat(
+      doc.splitTextToSize(conteudo, LARGURA - RECUO_COMPLEMENTO),
+    );
+
+    const altura = rotuloLinhas.length * 3.2 + valorLinhas.length * 3.6 + 2.4;
+    novaPagina(altura);
+
+    let yTexto = y + 3.2;
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(7.4);
+    doc.setTextColor(...CINZA_ROTULO);
+    rotuloLinhas.forEach((l) => {
+      doc.text(l, MARGEM + RECUO_COMPLEMENTO, yTexto);
+      yTexto += 3.2;
+    });
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8);
+    doc.setTextColor(...CINZA_TEXTO);
+    valorLinhas.forEach((l) => {
+      doc.text(l, MARGEM + RECUO_COMPLEMENTO, yTexto);
+      yTexto += 3.6;
+    });
+
+    y += altura;
+  };
+
+  // Pergunta em negrito, resposta logo abaixo e complementares em seguida.
+  const pergunta = (numero, enunciado, resposta, complementares = []) => {
+    const itens = (Array.isArray(complementares) ? complementares : []).filter(
+      (c) => c && texto(c.valor),
+    );
+    const respostaTexto = texto(resposta);
+
     doc.setFont("helvetica", "bold");
     doc.setFontSize(8.2);
-    // `splitTextToSize` recebe string e devolve array; sempre em array para
-    // o jsPDF não receber uma string em `text()`.
-    const linhas = [].concat(
+    const linhasPergunta = [].concat(
       doc.splitTextToSize(
         numero ? `${numero}. ${enunciado}` : enunciado,
-        LARGURA - (texto(resposta) ? 30 : 0),
+        LARGURA,
       ),
     );
-    const altura = linhas.length * 3.6 + (texto(complemento) ? 4.4 : 0) + 4;
-    novaPagina(altura);
-    doc.setTextColor(...CINZA_TEXTO);
-    doc.text(linhas, MARGEM, y + 3);
-    if (texto(resposta)) {
+    const alturaPergunta = linhasPergunta.length * 3.6;
+    const alturaResposta = respostaTexto ? 4.6 : 0;
+
+    // Bloco medido antes de desenhar: pergunta, resposta e complementares
+    // permanecem na mesma página sempre que couberem juntos.
+    const alturaComplementares = itens.reduce((total, item) => {
       doc.setFont("helvetica", "bold");
-      doc.setTextColor(...AZUL);
-      doc.text(texto(resposta).toUpperCase(), MARGEM + LARGURA, y + 3, {
-        align: "right",
-      });
-    }
-    y += linhas.length * 3.6 + 1.6;
-    if (texto(complemento)) {
+      doc.setFontSize(7.4);
+      const r = [].concat(
+        doc.splitTextToSize(
+          `${texto(item.rotulo)}:`,
+          LARGURA - RECUO_COMPLEMENTO,
+        ),
+      ).length;
       doc.setFont("helvetica", "normal");
-      doc.setFontSize(7.8);
-      doc.setTextColor(...CINZA_ROTULO);
-      const comp = [].concat(
-        doc.splitTextToSize(texto(complemento), LARGURA - 4),
-      );
-      doc.text(comp, MARGEM + 3, y + 2.6);
-      y += comp.length * 3.3;
+      doc.setFontSize(8);
+      const v = [].concat(
+        doc.splitTextToSize(texto(item.valor), LARGURA - RECUO_COMPLEMENTO),
+      ).length;
+      return total + r * 3.2 + v * 3.6 + 2.4;
+    }, 0);
+
+    novaPagina(
+      Math.min(
+        alturaPergunta + alturaResposta + alturaComplementares + 5,
+        limiteY() - MARGEM,
+      ),
+    );
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(8.2);
+    doc.setTextColor(...AZUL);
+    doc.text(linhasPergunta, MARGEM, y + 3);
+    y += alturaPergunta;
+
+    if (respostaTexto) {
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8.4);
+      doc.setTextColor(...CINZA_TEXTO);
+      doc.text(respostaTexto, MARGEM + RECUO_COMPLEMENTO, y + 4);
+      y += alturaResposta;
     }
-    y += 2.2;
+
+    itens.forEach((item) => complementar(item.rotulo, item.valor));
+
+    y += 3;
   };
 
   // ── 01-03 ────────────────────────────────────────────────────────────────
@@ -303,13 +374,17 @@ export async function gerarPdfFichaGrs(registro = {}) {
   // ── QUESTIONÁRIO ─────────────────────────────────────────────────────────
   secao("Questionário investigativo");
 
-  pergunta(22, "Município de origem do animal", "", registro.municipioOrigem);
+  pergunta(
+    22,
+    "Município de origem do animal",
+    valor(registro.municipioOrigem),
+  );
   pergunta(
     23,
     "Quantos cães existem no local?",
     registro.qtdCaes !== null && registro.qtdCaes !== undefined
       ? String(registro.qtdCaes)
-      : "",
+      : "—",
   );
   pergunta(
     24,
@@ -317,16 +392,10 @@ export async function gerarPdfFichaGrs(registro = {}) {
     simNao(registro.deslocouOutraArea),
     registro.deslocouOutraArea === "Sim"
       ? [
-          registro.deslocouParaOnde
-            ? `Para onde: ${registro.deslocouParaOnde}`
-            : "",
-          registro.deslocouHaQuantoTempo
-            ? `Há quanto tempo: ${registro.deslocouHaQuantoTempo}`
-            : "",
+          { rotulo: "Para onde", valor: registro.deslocouParaOnde },
+          { rotulo: "Há quanto tempo", valor: registro.deslocouHaQuantoTempo },
         ]
-          .filter(Boolean)
-          .join(" · ")
-      : "",
+      : [],
   );
   pergunta(
     25,
@@ -337,83 +406,86 @@ export async function gerarPdfFichaGrs(registro = {}) {
     26,
     "Existe comprovante (carteira de vacinação) do animal vacinado? Se sim, possui assinatura de médico veterinário?",
     simNao(registro.comprovanteVacina),
-    [
-      registro.assinaturaVet
-        ? `Assinatura de médico veterinário: ${registro.assinaturaVet}`
-        : "",
-      registro.vetNome ? `Profissional: ${registro.vetNome}` : "",
-      registro.vetCrmv || registro.vetCrmvNumero
-        ? `CRMV/${registro.vetCrmv || "____"} nº ${registro.vetCrmvNumero || "____"}${
-            registro.vetCrmvEstado ? ` — ${registro.vetCrmvEstado}` : ""
-          }`
-        : "",
-    ]
-      .filter(Boolean)
-      .join(" · "),
+    registro.comprovanteVacina === "Sim"
+      ? [
+          {
+            rotulo: "Assinatura de médico veterinário",
+            valor: registro.assinaturaVet,
+          },
+          { rotulo: "Nome do profissional", valor: registro.vetNome },
+          {
+            rotulo: "CRMV (UF)",
+            valor: registro.vetCrmvEstado || registro.vetCrmv,
+          },
+          { rotulo: "Nº do registro no CRMV", valor: registro.vetCrmvNumero },
+        ]
+      : [],
   );
+
+  // 27 — avaliação clínica: cada informação em linha própria, sem colunas.
   pergunta(
     27,
     "O animal apresenta sinais clínicos da doença? Se sim, marcar os itens abaixo.",
     simNao(registro.sinaisClinicos),
+    registro.sinaisClinicos === "Sim"
+      ? [
+          {
+            rotulo:
+              "Sinais clínicos observados — Lesões cutâneas (alopecia, despigmentação, descamação, eczema, dermatites, úlceras, hiperqueratose)",
+            valor: simNao(registro.lesoesCutaneas),
+          },
+          { rotulo: "Onicogrifose", valor: simNao(registro.onicogrifose) },
+          { rotulo: "Lesões oculares", valor: simNao(registro.lesoesOculares) },
+          {
+            rotulo: "Estado nutricional satisfatório",
+            valor: simNao(registro.estadoNutricional),
+          },
+          {
+            rotulo: "Condições nutricionais do animal",
+            valor:
+              registro.estadoNutricional === "Não"
+                ? registro.estadoNutricionalDesc
+                : "",
+          },
+          {
+            rotulo: "Existem outros achados clínicos",
+            valor: simNao(registro.outrosAchados),
+          },
+          {
+            rotulo: "Descrição dos outros achados",
+            valor: registro.outrosAchadosDesc,
+          },
+        ]
+      : [],
   );
-  if (registro.sinaisClinicos === "Sim") {
-    linha([
-      {
-        rotulo:
-          "Lesões cutâneas (alopecia, despigmentação, descamação, eczema, dermatites, úlceras, hiperqueratose)",
-        valor: simNao(registro.lesoesCutaneas),
-      },
-      { rotulo: "Onicogrifose", valor: simNao(registro.onicogrifose) },
-    ]);
-    linha([
-      { rotulo: "Lesões oculares", valor: simNao(registro.lesoesOculares) },
-      {
-        rotulo: "Estado nutricional satisfatório",
-        valor: simNao(registro.estadoNutricional),
-      },
-    ]);
-    if (registro.estadoNutricional === "Não") {
-      linha([
-        {
-          rotulo: "Condições nutricionais do animal",
-          valor: registro.estadoNutricionalDesc,
-        },
-      ]);
-    }
-    linha([
-      {
-        rotulo: "Existem outros achados clínicos",
-        valor: simNao(registro.outrosAchados),
-      },
-      { rotulo: "Especificar", valor: registro.outrosAchadosDesc },
-    ]);
-  }
+
   pergunta(
     28,
     "O animal está em tratamento? Se sim, especificar o médico veterinário responsável e seu registro no CRMV, local do tratamento e medicamento utilizado.",
     simNao(registro.emTratamento),
     registro.emTratamento === "Sim"
       ? [
-          registro.tratVeterinario
-            ? `Médico veterinário: ${registro.tratVeterinario}`
-            : "",
-          registro.tratCrmv || registro.tratCrmvNumero
-            ? `CRMV/${registro.tratCrmv || "____"} nº ${registro.tratCrmvNumero || "____"}`
-            : "",
-          registro.tratLocal ? `Local e endereço: ${registro.tratLocal}` : "",
-          registro.tratMedicamento
-            ? `Medicamento: ${registro.tratMedicamento}`
-            : "",
+          { rotulo: "Médico veterinário", valor: registro.tratVeterinario },
+          { rotulo: "CRMV (UF)", valor: registro.tratCrmv },
+          { rotulo: "Nº do registro no CRMV", valor: registro.tratCrmvNumero },
+          {
+            rotulo: "Local e endereço do atendimento",
+            valor: registro.tratLocal,
+          },
+          {
+            rotulo: "Medicamento e posologia",
+            valor: registro.tratMedicamento,
+          },
         ]
-          .filter(Boolean)
-          .join(" · ")
-      : "",
+      : [],
   );
   pergunta(
     29,
     "Existe algum laudo clínico (médico veterinário) ou exames que comprovem o diagnóstico de LV do animal suspeito? Se sim, solicitar uma cópia.",
     simNao(registro.laudoExames),
-    registro.laudoExames === "Sim" ? "Solicitar uma cópia." : "",
+    registro.laudoExames === "Sim"
+      ? [{ rotulo: "Providência", valor: "Solicitar uma cópia." }]
+      : [],
   );
   pergunta(
     30,
@@ -424,29 +496,38 @@ export async function gerarPdfFichaGrs(registro = {}) {
     31,
     "O animal suspeito viajou ou permaneceu fora do seu ambiente de residência? Se sim, especificar.",
     simNao(registro.viajouFora),
-    registro.viajouFora === "Sim" ? registro.viajouForaDesc : "",
+    registro.viajouFora === "Sim"
+      ? [{ rotulo: "Especifique", valor: registro.viajouForaDesc }]
+      : [],
   );
   pergunta(
     32,
     "Alguma pessoa envolvida com o animal declara ser portadora da doença ou apresenta histórico de febre e/ou outra patologia que possa estar associada à doença (esplenomegalia, hepatomegalia)? Se sim, especificar.",
     simNao(registro.pessoaDoenca),
-    registro.pessoaDoenca === "Sim" ? registro.pessoaDoencaDesc : "",
+    registro.pessoaDoenca === "Sim"
+      ? [{ rotulo: "Especifique", valor: registro.pessoaDoencaDesc }]
+      : [],
   );
   pergunta(
     33,
     "O local de residência do animal apresenta condições higiênico-sanitárias satisfatórias e está livre de focos de insalubridade e de condições que promovam ambiente favorável ao desenvolvimento de pragas e vetores? Se não, especificar.",
     simNao(registro.condicoesSanitarias),
     registro.condicoesSanitarias === "Não"
-      ? registro.condicoesSanitariasDesc
-      : "",
+      ? [{ rotulo: "Especifique", valor: registro.condicoesSanitariasDesc }]
+      : [],
   );
   pergunta(
     34,
     "No momento desta investigação o profissional da vigilância em saúde realizou o teste (TR-DPP) no animal suspeito? Se sim, informar o resultado.",
     simNao(registro.testeTrDpp),
-    registro.testeTrDpp === "Sim" && registro.trDppResultado
-      ? `Resultado: ${registro.trDppResultado}`
-      : "",
+    registro.testeTrDpp === "Sim"
+      ? [
+          {
+            rotulo: "Resultado do teste TR-DPP",
+            valor: registro.trDppResultado,
+          },
+        ]
+      : [],
   );
   pergunta(
     35,
