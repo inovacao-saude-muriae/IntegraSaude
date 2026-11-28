@@ -1,0 +1,275 @@
+/* Modal "Importar Excel, Médicos".
+   Renderizado em Portal direto no <body>: nada de `position` calculado a partir
+   da área de conteúdo ao lado do sidebar. O overlay cobre a janela inteira e
+   fica acima do sidebar (100) e do header (990). */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background-color: rgba(15, 23, 42, 0.5);
+}
+
+.modal {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 700px;
+  max-height: calc(100vh - 3rem);
+  background-color: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 24px 48px rgba(15, 23, 42, 0.28);
+  overflow: hidden;
+}
+
+.topo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.titulo {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.subtitulo {
+  margin: 0.2rem 0 0;
+  font-size: 0.78rem;
+  color: #64748b;
+}
+
+.btnFechar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
+  background: none;
+  border: none;
+  border-radius: 6px;
+  color: #64748b;
+  cursor: pointer;
+}
+
+.btnFechar:hover { background-color: #f1f5f9; color: #334155; }
+
+.corpo {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.25rem 1.5rem;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.texto {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: #475569;
+}
+
+.colunas {
+  margin: 0;
+  padding: 0.75rem 1rem 0.75rem 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.8125rem;
+  color: #334155;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+
+.colunas strong { color: #1e293b; }
+
+.arquivoLinha {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.7rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #1d4ed8;
+  background-color: #eff6ff;
+  border: 1px dashed #bfdbfe;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.arquivoLinha:hover { background-color: #dbeafe; }
+
+.arquivoLinha input { display: none; }
+
+.arquivoNome {
+  font-weight: 500;
+  color: #1e293b;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.avisoErro,
+.avisoSucesso {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.75rem 1rem;
+  font-size: 0.85rem;
+  border-radius: 8px;
+}
+
+.avisoErro { background-color: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; }
+.avisoSucesso { background-color: #f0fdf4; border: 1px solid #bbf7d0; color: #15803d; }
+
+.resumo {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.resumo > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.6rem 0.7rem;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  min-width: 0;
+}
+
+.resumo span {
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #64748b;
+}
+
+.resumo strong { font-size: 1.15rem; font-weight: 700; color: #1e293b; }
+
+.numNovo { color: #15803d !important; }
+.numExistente { color: #1d4ed8 !important; }
+.numDuplicado { color: #b45309 !important; }
+.numInvalido { color: #b91c1c !important; }
+
+.tabelaWrapper {
+  max-height: 38vh;
+  overflow: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+
+.tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+}
+
+.tabela thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 0.5rem 0.7rem;
+  text-align: left;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #64748b;
+  background-color: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+  white-space: nowrap;
+}
+
+.tabela tbody td {
+  padding: 0.45rem 0.7rem;
+  color: #334155;
+  border-bottom: 1px solid #f1f5f9;
+  vertical-align: top;
+}
+
+.tabela tbody tr:last-child td { border-bottom: none; }
+
+.sitNovo,
+.sitExistente,
+.sitDuplicado,
+.sitInvalido {
+  display: inline-block;
+  padding: 0.12rem 0.5rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.sitNovo { background-color: #dcfce7; color: #15803d; }
+.sitExistente { background-color: #dbeafe; color: #1d4ed8; }
+.sitDuplicado { background-color: #fef3c7; color: #b45309; }
+.sitInvalido { background-color: #fee2e2; color: #b91c1c; }
+
+.detalhe { display: block; margin-top: 0.15rem; font-size: 0.7rem; color: #64748b; }
+
+.rodape {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.875rem 1.5rem;
+  background-color: #f8fafc;
+  border-top: 1px solid #e2e8f0;
+}
+
+.btnGhost,
+.btnPrimario {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.6rem 1.2rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  border-radius: 8px;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+
+.btnGhost {
+  background-color: #ffffff;
+  color: #475569;
+  border-color: #cbd5e1;
+}
+
+.btnGhost:hover { background-color: #f8fafc; }
+
+.btnPrimario { background-color: #2563eb; color: #ffffff; }
+
+.btnPrimario:hover:not(:disabled) { background-color: #1d4ed8; }
+
+.btnPrimario:disabled {
+  background-color: #cbd5e1;
+  color: #ffffff;
+  cursor: not-allowed;
+}
+
+@media (max-width: 640px) {
+  .overlay { padding: 0.75rem; align-items: flex-start; }
+  .modal { max-height: calc(100vh - 1.5rem); }
+  .topo, .corpo, .rodape { padding-left: 1rem; padding-right: 1rem; }
+  .resumo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tabelaWrapper { max-height: 32vh; }
+  .rodape { flex-direction: column-reverse; }
+  .rodape button { width: 100%; }
+}

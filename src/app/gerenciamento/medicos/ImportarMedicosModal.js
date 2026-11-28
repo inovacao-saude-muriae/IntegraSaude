@@ -10,16 +10,20 @@
 //
 // Colunas reconhecidas (sem diferenciar maiúsculas, acentos ou espaços):
 //   Nome do Profissional · CRM-MG · Especialidade / Observação Cadastral
+//
+// O modal é renderizado em PORTAL no <body>: fora da árvore do card, onde
+// nenhum container/overflow pode limitar o `position: fixed`.
 // ═══════════════════════════════════════════════════════════════════════════
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { FileDown, Upload, X } from "lucide-react";
 import * as XLSX from "xlsx";
 import {
   analisarImportacaoMedicos,
   importarMedicos,
 } from "./medicosImportacao";
-import styles from "./CadastroMedicos.module.css";
+import styles from "./ImportarMedicosModal.module.css";
 
 /** Remove acentos, pontuação e caixa para comparar títulos de coluna. */
 const chave = (v) =>
@@ -30,9 +34,9 @@ const chave = (v) =>
     .replace(/[^a-z0-9]/g, "");
 
 const CAMPOS = [
-  { campo: "nome", rotulo: "Nome do Profissional", apelidos: ["nomedoprofissional", "nome", "nomecompleto", "profissional", "medico"] },
-  { campo: "crm", rotulo: "CRM-MG", apelidos: ["crmmg", "crm", "crmuf", "numerocrm"] },
-  { campo: "especialidade", rotulo: "Especialidade / Observação Cadastral", apelidos: ["especialidadeobservacaocadastral", "especialidade", "observacao", "observacaocadastral", "observacoescadastrais"] },
+  { campo: "nome", apelidos: ["nomedoprofissional", "nome", "nomecompleto", "profissional", "medico"] },
+  { campo: "crm", apelidos: ["crmmg", "crm", "crmuf", "numerocrm"] },
+  { campo: "especialidade", apelidos: ["especialidadeobservacaocadastral", "especialidade", "observacao", "observacaocadastral", "observacoescadastrais"] },
 ];
 
 /** Descobre a coluna de cada campo, aceitando variações de escrita. */
@@ -51,15 +55,13 @@ function mapearColunas(cabecalho) {
 
 /**
  * CRM + UF a partir do texto da célula: "12345", "12345/MG", "CRM 12345",
- * "CRM-MG 12345". A UF só é reconhecida quando aparece como palavra isolada
- * (separada por espaço, barra, traço ou parêntese) — nunca dentro do número.
+ * "CRM-MG 12345". A UF só é reconhecida como palavra isolada.
  */
 function interpretarCrm(valor) {
   const texto = String(valor ?? "").toUpperCase();
   const uf = (texto.match(/[\s/\-([,;]([A-Z]{2})(?![A-Z0-9])/g) || [])
     .map((parte) => parte.replace(/[^A-Z]/g, ""))
     .filter((u) => u !== "CRM")[0];
-  // Remove "CRM" e a UF do número, para que o CRM guardado seja só o número.
   const numero = texto
     .replace(/[\s/\-([,;]?[A-Z]{2}(?![A-Z0-9])/g, (m) =>
       m.replace(/[^A-Z]/g, "") === uf ? " " : m,
@@ -70,11 +72,27 @@ function interpretarCrm(valor) {
 }
 
 export default function ImportarMedicosModal({ onFechar, onImportado }) {
+  const [montado, setMontado] = useState(false);
   const [nomeArquivo, setNomeArquivo] = useState("");
   const [previa, setPrevia] = useState(null);
   const [erro, setErro] = useState("");
   const [processando, setProcessando] = useState(false);
   const [resultado, setResultado] = useState(null);
+
+  useEffect(() => {
+    setMontado(true);
+    // Trava a rolagem do fundo e devolve o valor original ao fechar.
+    const overflowAnterior = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const aoTeclar = (e) => {
+      if (e.key === "Escape") onFechar?.();
+    };
+    document.addEventListener("keydown", aoTeclar);
+    return () => {
+      document.body.style.overflow = overflowAnterior;
+      document.removeEventListener("keydown", aoTeclar);
+    };
+  }, [onFechar]);
 
   const lerArquivo = async (arquivo) => {
     setErro("");
@@ -156,14 +174,35 @@ export default function ImportarMedicosModal({ onFechar, onImportado }) {
           ? styles.sitDuplicado
           : styles.sitInvalido;
 
-  return (
-    <div className={styles.modalFundo} role="dialog" aria-modal="true">
-      <div className={styles.modalImportacao}>
-        <div className={styles.modalTopo}>
-          <h3>Importar Excel — Médicos</h3>
+  if (!montado) return null;
+
+  return createPortal(
+    <div
+      className={styles.overlay}
+      role="presentation"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onFechar?.();
+      }}
+    >
+      <div
+        className={styles.modal}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="titulo-importar-medicos"
+        onMouseDown={(e) => e.stopPropagation()}
+      >
+        <div className={styles.topo}>
+          <div>
+            <h3 className={styles.titulo} id="titulo-importar-medicos">
+              Importar Excel, Médicos
+            </h3>
+            <p className={styles.subtitulo}>
+              O arquivo é lido neste ambiente; nada é enviado a serviços externos.
+            </p>
+          </div>
           <button
             type="button"
-            className={styles.btnFecharModal}
+            className={styles.btnFechar}
             onClick={onFechar}
             title="Fechar"
             aria-label="Fechar"
@@ -172,23 +211,25 @@ export default function ImportarMedicosModal({ onFechar, onImportado }) {
           </button>
         </div>
 
-        <div className={styles.modalCorpo}>
-          {erro && <div className={styles.avisoErroModal}>{erro}</div>}
+        <div className={styles.corpo}>
+          <p className={styles.texto}>
+            Selecione uma planilha <strong>.xlsx</strong> ou <strong>.csv</strong>.
+            A primeira linha deve conter os títulos das colunas:
+          </p>
+          <ul className={styles.colunas}>
+            <li><strong>Nome do Profissional</strong></li>
+            <li><strong>CRM-MG</strong></li>
+            <li><strong>Especialidade / Observação Cadastral</strong></li>
+          </ul>
 
-          {!resultado && (
-            <p className={styles.textoApoio}>
-              Planilha <strong>.xlsx</strong> ou <strong>.csv</strong> com as
-              colunas <strong>Nome do Profissional</strong>,{" "}
-              <strong>CRM-MG</strong> e{" "}
-              <strong>Especialidade / Observação Cadastral</strong>. O arquivo é
-              lido aqui, sem enviar os dados a serviços externos.
-            </p>
-          )}
+          {erro && <div className={styles.avisoErro}>{erro}</div>}
 
           {!resultado && (
             <label className={styles.arquivoLinha}>
               <Upload size={16} />
-              <span>{nomeArquivo || "Selecionar arquivo..."}</span>
+              <span className={styles.arquivoNome}>
+                {nomeArquivo || "Selecionar arquivo..."}
+              </span>
               <input
                 type="file"
                 accept=".xlsx,.csv"
@@ -200,29 +241,23 @@ export default function ImportarMedicosModal({ onFechar, onImportado }) {
             </label>
           )}
 
-          {processando && <p className={styles.textoApoio}>Processando...</p>}
+          {processando && <p className={styles.texto}>Processando...</p>}
 
           {previa && !resultado && (
             <>
-              <div className={styles.resumoImportacao}>
+              <div className={styles.resumo}>
                 <div>
-                  <span>Profissionais encontrados</span>
+                  <span>Encontrados</span>
                   <strong>{previa.resumo.total}</strong>
                 </div>
                 <div>
-                  <span>Novos cadastros</span>
+                  <span>Novos</span>
                   <strong className={styles.numNovo}>{previa.resumo.novos}</strong>
                 </div>
                 <div>
                   <span>Já cadastrados</span>
                   <strong className={styles.numExistente}>
                     {previa.resumo.existentes}
-                  </strong>
-                </div>
-                <div>
-                  <span>Duplicidades no arquivo</span>
-                  <strong className={styles.numDuplicado}>
-                    {previa.resumo.duplicados}
                   </strong>
                 </div>
                 <div>
@@ -233,8 +268,15 @@ export default function ImportarMedicosModal({ onFechar, onImportado }) {
                 </div>
               </div>
 
-              <div className={styles.tabelaImportacaoWrapper}>
-                <table className={styles.tabelaImportacao}>
+              {previa.resumo.duplicados > 0 && (
+                <p className={styles.texto}>
+                  {previa.resumo.duplicados} registro(s) com CRM repetido no
+                  próprio arquivo — apenas o primeiro será considerado.
+                </p>
+              )}
+
+              <div className={styles.tabelaWrapper}>
+                <table className={styles.tabela}>
                   <thead>
                     <tr>
                       <th>Linha</th>
@@ -256,9 +298,7 @@ export default function ImportarMedicosModal({ onFechar, onImportado }) {
                             {r.situacao}
                           </span>
                           {r.detalhe && (
-                            <small className={styles.detalheSituacao}>
-                              {r.detalhe}
-                            </small>
+                            <small className={styles.detalhe}>{r.detalhe}</small>
                           )}
                         </td>
                       </tr>
@@ -270,7 +310,7 @@ export default function ImportarMedicosModal({ onFechar, onImportado }) {
           )}
 
           {resultado && (
-            <div className={styles.avisoSucessoModal}>
+            <div className={styles.avisoSucesso}>
               <strong>Importação concluída.</strong>
               <span>
                 {resultado.inseridos} médico(s) cadastrado(s).{" "}
@@ -283,23 +323,24 @@ export default function ImportarMedicosModal({ onFechar, onImportado }) {
           )}
         </div>
 
-        <div className={styles.modalAcoes}>
+        <div className={styles.rodape}>
           <button type="button" className={styles.btnGhost} onClick={onFechar}>
             {resultado ? "Fechar" : "Cancelar"}
           </button>
-          {previa && !resultado && (
+          {!resultado && (
             <button
               type="button"
-              className={styles.primaryBtn}
+              className={styles.btnPrimario}
               onClick={confirmar}
-              disabled={processando || previa.resumo.novos === 0}
+              disabled={processando || !previa || previa.resumo.novos === 0}
             >
-              <FileDown size={16} /> Confirmar importação
-              {previa.resumo.novos > 0 ? ` (${previa.resumo.novos})` : ""}
+              <FileDown size={16} /> Confirmar Importação
+              {previa && previa.resumo.novos > 0 ? ` (${previa.resumo.novos})` : ""}
             </button>
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

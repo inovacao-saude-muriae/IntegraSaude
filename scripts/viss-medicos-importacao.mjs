@@ -98,10 +98,10 @@ check(
 
 // ── 2. Modal + leitura das 3 colunas + prévia ───────────────────────────────
 await btnImportar.click();
-await page.waitForSelector("text=Importar Excel — Médicos", { timeout: 10000 });
+await page.waitForSelector("text=Importar Excel, Médicos", { timeout: 10000 });
 check(true, "Modal de importação abre");
 await page.setInputFiles('input[type="file"]', planilha);
-await page.waitForSelector("text=Profissionais encontrados", { timeout: 15000 });
+await page.waitForSelector("text=Encontrados", { timeout: 15000 });
 
 const resumo = (rotulo) => page.evaluate((r) => {
   const celula = Array.from(document.querySelectorAll("div")).find(
@@ -109,17 +109,18 @@ const resumo = (rotulo) => page.evaluate((r) => {
   );
   return celula ? Number(celula.lastElementChild.textContent.trim()) : NaN;
 }, rotulo);
-const total = await resumo("Profissionais encontrados");
+const total = await resumo("Encontrados");
 
-const novos = await resumo("Novos cadastros");
+const novos = await resumo("Novos");
 const existentes = await resumo("Já cadastrados");
-const duplicados = await resumo("Duplicidades no arquivo");
 const invalidos = await resumo("Inválidos");
 
 check(total === 6, "Total de profissionais encontrados = 6", `obtido ${total}`);
 check(novos === 3, "Novos cadastros = 3", `obtido ${novos}`);
 check(existentes === 1, "Já cadastrados = 1", `obtido ${existentes}`);
-check(duplicados === 1, "Duplicidade no arquivo = 1", `obtido ${duplicados}`);
+const textoModal = await page.locator('[role="dialog"]').innerText();
+const duplicados = (textoModal.match(/(\d+) registro\(s\) com CRM repetido/) || [])[1];
+check(Number(duplicados) === 1, "Duplicidade no arquivo = 1", `obtido ${duplicados}`);
 check(invalidos === 1, "Inválidos = 1", `obtido ${invalidos}`);
 
 const tabela = page.locator("table").last();
@@ -136,7 +137,7 @@ await page.screenshot({ path: path.join(OUT, "1-previa-1440.png"), fullPage: fal
 
 
 // ── 3. Confirmar importação ─────────────────────────────────────────────────
-await page.getByRole("button", { name: /Confirmar importação/ }).click();
+await page.getByRole("button", { name: /Confirmar Importação/ }).click();
 await page.waitForSelector("text=Importação concluída", { timeout: 15000 });
 await page.screenshot({ path: path.join(OUT, "2-resultado-1440.png") });
 
@@ -201,10 +202,10 @@ check(vinculo.rows.length === 1, "Importado nasce ativo e como Solicitante (usá
 
 // ── 5. Reimportação idempotente ─────────────────────────────────────────────
 await page.getByRole("button", { name: "Importar Excel" }).click();
-await page.waitForSelector("text=Importar Excel — Médicos", { timeout: 10000 });
+await page.waitForSelector("text=Importar Excel, Médicos", { timeout: 10000 });
 await page.setInputFiles('input[type="file"]', planilha);
-await page.waitForSelector("text=Profissionais encontrados", { timeout: 15000 });
-const novos2 = await resumo("Novos cadastros");
+await page.waitForSelector("text=Encontrados", { timeout: 15000 });
+const novos2 = await resumo("Novos");
 const existentes2 = await resumo("Já cadastrados");
 check(novos2 === 0, "Reimportação não gera novos", `obtido ${novos2}`);
 check(existentes2 === 4, "Reimportação reconhece os 4 já cadastrados", `obtido ${existentes2}`);
