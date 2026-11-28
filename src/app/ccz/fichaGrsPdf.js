@@ -461,7 +461,7 @@ export async function gerarPdfFichaGrs(registro = {}) {
   const xColunas = [MARGEM, MARGEM + LARGURA_ASSINATURA + 20];
 
   // Espaço livre acima da linha (para assinar) e distância linha → nome.
-  const ESPACO_ASSINATURA = 14;
+  const ESPACO_ASSINATURA = 30;
   const NOME_APOS_LINHA = 5;
 
   // Altura (mm) de uma assinatura: espaço de assinatura, linha, nome e
@@ -540,55 +540,75 @@ export async function gerarPdfFichaGrs(registro = {}) {
     return topo + alturaLinha(lista);
   };
 
-  // Bloco com 1 ou 2 assinaturas, sempre com linha e identificação juntas.
-  const desenharPar = (itens) => {
-    const lista = itens.filter(Boolean);
-    if (!lista.length) return;
-    novaPagina(alturaLinha(lista) + 4);
-    y = desenharLinha(lista, y + 1);
-  };
+  // Somente participantes EFETIVAMENTE informados geram assinatura.
+  const autoridades = [1, 2, 3]
+    .map((n) => {
+      const nome = texto(registro[`autoridade${n}Nome`]);
+      const masp = texto(registro[`autoridade${n}Masp`]);
+      const funcao = texto(registro[`autoridade${n}Funcao`]);
+      if (!nome && !masp && !funcao) return null;
+      return {
+        nome,
+        identificacao: [
+          funcao || (nome ? "Autoridade sanitária" : ""),
+          masp ? `MASP: ${masp}` : "",
+        ]
+          .filter(Boolean)
+          .join(" · "),
+      };
+    })
+    .filter(Boolean);
 
-  // Uma assinatura centralizada na largura útil.
-  const desenharCentro = (item) => {
-    const altura = alturaAssinatura(LARGURA_ASSINATURA, item);
-    novaPagina(altura + 4);
-    const topo = y + 1;
-    const x = MARGEM + (LARGURA - LARGURA_ASSINATURA) / 2;
-    desenharAssinatura(x, topo, LARGURA_ASSINATURA, item);
-    y = topo + altura;
-  };
+  // Responsável pelo animal entra na mesma grade, na ordem das autoridades.
+  const responsavel = texto(registro.propNome)
+    ? {
+        nome: texto(registro.propNome),
+        identificacao: "Responsável pelo animal",
+      }
+    : null;
+  const assinaturas36 = responsavel
+    ? [...autoridades, responsavel]
+    : [...autoridades];
 
-  const autoridades = [1, 2, 3].map((n) => {
-    const nome = texto(registro[`autoridade${n}Nome`]);
-    const masp = texto(registro[`autoridade${n}Masp`]);
-    const funcao = texto(registro[`autoridade${n}Funcao`]);
-    return {
-      nome,
-      identificacao: [
-        funcao || `Autoridade sanitária ${n}`,
-        masp ? `MASP: ${masp}` : "",
-      ]
-        .filter(Boolean)
-        .join(" · "),
-    };
-  });
-
-  const testemunhas = [1, 2].map((n) => {
-    const rg = texto(registro[`testemunha${n}Rg`]);
-    const endereco = texto(registro[`testemunha${n}Endereco`]);
-    return {
-      nome: texto(registro[`testemunha${n}Nome`]),
-      identificacao: [`${n}ª testemunha`, rg ? `RG: ${rg}` : "", endereco]
-        .filter(Boolean)
-        .join(" · "),
-    };
-  });
+  const testemunhas = [1, 2]
+    .map((n) => {
+      const nome = texto(registro[`testemunha${n}Nome`]);
+      const rg = texto(registro[`testemunha${n}Rg`]);
+      const endereco = texto(registro[`testemunha${n}Endereco`]);
+      if (!nome) return null;
+      return {
+        nome,
+        identificacao: [`${n}ª testemunha`, rg ? `RG: ${rg}` : "", endereco]
+          .filter(Boolean)
+          .join(" · "),
+      };
+    })
+    .filter(Boolean);
 
   const localData =
     texto(registro.localData) ||
     "Muriaé, ______ de __________________ de __________.";
 
-  // ── 36 — AUTORIDADES SANITÁRIAS (2 × 2) ──────────────────────────────────
+  // Agrupa em linhas de duas colunas, preenchendo na ordem recebida.
+  const emLinhas = (itens) => {
+    const linhas = [];
+    for (let i = 0; i < itens.length; i += 2)
+      linhas.push(itens.slice(i, i + 2));
+    return linhas;
+  };
+
+  // Desenha um bloco de assinaturas (cada linha indivisível) e devolve o y.
+  const desenharBloco = (itens) => {
+    const linhas = emLinhas(itens);
+    linhas.forEach((linha, indice) => {
+      novaPagina(alturaLinha(linha) + (indice ? ENTRE_LINHAS : 4));
+      if (indice) y += ENTRE_LINHAS;
+      y = desenharLinha(linha);
+    });
+    return y;
+  };
+
+  const ENTRE_LINHAS = 10;
   const aviso37 =
     "POR MOTIVO DE RECUSA / AUSÊNCIA DO RESPONSÁVEL, ASSINAM AS TESTEMUNHAS:";
   doc.setFont("helvetica", "bold");
@@ -596,50 +616,46 @@ export async function gerarPdfFichaGrs(registro = {}) {
   const alturaAviso37 =
     [].concat(doc.splitTextToSize(aviso37, LARGURA)).length * 3.4;
 
-  const alturaLinhaAutoridades = alturaLinha([autoridades[0], autoridades[1]]);
-  const ENTRE_LINHAS = 10;
   const alturaTitulo36 = 8.5 + RESPIRO_ASSINATURAS;
+  const alturaBloco36 = emLinhas(assinaturas36).reduce(
+    (total, linha, indice) =>
+      total + alturaLinha(linha) + (indice ? ENTRE_LINHAS : 0),
+    0,
+  );
   const alturaTitulo37 = 8.5 + RESPIRO_ASSINATURAS + alturaAviso37 + 10;
+  const alturaBloco37 = testemunhas.length ? alturaLinha(testemunhas) : 0;
   const alturaLocalData = 12;
 
   const alturaTotal =
-    alturaTitulo36 +
-    alturaLinhaAutoridades * 2 +
-    ENTRE_LINHAS +
-    alturaTitulo37 +
-    alturaLinha(testemunhas) +
+    (assinaturas36.length ? alturaTitulo36 + alturaBloco36 + ENTRE_LINHAS : 0) +
+    (testemunhas.length ? alturaTitulo37 + alturaBloco37 + ENTRE_LINHAS : 0) +
     alturaLocalData;
 
-  // Mantém o bloco inteiro junto quando cabe numa página.
+  // Mantém o conjunto junto quando cabe numa página.
   novaPagina(Math.min(alturaTotal, limiteY() - MARGEM));
 
-  y += 4;
-  secao("36. Autoridades sanitárias");
-  y += RESPIRO_ASSINATURAS;
+  // ── 36 — AUTORIDADES SANITÁRIAS (+ responsável pelo animal) ──────────────
+  if (assinaturas36.length) {
+    y += 4;
+    secao("36. Autoridades sanitárias");
+    y += RESPIRO_ASSINATURAS;
+    desenharBloco(assinaturas36);
+    y += ENTRE_LINHAS;
+  }
 
-  // 1ª linha: autoridades 1 e 2 · 2ª linha: autoridade 3 e responsável pelo
-  // animal (lado a lado, sem assinatura isolada ocupando a largura toda).
-  y = desenharLinha([autoridades[0], autoridades[1]]) + ENTRE_LINHAS;
-  y =
-    desenharLinha([
-      autoridades[2],
-      {
-        nome: texto(registro.propNome),
-        identificacao: "Responsável pelo animal",
-      },
-    ]) + ENTRE_LINHAS;
-
-  // ── 37 — TESTEMUNHAS ─────────────────────────────────────────────────────
-  novaPagina(alturaTitulo37 + alturaLinha(testemunhas));
-  secao("37. Recusa / ausência do responsável");
-  y += RESPIRO_ASSINATURAS;
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(7.6);
-  doc.setTextColor(...AZUL);
-  doc.text(aviso37, MARGEM, y + 2);
-  y += alturaAviso37 + 10;
-
-  y = desenharLinha(testemunhas) + ENTRE_LINHAS;
+  // ── 37 — TESTEMUNHAS (somente quando houver testemunha informada) ────────
+  if (testemunhas.length) {
+    novaPagina(alturaTitulo37 + alturaBloco37);
+    secao("37. Recusa / ausência do responsável");
+    y += RESPIRO_ASSINATURAS;
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(7.6);
+    doc.setTextColor(...AZUL);
+    doc.text(aviso37, MARGEM, y + 2);
+    y += alturaAviso37 + 10;
+    desenharBloco(testemunhas);
+    y += ENTRE_LINHAS;
+  }
 
   // ── LOCAL E DATA (último elemento do documento) ──────────────────────────
   novaPagina(alturaLocalData);
