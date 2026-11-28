@@ -14,7 +14,7 @@ import { Filter, SearchX, FileDown, Eye, Pencil } from "lucide-react";
 import { listarRotas, obterRota, dadosExportacaoRota } from "./actions";
 import { DEMANDAS_ROTA, ENTREGAS_ROTA, LETRAS_ROTA } from "./constantes";
 import { gerarExcelRota } from "./rotaExcel";
-import styles from "../../farmacia-judicial/ConsultarProcessos.module.css";
+import styles from "./Rota.module.css";
 
 const FILTROS_VAZIOS = {
   paciente: "",
@@ -383,7 +383,7 @@ export default function ConsultarRotas({
             <div className={styles.corpoDetalhe}>
               <div className={styles.cardSection}>
                 <div className={styles.sectionHeaderTitle}>Paciente</div>
-                <div className={styles.grid3}>
+                <div className={styles.gridProcesso}>
                   <div className={styles.campoLeitura}>
                     <label>Nome</label>
                     <input value={detalhe.pacienteNome || ""} readOnly />
@@ -401,7 +401,7 @@ export default function ConsultarRotas({
 
               <div className={styles.cardSection}>
                 <div className={styles.sectionHeaderTitle}>Dados do Processo</div>
-                <div className={styles.grid3}>
+                <div className={styles.gridProcesso}>
                   <div className={styles.campoLeitura}>
                     <label>Número do Processo</label>
                     <input value={detalhe.numeroProcesso || ""} readOnly />

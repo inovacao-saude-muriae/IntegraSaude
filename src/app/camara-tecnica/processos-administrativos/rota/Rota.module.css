@@ -1,0 +1,2194 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   ROTA — Processos Administrativos
+
+   Base copiada da Farmácia Judicial para a tela ter o MESMO acabamento:
+     · ConsultarProcessos.module.css  → card de filtros, tabela, detalhe;
+     · PacientesJudiciais.module.css  → container, cards, campos, botões.
+   Só os ajustes da tabela de insumos são próprios desta tela.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/* ── Base: Consultar Processos da Farmácia Judicial ─────────────────────── */
+/* Aba "Consultar Processos" da Farmácia Judicial — mesmos containers,
+   filtros, tabela e botões dos outros módulos (Processos, Regulação). */
+
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  width: 100%;
+}
+
+/* Container unificado com fundo branco (padrão das telas de cadastro). */
+.mainWrapper {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 1.5rem;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.03), 0 2px 4px -2px rgba(0, 0, 0, 0.03);
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+/* ── Filtros ───────────────────────────────────────────────────────────── */
+.filtros {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.filtrosGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 0.875rem;
+}
+
+.campoFiltro {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.campoFiltro label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #475569;
+}
+
+.campoFiltro input,
+.campoFiltro select {
+  width: 100%;
+  padding: 0.5rem 0.625rem;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  color: #0f172a;
+  background-color: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.campoFiltro input:focus,
+.campoFiltro select:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.08);
+}
+
+.filtrosAcoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* ── Botões ────────────────────────────────────────────────────────────── */
+.btnPrimario,
+.btnGhost,
+.btnPerigo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.6rem 1.2rem;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+
+.btnPrimario {
+  background-color: #2563eb;
+  color: #ffffff;
+  border: none;
+}
+
+.btnPrimario:hover { background-color: #1d4ed8; }
+.btnPrimario:disabled { background-color: #93b4f7; cursor: not-allowed; }
+
+.btnGhost {
+  background-color: transparent;
+  color: #475569;
+  border-color: #cbd5e0;
+}
+
+.btnGhost:hover { background-color: #f1f5f9; }
+.btnGhost:disabled { color: #94a3b8; cursor: not-allowed; background-color: #f8fafc; }
+
+.btnPerigo {
+  background-color: #dc2626;
+  color: #ffffff;
+  border: none;
+}
+
+.btnPerigo:hover { background-color: #b91c1c; }
+.btnPerigo:disabled { background-color: #f0a4a4; cursor: not-allowed; }
+
+/* ── Resultados ────────────────────────────────────────────────────────── */
+.resultados {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+.resumo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  color: #475569;
+}
+
+.resumo strong { color: #0f172a; }
+
+.resumoPagina { color: #64748b; }
+
+.tabelaWrapper {
+  overflow-x: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+
+.tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.tabela th {
+  text-align: left;
+  padding: 0.7rem 0.9rem;
+  background-color: #f8fafc;
+  color: #475569;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  border-bottom: 1px solid #e2e8f0;
+  white-space: nowrap;
+}
+
+.tabela td {
+  padding: 0.7rem 0.9rem;
+  color: #1e293b;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.tabela tbody tr:last-child td { border-bottom: none; }
+
+.linhaClicavel {
+  cursor: pointer;
+  outline: none;
+}
+
+.linhaClicavel:hover td { background-color: #f8fafc; }
+.linhaClicavel:focus-visible td { background-color: #eff6ff; }
+
+.tabelaVazia {
+  padding: 1.75rem;
+  text-align: center;
+  color: #64748b;
+  font-size: 0.9rem;
+}
+
+.paginacao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  font-size: 0.85rem;
+  color: #475569;
+}
+
+/* ── Avisos ────────────────────────────────────────────────────────────── */
+.avisoSucesso,
+.avisoErro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.7rem 1rem;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.avisoSucesso {
+  background-color: #f0fdf4;
+  color: #15803d;
+  border: 1px solid #bbf7d0;
+}
+
+.avisoErro {
+  background-color: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+}
+
+.avisoSucesso button,
+.avisoErro button {
+  background: none;
+  border: none;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+  color: inherit;
+}
+
+/* ── Visualização completa do processo ─────────────────────────────────── */
+.painelFundo {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 2rem 1rem;
+  overflow-y: auto;
+  background-color: rgba(15, 23, 42, 0.45);
+}
+
+.painelDetalhe {
+  width: min(100%, 1108px);
+  background-color: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.35);
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 4rem);
+}
+
+.painelTopo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.1rem 1.5rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.painelTopo h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.btnFechar {
+  background: none;
+  border: none;
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+  color: #64748b;
+}
+
+.btnFechar:hover { color: #0f172a; }
+
+.corpoDetalhe {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: 1.5rem;
+  overflow-y: auto;
+}
+
+.cardSection {
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 1.25rem;
+}
+
+.sectionHeaderTitle {
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: #1e293b;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin: 0 0 1rem 0;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.grid3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+}
+
+.campoLeitura {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.campoLeitura label {
+  font-size: 0.825rem;
+  font-weight: 600;
+  color: #475569;
+}
+
+.campoLeitura input,
+.campoLeitura textarea {
+  width: 100%;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-family: inherit;
+  color: #1e293b;
+  background-color: #f1f5f9;
+  box-sizing: border-box;
+}
+
+.campoLeituraLargo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-top: 1rem;
+}
+
+.campoLeituraLargo label {
+  font-size: 0.825rem;
+  font-weight: 600;
+  color: #475569;
+}
+
+.campoLeituraLargo textarea {
+  width: 100%;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-family: inherit;
+  color: #1e293b;
+  background-color: #f1f5f9;
+  resize: vertical;
+  box-sizing: border-box;
+}
+
+.situacaoAtiva {
+  color: #15803d !important;
+  font-weight: 700;
+}
+
+.situacaoInativa {
+  color: #b91c1c !important;
+  font-weight: 700;
+}
+
+.acoesDetalhe {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 1rem 1.5rem;
+  border-top: 1px solid #e2e8f0;
+}
+
+.vazio {
+  margin: 0;
+  color: #64748b;
+  font-size: 0.9rem;
+}
+
+@media (max-width: 900px) {
+  .grid3 { grid-template-columns: 1fr; }
+  .painelFundo { padding: 1rem 0.75rem; }
+  .painelDetalhe { max-height: calc(100vh - 2rem); }
+}
+
+/* Botão Editar (visualização completa) — azul suave, ação não destrutiva. */
+.btnEditar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.6rem 1.2rem;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  background-color: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+}
+
+.btnEditar:hover { background-color: #dbeafe; }
+
+/* ── Padrão Consultar Processos (Procedimentos Cirúrgicos) ──────────────── */
+/* Busca unificada ocupa a linha inteira da grade de filtros. */
+.campoFiltroBusca {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  grid-column: 1 / -1;
+}
+
+.campoFiltroBusca label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #475569;
+}
+
+.campoFiltroBusca input {
+  width: 100%;
+  padding: 0.5rem 0.625rem;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  color: #0f172a;
+  background-color: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  outline: none;
+  box-sizing: border-box;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.campoFiltroBusca input:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.08);
+}
+
+/* Período do Cadastro: duas datas separadas por "até". */
+/* ── Card de filtros: MESMO padrão do bloco Identificação do Paciente ────── */
+.cardFiltros {
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 1.25rem;
+}
+
+.cardFiltrosHeader {
+  margin: 0 0 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.cardFiltrosHeader h4 {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: #1e293b;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+/* Duas linhas: busca/medicamento/situação e período/ações. */
+.gridFiltros {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+/* A tabela suspensa da busca precisa de largura para as 3 colunas. */
+.colBuscaRegistro { grid-column: span 7; }
+.colMedicamento { grid-column: span 3; }
+.colSituacaoProcesso { grid-column: span 2; }
+.colPeriodoCadastro { grid-column: span 8; }
+
+/* Período do cadastro: UMA linha — data | "até" | data, ambos os campos com a
+   mesma altura, largura, borda, raio, padding e ícone de calendário. */
+.periodo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.periodo input[type="date"] {
+  /* Largura = largura natural da data (mm/dd/yyyy + ícone), sem esticar. */
+  flex: 0 0 auto;
+  width: 9.5rem;
+  min-width: 0;
+  height: 2.5rem;
+  padding: 0 0.65rem;
+  font-family: inherit;
+  font-size: 0.875rem;
+  line-height: normal;
+  color: #1e293b;
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.periodo input[type="date"]:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.08);
+}
+
+/* Texto "até" centralizado verticalmente entre os dois campos. */
+.periodo span {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  height: 2.5rem;
+  font-size: 0.8125rem;
+  line-height: 1;
+  color: #64748b;
+}
+.gridFiltros > .filtrosAcoes {
+  grid-column: span 4;
+  align-self: end;
+  justify-content: flex-end;
+}
+
+/* Campos do card seguem o container de identificação. */
+.gridFiltros .fieldGroup label {
+  font-size: 0.825rem;
+  color: #475569;
+}
+
+.gridFiltros .fieldGroup select,
+.gridFiltros .fieldGroup input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+/* Período do cadastro: o bloco NÃO ocupa a coluna inteira — cada data tem a
+   largura do próprio conteúdo (mm/dd/aaaa + ícone de calendário). */
+.gridFiltros .fieldGroup input[type="date"] {
+  width: 9.5rem;
+  flex: 0 0 auto;
+}
+
+.gridFiltros .fieldGroup input,
+.gridFiltros .fieldGroup select {
+  padding: 0.65rem 0.85rem;
+  font-size: 0.875rem;
+  border-color: #e2e8f0;
+  border-radius: 8px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.btnPrimario {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+/* ── Estado inicial (nenhuma consulta realizada) ───────────────────────── */
+.estadoInicial {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 3.5rem 1rem;
+  text-align: center;
+  color: #64748b;
+}
+
+.estadoInicial svg { color: #cbd5e1; }
+
+.estadoInicial h3 {
+  margin: 0.25rem 0 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #475569;
+}
+
+.estadoInicial p {
+  margin: 0;
+  max-width: 34rem;
+  font-size: 0.875rem;
+  color: #64748b;
+}
+
+@media (max-width: 900px) {
+  .colBuscaRegistro,
+  .colMedicamento,
+  .colSituacaoProcesso,
+  .colPeriodoCadastro,
+  .gridFiltros > .filtrosAcoes {
+    grid-column: span 12;
+  }
+  .gridFiltros > .filtrosAcoes { justify-content: flex-start; }
+}
+
+/* ── ALINHAMENTO ÚNICO DOS FILTROS ─────────────────────────────────────────
+   Todos os campos da linha (busca suspensa, dropdowns e datas) têm a MESMA
+   altura, o MESMO recuo abaixo do rótulo e o MESMO alinhamento vertical.
+   O espaçamento vem só de `row-gap`: nenhuma célula, rótulo, wrapper ou
+   componente de busca adiciona margem/padding próprios. */
+.cardFiltros {
+  --filtro-altura: 2.5rem;
+  --filtro-padding-x: 0.85rem;
+  --filtro-rotulo-altura: 1.125rem;
+  --filtro-rotulo-gap: 0.5rem;
+}
+
+/* Cada célula é uma grade de 2 linhas: rótulo (altura fixa) e campo. */
+.gridFiltros > * {
+  display: grid;
+  grid-template-rows: var(--filtro-rotulo-altura) var(--filtro-altura);
+  row-gap: var(--filtro-rotulo-gap);
+  align-content: start;
+  min-width: 0;
+}
+
+/* Estruturas internas não acrescentam espaço: o grid da célula já posiciona
+   rótulo e campo, seja um input direto, um select ou a busca suspensa. */
+.gridFiltros > * > label,
+.gridFiltros > * > *,
+.gridFiltros .inputWrapper,
+.gridFiltros .inputContainer {
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.gridFiltros label,
+.gridFiltros .fieldGroup label {
+  display: flex;
+  align-items: center;
+  height: var(--filtro-rotulo-altura);
+  margin: 0;
+  font-size: 0.825rem;
+  font-weight: 600;
+  line-height: var(--filtro-rotulo-altura);
+  color: #475569;
+  white-space: nowrap;
+}
+
+.gridFiltros input,
+.gridFiltros select,
+.gridFiltros input.seletorProcessoInput,
+.gridFiltros .fieldGroup input,
+.gridFiltros .fieldGroup select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: var(--filtro-altura);
+  min-height: var(--filtro-altura);
+  padding: 0 var(--filtro-padding-x);
+  font-family: inherit;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: #1e293b;
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  outline: none;
+  box-sizing: border-box;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+/* Busca suspensa: input e ícones na mesma altura dos demais campos. */
+.gridFiltros :global(.seletorProcessoWrap) {
+  position: relative;
+  display: block;
+  width: 100%;
+}
+
+.gridFiltros :global(.seletorProcessoCampo) {
+  display: block;
+  width: 100%;
+  height: var(--filtro-altura);
+  line-height: 0;
+}
+
+.gridFiltros .input,
+.gridFiltros .input:disabled {
+  display: block;
+  height: var(--filtro-altura);
+  min-height: var(--filtro-altura);
+  padding: 0 3rem 0 var(--filtro-padding-x);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  border-color: #e2e8f0;
+  background-color: #ffffff !important;
+}
+
+.gridFiltros .arrowIcon,
+.gridFiltros .spinner {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+/* Período do cadastro: datas com a largura do conteúdo na mesma linha. */
+.gridFiltros .periodo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: var(--filtro-altura);
+  margin: 0;
+  padding: 0;
+}
+
+.gridFiltros .fieldGroup input[type="date"],
+.gridFiltros .periodo input[type="date"] {
+  flex: 0 0 auto;
+  width: 9.5rem;
+  padding: 0 0.65rem;
+}
+
+.gridFiltros .periodo span {
+  display: flex;
+  align-items: center;
+  height: var(--filtro-altura);
+  line-height: 1;
+  font-size: 0.8125rem;
+  color: #64748b;
+}
+
+/* Ações na MESMA linha do período (alinhadas com os campos). */
+.gridFiltros > .filtrosAcoes {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  grid-template-rows: none;
+  padding-top: calc(var(--filtro-rotulo-altura) + var(--filtro-rotulo-gap));
+  align-self: end;
+}
+
+.gridFiltros > .filtrosAcoes button {
+  height: var(--filtro-altura);
+  min-height: var(--filtro-altura);
+  padding: 0 1.1rem;
+  line-height: 1.25rem;
+}
+
+/* Base: MESMOS estilos da Farmácia Judicial (PacientesJudiciais.module.css),
+   copiados para manter as classes usadas pelas telas da Rota.
+
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  width: 100%;
+}
+
+/* 🎯 CONTAINER UNIFICADO COM FUNDO BRANCO */
+.mainWrapper {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 1.5rem;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.03), 0 2px 4px -2px rgba(0, 0, 0, 0.03);
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+/* SEPARADOR */
+.divider {
+  border: none;
+  border-top: 1px solid #f1f5f9;
+  margin: 0.25rem 0;
+}
+
+/* BARRA DE BUSCA */
+.searchBlock {
+  position: relative;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 1.25rem;
+}
+
+.searchLabel {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #334155;
+  margin-bottom: 0.5rem;
+  display: block;
+}
+
+.searchBarRow {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.inputSearchWrapper {
+  position: relative;
+  flex: 1;
+}
+
+.searchInput {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  outline: none;
+  background-color: #ffffff;
+}
+
+.searchInput:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.1);
+}
+
+/* BOTÕES DIVERSOS (44px x 44px) */
+.searchBtn {
+  background-color: #2563eb;
+  border: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background-color 0.2s ease;
+}
+
+.searchBtn:hover {
+  background-color: #1d4ed8;
+}
+
+.iconBtn {
+  background-color: #059669;
+  border: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background-color 0.2s ease, transform 0.1s ease, opacity 0.2s ease;
+}
+
+.iconBtn:hover:not(:disabled) {
+  background-color: #047857;
+}
+
+.iconBtn:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.iconBtn:disabled {
+  background-color: #9ca3af;
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.iconBtn img {
+  object-fit: contain;
+  filter: brightness(0) invert(1);
+}
+
+.addBtn {
+  background-color: #059669;
+  border: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background-color 0.2s ease;
+}
+
+.addBtn:hover {
+  background-color: #047857;
+}
+
+.searchBtn img,
+.addBtn img {
+  object-fit: contain;
+}
+
+/* AUTOCOMPLETAR */
+.suggestionsList {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  background-color: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+  margin-top: 0.35rem;
+  max-height: 240px;
+  overflow-y: auto;
+  list-style: none;
+  padding: 0;
+}
+
+.suggestionItem {
+  padding: 0.85rem 1.1rem;
+  cursor: pointer;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 0.875rem;
+  color: #334155;
+}
+
+.suggestionItem:hover {
+  background-color: #f8fafc;
+  color: #1d4ed8;
+}
+
+.loadingBox {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  background-color: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  margin-top: 0.35rem;
+  font-size: 0.85rem;
+  color: #2563eb;
+  font-weight: 600;
+}
+
+/* FICHAS DO FORMULÁRIO */
+.formContainer {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.cardSection {
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 1.25rem;
+}
+
+.sectionHeaderTitle {
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: #1e293b;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin: 0 0 1rem 0;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+/* GRIDS DOS CAMPOS */
+.gridProcesso {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+}
+
+.gridPessoaisRow1 {
+  display: grid;
+  grid-template-columns: 1fr 2fr 1fr;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.gridPessoaisRow2 {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 1rem;
+}
+
+.gridEnderecoRow1 {
+  display: grid;
+  grid-template-columns: 1fr 2fr 1fr;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.gridEnderecoRow2 {
+  display: grid;
+  grid-template-columns: 2fr 2fr 2fr 80px;
+  gap: 1rem;
+}
+
+.fieldGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.fieldGroup label {
+  font-size: 0.825rem;
+  font-weight: 600;
+  color: #475569;
+}
+
+.fieldGroup input,
+.fieldGroup select,
+.fieldGroup textarea {
+  width: 100%;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  color: #1e293b;
+  background-color: #ffffff;
+  outline: none;
+}
+
+/* ESTILO BLOQUEADO */
+.readOnlyInput {
+  background-color: #f1f5f9 !important;
+  color: #64748b !important;
+  border-color: #cbd5e1 !important;
+  cursor: not-allowed;
+}
+
+.treatmentGrid {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr auto;
+  gap: 1rem;
+  align-items: flex-end;
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.addRowBtn {
+  background-color: #ffffff;
+  color: #2563eb;
+  border: 1px dashed #93c5fd;
+  padding: 0.6rem 1rem;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.removeRowBtn {
+  background-color: #fee2e2;
+  color: #dc2626;
+  border: none;
+  padding: 0.65rem 0.85rem;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.formActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+.primaryBtn {
+  background-color: #2563eb;
+  color: #ffffff;
+  border: none;
+  padding: 0.75rem 1.5rem;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.secondaryBtn {
+  background-color: #ffffff;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+  padding: 0.75rem 1.25rem;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+}.container {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  width: 100%;
+}
+
+/* 🎯 CONTAINER UNIFICADO COM FUNDO BRANCO */
+.mainWrapper {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 1.5rem;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.03), 0 2px 4px -2px rgba(0, 0, 0, 0.03);
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+/* SEPARADOR */
+.divider {
+  border: none;
+  border-top: 1px solid #f1f5f9;
+  margin: 0.25rem 0;
+}
+
+/* BARRA DE BUSCA */
+.searchBlock {
+  position: relative;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 1.25rem;
+}
+
+.searchLabel {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #334155;
+  margin-bottom: 0.5rem;
+  display: block;
+}
+
+.searchBarRow {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.inputSearchWrapper {
+  position: relative;
+  flex: 1;
+}
+
+.searchInput {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  outline: none;
+  background-color: #ffffff;
+}
+
+.searchInput:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.1);
+}
+
+/* BOTÕES DIVERSOS (44px x 44px) */
+.searchBtn {
+  background-color: #2563eb;
+  border: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background-color 0.2s ease;
+}
+
+.searchBtn:hover {
+  background-color: #1d4ed8;
+}
+
+.iconBtn {
+  background-color: #059669;
+  border: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background-color 0.2s ease, transform 0.1s ease, opacity 0.2s ease;
+}
+
+.iconBtn:hover:not(:disabled) {
+  background-color: #047857;
+}
+
+.iconBtn:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.iconBtn:disabled {
+  background-color: #9ca3af;
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.iconBtn img {
+  object-fit: contain;
+  filter: brightness(0) invert(1);
+}
+
+.addBtn {
+  background-color: #059669;
+  border: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background-color 0.2s ease;
+}
+
+.addBtn:hover {
+  background-color: #047857;
+}
+
+.searchBtn img,
+.addBtn img {
+  object-fit: contain;
+}
+
+/* AUTOCOMPLETAR */
+.suggestionsList {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  background-color: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+  margin-top: 0.35rem;
+  max-height: 240px;
+  overflow-y: auto;
+  list-style: none;
+  padding: 0;
+}
+
+.suggestionItem {
+  padding: 0.85rem 1.1rem;
+  cursor: pointer;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 0.875rem;
+  color: #334155;
+}
+
+.suggestionItem:hover {
+  background-color: #f8fafc;
+  color: #1d4ed8;
+}
+
+.loadingBox {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  background-color: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  margin-top: 0.35rem;
+  font-size: 0.85rem;
+  color: #2563eb;
+  font-weight: 600;
+}
+
+/* FICHAS DO FORMULÁRIO */
+.formContainer {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.cardSection {
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 1.25rem;
+}
+
+.sectionHeaderTitle {
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: #1e293b;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin: 0 0 1rem 0;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+/* GRIDS DOS CAMPOS */
+.gridProcesso {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+}
+
+/* AJUSTADO: Grid de 4 colunas para abrigar CPF, Nome, Sexo e Data de Nascimento */
+.gridPessoaisRow1 {
+  display: grid;
+  grid-template-columns: 1fr 2fr 1fr 1fr;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.gridPessoaisRow2 {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 1rem;
+}
+
+.gridEnderecoRow1 {
+  display: grid;
+  grid-template-columns: 1fr 2fr 1fr;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.gridEnderecoRow2 {
+  display: grid;
+  grid-template-columns: 2fr 2fr 2fr 80px;
+  gap: 1rem;
+}
+
+.fieldGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.fieldGroup label {
+  font-size: 0.825rem;
+  font-weight: 600;
+  color: #475569;
+}
+
+.fieldGroup input,
+.fieldGroup select {
+  width: 100%;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  color: #1e293b;
+  background-color: #ffffff;
+  outline: none;
+}
+
+.fieldGroup select {
+  cursor: pointer;
+  appearance: auto;
+}
+
+/* Justificativa da inativação: ocupa a linha inteira do grid do processo e
+   aparece somente quando a Situação na Farmácia Judicial é Inativo. */
+.colJustificativa {
+  grid-column: 1 / -1;
+}
+
+.fieldHint {
+  font-size: 0.75rem;
+  color: #b45309;
+}
+
+
+/* ESTILO BLOQUEADO */
+.readOnlyInput {
+  background-color: #f1f5f9 !important;
+  color: #64748b !important;
+  border-color: #cbd5e1 !important;
+  cursor: not-allowed;
+}
+
+.treatmentGrid {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr auto;
+  gap: 1rem;
+  align-items: flex-end;
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.addRowBtn {
+  background-color: #ffffff;
+  color: #2563eb;
+  border: 1px dashed #93c5fd;
+  padding: 0.6rem 1rem;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.removeRowBtn {
+  background-color: #fee2e2;
+  color: #dc2626;
+  border: none;
+  padding: 0.65rem 0.85rem;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.formActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+.primaryBtn {
+  background-color: #2563eb;
+  color: #ffffff;
+  border: none;
+  padding: 0.75rem 1.5rem;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.secondaryBtn {
+  background-color: #ffffff;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+  padding: 0.75rem 1.25rem;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (max-width: 900px) {
+  .gridProcesso,
+  .gridPessoaisRow1,
+  .gridPessoaisRow2,
+  .gridEnderecoRow1,
+  .gridEnderecoRow2,
+  .treatmentGrid {
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+/* Resumo da pessoa selecionada (somente leitura) */
+.personSummary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2rem;
+  padding: 1rem 1.25rem;
+  background-color: #f0f9ff;
+  border: 1px solid #bae6fd;
+  border-radius: 8px;
+  margin-bottom: 1.25rem;
+}
+
+.personSummary > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.summaryLabel {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #0369a1;
+  font-weight: 600;
+}
+
+.personSummary strong {
+  font-size: 0.95rem;
+  color: #0f172a;
+}
+
+.helperNote {
+  margin-top: 0.5rem;
+  font-size: 0.75rem;
+  color: #64748b;
+}
+
+/* ── BUSCA DE PACIENTE ESTILO REGULAÇÃO (dropdown em tabela) ───────────── */
+.searchSelectWrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1;
+}
+
+.inputWrapperWithIcon {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.selectLikeInput,
+.field input.selectLikeInput {
+  width: 100%;
+  padding: 0.65rem 2rem 0.65rem 0.85rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  color: #334155;
+  background-color: #ffffff;
+  outline: none;
+  box-sizing: border-box;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.selectLikeInput:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.08);
+}
+
+.arrowIcon {
+  position: absolute;
+  right: 0.85rem;
+  font-size: 0.75rem;
+  color: #64748b;
+  cursor: pointer;
+  user-select: none;
+}
+
+.tableDropdownMenu {
+  position: absolute;
+  top: calc(100% + 0.25rem);
+  left: 0;
+  right: 0;
+  background-color: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+  padding: 0.5rem;
+  z-index: 100;
+}
+
+.tableContainerScroll {
+  max-height: 260px;
+  overflow-y: auto;
+  border: 1px solid #f1f5f9;
+  border-radius: 6px;
+}
+
+.patientTableDropdown {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.825rem;
+  text-align: left;
+}
+
+.patientTableDropdown thead {
+  position: sticky;
+  top: 0;
+  background-color: #f8fafc;
+  z-index: 10;
+}
+
+.patientTableDropdown th {
+  padding: 0.6rem 0.75rem;
+  color: #475569;
+  font-weight: 700;
+  border-bottom: 2px solid #e2e8f0;
+  white-space: nowrap;
+}
+
+.patientTableDropdown td {
+  padding: 0.6rem 0.75rem;
+  color: #334155;
+  border-bottom: 1px solid #f1f5f9;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.patientTableDropdown tbody tr:hover td {
+  background-color: #2563eb;
+  color: #ffffff;
+}
+
+.boldName {
+  font-weight: 600;
+}
+
+.selectedRow {
+  background-color: #eff6ff;
+}
+
+.noDataTd {
+  text-align: center;
+  padding: 1.5rem !important;
+  color: #94a3b8;
+  cursor: default !important;
+}
+
+.patientTableDropdown tbody tr:hover .noDataTd {
+  background-color: transparent !important;
+  color: #94a3b8 !important;
+}
+
+/* ── DADOS DA PESSOA (somente leitura, estilo cadastro de Pessoas) ─────── */
+.dataTitle {
+  margin: 0.5rem 0 0.25rem;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.formSectionTitle {
+  margin: 1rem 0 0.5rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748b;
+}
+
+
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.field.colWide {
+  grid-column: span 2;
+}
+
+/* Larguras do grid de dados do paciente (12 colunas, estilo Novo Pedido) */
+
+
+
+.field.colSmall { grid-column: span 4; }
+.field.colMed { grid-column: span 4; }
+
+.field.colCep { grid-column: span 2; }
+.field.colLogradouro { grid-column: span 5; }
+.field.colNumero { grid-column: span 2; }
+.field.colComplemento { grid-column: span 3; }
+.field.colBairro { grid-column: span 4; }
+.field.colCidade { grid-column: span 4; }
+.field.colUf { grid-column: span 2; }
+
+.field label {
+  font-size: 0.825rem;
+  font-weight: 600;
+  color: #475569;
+}
+
+.field input {
+  width: 100%;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  color: #334155;
+  background-color: #f8fafc;
+  box-sizing: border-box;
+}
+
+@media (max-width: 900px) {
+  .field.colSmall, .field.colMed,
+  .field.colCep, .field.colLogradouro, .field.colNumero, .field.colComplemento,
+  .field.colBairro, .field.colCidade, .field.colUf {
+    grid-column: span 12;
+  }
+}
+
+/* SEÇÃO 1 — IDENTIFICAÇÃO DO PACIENTE (estilo Novo Pedido) */
+.identSection {
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 1.25rem;
+}
+
+/* Subtítulo "Endereço" — fonte azul-acinzentada, caixa alta, com respiro + linha */
+.enderecoSubtitulo {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin: 1.5rem 0 0.9rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.identHeader {
+  margin: 0 0 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.identHeader h4 {
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: #1e293b;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin: 0;
+}
+
+.searchFieldWrapper {
+  margin-bottom: 1.25rem;
+}
+
+/* Situação Cadastral (somente leitura) — mesma coluna dos demais campos. */
+
+
+/* Abas do módulo (Novo Processo / Consultar Processos) — sobre o mesmo painel
+   branco, no padrão da Regulação e dos Processos Judiciais. */
+.abas {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+}
+
+.aba,
+.abaAtiva {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0 1.1rem;
+  background-color: #ffffff;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.aba:hover {
+  background-color: #f1f5f9;
+  color: #334155;
+  border-color: #94a3b8;
+}
+
+.abaAtiva,
+.abaAtiva:hover {
+  background-color: #4a6fa5;
+  color: #ffffff;
+  border-color: #4a6fa5;
+}
+
+/* Título da aba ativa (mesmo texto/posição do Novo Processo dos Processos). */
+.tituloAba {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.erroEdicao {
+  padding: 0.7rem 1rem;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  background-color: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+}
+
+/* Mesmo respiro do bloco de identificação: cartão e título não colados. */
+.cardSection .sectionHeaderTitle {
+  display: block;
+  margin: 0 0 0.9rem;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   ROTA — Processos Administrativos
+   Padrão visual da Farmácia Judicial (PacientesJudiciais.module.css):
+   mesmas classes, mesmas alturas (40 px), mesmos botões e containers.
+   Só o necessário para a tabela de insumos é próprio desta tela.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/* Campos: altura única de 40 px em input, select e textarea. */
+.fieldGroup input,
+.fieldGroup select,
+.fieldGroup textarea {
+  height: 2.5rem;
+  line-height: normal;
+  box-sizing: border-box;
+}
+
+.fieldGroup select {
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 2.1rem;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+}
+
+.fieldGroup input:focus,
+.fieldGroup select:focus,
+.fieldGroup textarea:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.08);
+}
+
+.fieldGroup input::placeholder,
+.fieldGroup textarea::placeholder {
+  color: #94a3b8;
+}
+
+.fieldGroup input:disabled,
+.fieldGroup select:disabled {
+  background-color: #f1f5f9;
+  color: #94a3b8;
+  cursor: not-allowed;
+}
+
+/* Bairro: derivado do cadastro do paciente — leitura, mesma altura dos demais. */
+.campoDerivado {
+  background-color: #f8fafc;
+  color: #475569;
+  cursor: default;
+}
+
+/* Linha inteira dentro de um card (Diagnóstico). */
+.campoLinha {
+  grid-column: 1 / -1;
+}
+
+/* Tabela de insumos: compacta, com as colunas proporcionais 65 / 20 / 15. */
+.tabelaInsumos {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.tabelaInsumos thead th {
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: #64748b;
+  background-color: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.tabelaInsumos tbody td {
+  padding: 0.4rem 0.6rem;
+  border-bottom: 1px solid #f1f5f9;
+  vertical-align: middle;
+}
+
+.tabelaInsumos tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.colInsumoNome { width: 65%; }
+.colInsumoQtd { width: 20%; }
+.colInsumoAcoes { width: 15%; }
+
+.tabelaInsumos input {
+  width: 100%;
+  height: 2.25rem;
+  padding: 0.4rem 0.65rem;
+  font-family: inherit;
+  font-size: 0.875rem;
+  color: #1e293b;
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.tabelaInsumos input:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.08);
+}
+
+.tabelaInsumos input::placeholder {
+  color: #94a3b8;
+}
+
+.celulaAcoes {
+  text-align: center;
+}
+
+/* Remover: discreto (ícone), sem ocupar espaço na linha. */
+.removeRowBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  background-color: #ffffff;
+  color: #94a3b8;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s, background-color 0.15s;
+}
+
+.removeRowBtn:hover:not(:disabled) {
+  color: #dc2626;
+  border-color: #fecaca;
+  background-color: #fef2f2;
+}
+
+.removeRowBtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Adicionar insumo: abaixo da lista, alinhado à esquerda. */
+.adicionarInsumo {
+  margin-top: 0.75rem;
+}
+
+/* Mobile: a tabela de insumos continua utilizável (nome flexível,
+   quantidade e ação com largura própria, sem rolagem horizontal). */
+/* Em telas estreitas o container e os cards encolhem junto com a página:
+   a tabela de insumos acompanha a largura disponível (sem rolagem). */
+@media (max-width: 900px) {
+  .container,
+  .mainWrapper,
+  .cardSection {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .mainWrapper { padding: 1rem; }
+  .cardSection { padding: 1rem; }
+  /* table-layout fixo + min-width 0: a tabela respeita a largura do card
+     (o modo automático impunha largura mínima pelo conteúdo e estourava). */
+  .tabelaInsumos {
+    table-layout: fixed;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+  /* Colunas proporcionais também no mobile: 65% / 20% / 15%. */
+  .tabelaInsumos .colInsumoNome { width: 65% !important; }
+  .tabelaInsumos .colInsumoQtd { width: 20% !important; }
+  .tabelaInsumos .colInsumoAcoes { width: 15% !important; }
+  /* A tabela de insumos não é uma tabela de listagem: fica na largura do card
+     (o globals.css dá min-width: 600px a toda tabela em telas pequenas). */
+  .tabelaInsumos {
+    min-width: 0 !important;
+  }
+  .tabelaInsumos thead th { padding: 0.4rem 0.5rem; font-size: 0.62rem; letter-spacing: 0; }
+  /* No mobile o rótulo da quantidade fica curto para não invadir a coluna Ações. */
+  .tabelaInsumos thead th:nth-child(2) { white-space: nowrap; font-size: 0; }
+  .tabelaInsumos thead th:nth-child(2)::before { content: "QTD."; font-size: 0.62rem; }
+  .tabelaInsumos tbody td { padding: 0.35rem 0.4rem; }
+  .tabelaInsumos input { padding: 0.4rem 0.5rem; font-size: 0.8125rem; }
+}
+
+
+/* ── Ajustes da consulta da Rota (mesma linguagem visual da Farmácia) ────── */
+.resumoPagina { color: #64748b; font-weight: 500; }
+
+.resultados {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+.resumo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.875rem;
+  color: #334155;
+}
+
+.paginacao {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  font-size: 0.8125rem;
+  color: #475569;
+}
+
+.avisoErro,
+.avisoSucesso {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.avisoErro {
+  background-color: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+}
+
+.avisoSucesso {
+  background-color: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: #15803d;
+}
+
+.avisoErro button,
+.avisoSucesso button {
+  background: none;
+  border: none;
+  font-size: 1.1rem;
+  line-height: 1;
+  color: inherit;
+  cursor: pointer;
+}
+
+/* Painel de detalhe */
+.painelFundo {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background-color: rgba(15, 23, 42, 0.45);
+}
+
+.painelDetalhe {
+  display: flex;
+  flex-direction: column;
+  width: min(960px, 100%);
+  max-height: 90vh;
+  background-color: #ffffff;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 24px 48px rgba(15, 23, 42, 0.25);
+}
+
+.painelTopo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.painelTopo h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.btnFechar {
+  background: none;
+  border: none;
+  font-size: 1.4rem;
+  line-height: 1;
+  color: #64748b;
+  cursor: pointer;
+}
+
+.corpoDetalhe {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.25rem;
+  overflow-y: auto;
+}
+
+.acoesDetalhe {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  padding: 0.875rem 1.25rem;
+  border-top: 1px solid #e2e8f0;
+  background-color: #f8fafc;
+}
+
+.campoLeitura label {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-size: 0.825rem;
+  font-weight: 600;
+  color: #475569;
+}
+
+.campoLeitura input {
+  width: 100%;
+  height: 2.5rem;
+  padding: 0.65rem 0.85rem;
+  font-family: inherit;
+  font-size: 0.875rem;
+  color: #1e293b;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  box-sizing: border-box;
+}
+
+.campoLeituraLargo {
+  margin-top: 1rem;
+}
+
+.campoLeituraLargo label {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-size: 0.825rem;
+  font-weight: 600;
+  color: #475569;
+}
+
+.campoLeituraLargo input {
+  width: 100%;
+  height: 2.5rem;
+  padding: 0.65rem 0.85rem;
+  font-family: inherit;
+  font-size: 0.875rem;
+  color: #1e293b;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  box-sizing: border-box;
+}
+
+.tabelaVazia {
+  padding: 1.25rem;
+  text-align: center;
+  font-size: 0.875rem;
+  color: #64748b;
+}
+
+.btnEditar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.6rem 1.2rem;
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #1d4ed8;
+  background-color: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  cursor: pointer;
+}
