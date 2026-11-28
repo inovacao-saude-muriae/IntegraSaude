@@ -72,8 +72,17 @@ function condicoesComuns(filtros = {}) {
   }
   const cota = texto(filtros.cota);
   if (cota) {
-    cond.push({ tipoCota: cota });
-    sql.push(Prisma.sql`p.tipo_cota = ${cota}`);
+    // Mesma regra de Regulação > Liberados: a cota SUS agrega a PPI e a
+    // comparação não diferencia caixa/espaços. Aplicada nas duas linguagens
+    // (Prisma para os indicadores, SQL para os gráficos) com o mesmo critério.
+    const alvo = cota.toUpperCase();
+    if (alvo === "SUS") {
+      cond.push({ tipoCota: { in: ["SUS", "PPI"] } });
+      sql.push(Prisma.sql`upper(btrim(p.tipo_cota)) IN ('SUS','PPI')`);
+    } else {
+      cond.push({ tipoCota: { equals: cota, mode: "insensitive" } });
+      sql.push(Prisma.sql`upper(btrim(p.tipo_cota)) = ${alvo}`);
+    }
   }
   const deEntrada = diaLocalParaUtc(filtros.entradaInicio, "inicio");
   const ateEntrada = diaLocalParaUtc(filtros.entradaFim, "fim");
@@ -132,10 +141,17 @@ export async function obterFiltrosDashboardRegulacao() {
         orderBy: { nome: "asc" },
         select: { id: true, nome: true, tipoExameId: true },
       }),
+      // Cotas: o catálogo de cotas do sistema (o mesmo lido pelo Financeiro e
+      // pela liberação de pedidos) é a fonte; as já usadas em pedidos entram
+      // como reforço, sem duplicar e sem diferenciar caixa/espaços.
       prisma.$queryRaw(Prisma.sql`
-        SELECT DISTINCT p.tipo_cota AS cota
-        FROM public.regula_pedidos_exames p
-        WHERE p.tipo_cota IS NOT NULL AND btrim(p.tipo_cota) <> ''
+        SELECT cota FROM (
+          SELECT btrim(c.tipo_cota) AS cota FROM public.regula_cotas_financeiras c
+          WHERE c.tipo_cota IS NOT NULL AND btrim(c.tipo_cota) <> ''
+          UNION
+          SELECT btrim(p.tipo_cota) AS cota FROM public.regula_pedidos_exames p
+          WHERE p.tipo_cota IS NOT NULL AND btrim(p.tipo_cota) <> ''
+        ) t
         ORDER BY 1`),
       prisma.$queryRaw(Prisma.sql`
         SELECT DISTINCT p.status FROM public.regula_pedidos_exames p ORDER BY 1`),
@@ -180,6 +196,15 @@ export async function obterDashboardGerencial(filtros = {}) {
       JOIN public.regula_procedimentos pr ON pr.id = p.procedimento_id
       LEFT JOIN public.regula_tipo_exame te ON te.id = pr.tipo_exame_id
       WHERE ${fila.sql}`;
+
+    // Painéis de teto/competência: a mesma cota selecionada restringe a lista
+    // (SUS agrega PPI), como nos demais indicadores.
+    const cotaFiltro = texto(filtros.cota).toUpperCase();
+    const condicaoCotaTeto = !cotaFiltro
+      ? Prisma.empty
+      : cotaFiltro === "SUS"
+        ? Prisma.sql`WHERE upper(btrim(c.tipo_cota)) IN ('SUS','PPI')`
+        : Prisma.sql`WHERE upper(btrim(c.tipo_cota)) = ${cotaFiltro}`;
 
     const [
       totais,
@@ -332,6 +357,7 @@ export async function obterDashboardGerencial(filtros = {}) {
                    AND COALESCE(p.competencia_cota, to_char(p.data_liberacao, 'YYYY-MM')) = (c.ano || '-' || c.mes)
                ), 0)::text AS utilizado
         FROM public.regula_cotas_financeiras c
+        ${condicaoCotaTeto}
         ORDER BY c.ano DESC, c.mes DESC, c.tipo_cota ASC
         LIMIT 24`),
     ]);
