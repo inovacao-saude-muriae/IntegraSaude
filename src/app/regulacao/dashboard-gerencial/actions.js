@@ -56,6 +56,9 @@ const inteiro = (v) => {
 
 // Condições comuns (catálogo + período de entrada). Devolve as duas formas:
 // `where` (Prisma) e `sql` (Prisma.sql) para as agregações em SQL.
+// Mesma ordem apresentada em Regulação > Liberados (FiltersBar > Tipo de Cota).
+const ORDEM_COTAS = ["SUS", "OCI", "PPI", "Credenciamento"];
+
 function condicoesComuns(filtros = {}) {
   const cond = [];
   const sql = [];
@@ -141,16 +144,19 @@ export async function obterFiltrosDashboardRegulacao() {
         orderBy: { nome: "asc" },
         select: { id: true, nome: true, tipoExameId: true },
       }),
-      // Cotas: o catálogo de cotas do sistema (o mesmo lido pelo Financeiro e
-      // pela liberação de pedidos) é a fonte; as já usadas em pedidos entram
-      // como reforço, sem duplicar e sem diferenciar caixa/espaços.
+      // Cotas: exatamente as mesmas opções de Regulação > Liberados, na mesma
+      // ordem e com os mesmos valores gravados em regula_pedidos_exames.tipo_cota.
+      // O catálogo oficial (SUS/OCI/PPI/Credenciamento) é a base, porque a cota
+      // é definida no pedido, não em regula_cotas_financeiras (que guarda apenas
+      // os tetos financeiros por competência). Cotas já usadas em pedidos que
+      // não estejam no catálogo entram como reforço, sem duplicar.
       prisma.$queryRaw(Prisma.sql`
         SELECT cota FROM (
-          SELECT btrim(c.tipo_cota) AS cota FROM public.regula_cotas_financeiras c
-          WHERE c.tipo_cota IS NOT NULL AND btrim(c.tipo_cota) <> ''
+          SELECT cota FROM (VALUES ('SUS'), ('OCI'), ('PPI'), ('Credenciamento')) AS v(cota)
           UNION
-          SELECT btrim(p.tipo_cota) AS cota FROM public.regula_pedidos_exames p
+          SELECT DISTINCT btrim(p.tipo_cota) AS cota FROM public.regula_pedidos_exames p
           WHERE p.tipo_cota IS NOT NULL AND btrim(p.tipo_cota) <> ''
+            AND upper(btrim(p.tipo_cota)) NOT IN ('SUS', 'OCI', 'PPI', 'CREDENCIAMENTO')
         ) t
         ORDER BY 1`),
       prisma.$queryRaw(Prisma.sql`
@@ -160,7 +166,11 @@ export async function obterFiltrosDashboardRegulacao() {
       success: true,
       tiposExame: tipos,
       procedimentos,
-      cotas: cotas.map((c) => c.cota),
+      // "Todas" + catálogo oficial na ordem de Liberados + eventuais extras.
+      cotas: [
+        ...ORDEM_COTAS.filter((oficial) => cotas.some((c) => c.cota === oficial)),
+        ...cotas.map((c) => c.cota).filter((c) => !ORDEM_COTAS.includes(c)),
+      ],
       status: status.map((s) => s.status).filter(Boolean),
     };
   } catch (erro) {
