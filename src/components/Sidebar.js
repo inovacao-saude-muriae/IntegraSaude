@@ -141,12 +141,20 @@ const menuSections = [
               
             ],
           },
-          // Processos Administrativos: área separada, para desenvolvimento
-          // futuro (rota própria com aviso, sem operação fictícia).
+          // Processos Administrativos: área separada, com funcionalidade
+          // própria (Rota). Mesmo módulo PROCESSOS, permissão própria.
           {
             name: "Processos Administrativos",
             path: "/camara-tecnica/processos-administrativos",
+            isNestedDropdown: true,
             visivelSe: "PROCESSOS",
+            nestedItems: [
+              {
+                name: "Rota",
+                path: "/camara-tecnica/processos-administrativos/rota",
+                visivelSe: "PROCESSOS",
+              },
+            ],
           },
         ],
       },

@@ -1,0 +1,475 @@
+// src/app/camara-tecnica/processos-administrativos/rota/actions.js
+"use server";
+
+// ═══════════════════════════════════════════════════════════════════════════
+// ROTA — Processos Administrativos (Câmara Técnica)
+//
+// Tabelas próprias (rota_processos / rota_insumos). O paciente é sempre a
+// Pessoa Central (FK por CPF). Nada aqui toca processos judiciais, medicamentos
+// ou dispensações da Farmácia Judicial.
+//
+// RBAC: toda operação passa por requirePermissao(PROCESSOS, "rota", ação) —
+// fail-closed. Auditoria: CRIAR / EDITAR / EXPORTAR em audit_logs.
+// ═══════════════════════════════════════════════════════════════════════════
+
+import { requireAcessoModulo, requirePermissao } from "@/lib/auth";
+import { MODULOS } from "@/lib/permissions";
+import { prisma } from "@/lib/prisma";
+import { Prisma } from "@prisma/client";
+import { registrarAuditoria } from "@/lib/audit";
+import { exigirPessoaAptaParaVinculo } from "@/lib/situacaoPessoaGuard";
+import { DEMANDAS_ROTA, ENTREGAS_ROTA, LETRAS_ROTA } from "./constantes";
+
+const FUNCIONALIDADE = "rota";
+const MODULO_AUDITORIA = "PROCESSOS";
+const PAGINA_TAMANHO = 100;
+
+const serialize = (data) => JSON.parse(JSON.stringify(data));
+
+function falha(mensagem, status = 400) {
+  const erro = new Error(mensagem);
+  erro.status = status;
+  return erro;
+}
+
+function exigirTexto(valor, campo, max) {
+  const t = String(valor ?? "").trim();
+  if (!t) throw falha(`Informe ${campo}.`);
+  if (max && t.length > max) throw falha(`${campo} deve ter até ${max} caracteres.`);
+  return t;
+}
+
+function normalizarInsumos(lista) {
+  const itens = (Array.isArray(lista) ? lista : [])
+    .map((i) => ({
+      nome: String(i?.nome ?? "").trim(),
+      quantidade: Number(i?.quantidade),
+    }))
+    .filter((i) => i.nome || Number.isFinite(i.quantidade));
+
+  if (!itens.length) throw falha("Informe ao menos um insumo.");
+
+  const vistos = new Set();
+  return itens.map((item, indice) => {
+    if (!item.nome) throw falha(`Informe o nome do insumo ${indice + 1}.`);
+    if (item.nome.length > 150)
+      throw falha(`O nome do insumo ${indice + 1} deve ter até 150 caracteres.`);
+    if (!Number.isInteger(item.quantidade) || item.quantidade <= 0)
+      throw falha(`A quantidade do insumo ${indice + 1} deve ser maior que zero.`);
+    const chave = item.nome.toLowerCase();
+    if (vistos.has(chave)) throw falha(`O insumo "${item.nome}" está repetido.`);
+    vistos.add(chave);
+    return item;
+  });
+}
+
+function validarDados(dados) {
+  // O CPF vem do registro selecionado na Pessoa Central: guardado como veio
+  // (inclusive CPF provisório "T…"), sem reformatar nem arredondar.
+  const cpf = String(dados?.pessoaCpf ?? "").trim();
+  if (!cpf) throw falha("Selecione o paciente.");
+
+  const demanda = String(dados?.demanda || "").trim().toUpperCase();
+  if (!DEMANDAS_ROTA.some((d) => d.valor === demanda))
+    throw falha("Selecione a demanda (Administrativo ou Judicial).");
+
+  const entregaDias = Number(dados?.entregaDias);
+  if (!Number.isInteger(entregaDias) || entregaDias < 1 || entregaDias > 20)
+    throw falha("Selecione a entrega em dias úteis (1 a 20).");
+
+  const rota = String(dados?.rota || "").trim().toUpperCase();
+  if (!LETRAS_ROTA.includes(rota)) throw falha("Selecione a rota (A a Z).");
+
+  return {
+    cpf,
+    numeroProcesso: exigirTexto(dados?.numeroProcesso, "o número do processo", 100),
+    numeroPasta: exigirTexto(dados?.numeroPasta, "o número da pasta", 50),
+    demanda,
+    diagnostico: exigirTexto(dados?.diagnostico, "o diagnóstico", 500),
+    entregaDias,
+    rota,
+    bairro: String(dados?.bairro ?? "").trim().slice(0, 120),
+    insumos: normalizarInsumos(dados?.insumos),
+  };
+}
+
+// ── Pacientes (Pessoa Central) ──────────────────────────────────────────────
+
+/** Busca de pacientes: mesma fonte usada pelo container da Farmácia Judicial. */
+export async function buscarPacientesRota(termo) {
+  const t = String(termo || "").trim();
+  if (t.length < 1) return [];
+  const like = `%${t}%`;
+  // CPF: só dígitos; sem dígitos, o termo não filtra por CPF (nada de 0x00 no SQL).
+  // Somente o CPF digitado pelo usuário é comparado com o CPF da pessoa: o
+  // termo do nome NÃO entra na comparação de CPF (evita casar por CNS/números).
+  const digitos = t.replace(/\D/g, "");
+  const likeCpf = digitos && /^[\d.\-\s]+$/.test(t) ? `%${digitos}%` : "%";
+  const rows = await prisma.$queryRaw`
+    SELECT
+      p.cpf AS cpf,
+      p.cns AS cns,
+      p.nome_completo AS "nomeCompleto",
+      p.situacao AS situacao,
+      p.sexo AS sexo,
+      TO_CHAR(p.data_nascimento, 'YYYY-MM-DD') AS "dataNascimento",
+      p.nome_mae AS "nomeMae",
+      p.telefone AS telefone,
+      u.nome AS "ubsReferencia",
+      e.logradouro AS logradouro,
+      e.numero AS numero,
+      e.complemento AS complemento,
+      e.bairro AS bairro,
+      e.cidade AS cidade,
+      e.uf AS uf,
+      e.cep AS cep
+    FROM public.pessoa p
+    LEFT JOIN public.pessoa_endereco e ON p.cpf = e.pessoa_cpf AND e.endereco_atual = true
+    LEFT JOIN public.regula_ubs u ON p.ubs_referencia_id = u.id
+    WHERE p.nome_completo ILIKE ${like}
+       OR REPLACE(REPLACE(REPLACE(p.cpf,'.',''),'-',''),' ','') ILIKE ${likeCpf}
+    ORDER BY p.nome_completo ASC
+    LIMIT 30
+  `;
+  return serialize(rows);
+}
+
+// ── Cadastro / edição ───────────────────────────────────────────────────────
+
+export async function salvarRota(dados) {
+  try {
+    const user = await requirePermissao(
+      MODULOS.PROCESSOS,
+      FUNCIONALIDADE,
+      dados?.id ? "editar" : "criar",
+    );
+    const info = validarDados(dados);
+    const id = Number(dados?.id) || null;
+
+    const pessoa = await prisma.pessoa.findUnique({
+      where: { cpf: info.cpf },
+      select: { cpf: true, nomeCompleto: true, situacao: true },
+    });
+    if (!pessoa) throw falha("Paciente não encontrado no cadastro central.", 404);
+    // Vínculo novo: a regra central de vínculo é sempre revalidada no backend
+    // (pessoa existente, não unificada e com situação que permita vínculo).
+    if (!id) await exigirPessoaAptaParaVinculo(info.cpf);
+
+    const salvo = await prisma.$transaction(async (tx) => {
+      if (id) {
+        const atual = await tx.rotaProcesso.findUnique({
+          where: { id },
+          include: { insumos: true },
+        });
+        if (!atual) throw falha("Registro de Rota não encontrado.", 404);
+
+        const registro = await tx.rotaProcesso.update({
+          where: { id },
+          data: {
+            pessoaCpf: info.cpf,
+            numeroProcesso: info.numeroProcesso,
+            numeroPasta: info.numeroPasta,
+            demanda: info.demanda,
+            diagnostico: info.diagnostico,
+            entregaDias: info.entregaDias,
+            rota: info.rota,
+            bairro: info.bairro,
+            atualizadoPor: user.cpf,
+          },
+        });
+
+        // Insumos: reescreve a lista do registro dentro da MESMA transação.
+        await tx.rotaInsumo.deleteMany({ where: { rotaId: id } });
+        await tx.rotaInsumo.createMany({
+          data: info.insumos.map((i) => ({ rotaId: id, ...i })),
+        });
+        return registro;
+      }
+
+      const registro = await tx.rotaProcesso.create({
+        data: {
+          pessoaCpf: info.cpf,
+          numeroProcesso: info.numeroProcesso,
+          numeroPasta: info.numeroPasta,
+          demanda: info.demanda,
+          diagnostico: info.diagnostico,
+          entregaDias: info.entregaDias,
+          rota: info.rota,
+          bairro: info.bairro,
+          criadoPor: user.cpf,
+          atualizadoPor: user.cpf,
+        },
+      });
+      await tx.rotaInsumo.createMany({
+        data: info.insumos.map((i) => ({ rotaId: registro.id, ...i })),
+      });
+      return registro;
+    });
+
+    await registrarAuditoria({
+      user,
+      acao: id ? "EDITAR" : "CRIAR",
+      modulo: MODULO_AUDITORIA,
+      entidade: "RotaProcesso",
+      entidadeId: String(salvo.id),
+      descricao:
+        `Rota ${info.rota} — processo ${info.numeroProcesso} / pasta ${info.numeroPasta}` +
+        ` para ${pessoa.nomeCompleto} (${info.insumos.length} insumo(s))`,
+      detalhes: {
+        numeroProcesso: info.numeroProcesso,
+        numeroPasta: info.numeroPasta,
+        demanda: info.demanda,
+        entregaDias: info.entregaDias,
+        rota: info.rota,
+        bairro: info.bairro,
+        pacienteCpf: info.cpf,
+        insumos: info.insumos.map((i) => `${i.nome} (${i.quantidade})`),
+      },
+    });
+
+    return { success: true, id: salvo.id };
+  } catch (error) {
+    console.error("Erro ao salvar registro de Rota:", error);
+    return { success: false, error: error.message || "Erro ao salvar o registro." };
+  }
+}
+
+// ── Consulta ────────────────────────────────────────────────────────────────
+
+function condicoesRota(filtros = {}) {
+  const condicoes = [];
+  const paciente = String(filtros.paciente || "").trim();
+  if (paciente) {
+    const like = `%${paciente}%`;
+    const digitos = paciente.replace(/\D/g, "");
+    condicoes.push(Prisma.sql`(
+      p.nome_completo ILIKE ${like}
+      ${
+        digitos
+          ? Prisma.sql`OR REPLACE(REPLACE(REPLACE(p.cpf,'.',''),'-',''),' ','') ILIKE ${`%${digitos}%`}`
+          : Prisma.sql``
+      }
+    )`);
+  }
+  const processo = String(filtros.numeroProcesso || "").trim();
+  if (processo) condicoes.push(Prisma.sql`r.numero_processo ILIKE ${`%${processo}%`}`);
+
+  const pasta = String(filtros.numeroPasta || "").trim();
+  if (pasta) condicoes.push(Prisma.sql`r.numero_pasta ILIKE ${`%${pasta}%`}`);
+
+  const demanda = String(filtros.demanda || "").trim().toUpperCase();
+  if (demanda && demanda !== "TODOS") condicoes.push(Prisma.sql`r.demanda = ${demanda}`);
+
+  const diagnostico = String(filtros.diagnostico || "").trim();
+  if (diagnostico) condicoes.push(Prisma.sql`r.diagnostico ILIKE ${`%${diagnostico}%`}`);
+
+  const entrega = Number(filtros.entregaDias);
+  if (Number.isInteger(entrega) && entrega >= 1 && entrega <= 20)
+    condicoes.push(Prisma.sql`r.entrega_dias = ${entrega}`);
+
+  const rota = String(filtros.rota || "").trim().toUpperCase();
+  if (rota && LETRAS_ROTA.includes(rota)) condicoes.push(Prisma.sql`r.rota = ${rota}`);
+
+  const bairro = String(filtros.bairro || "").trim();
+  if (bairro) condicoes.push(Prisma.sql`r.bairro ILIKE ${`%${bairro}%`}`);
+
+  const insumo = String(filtros.insumo || "").trim();
+  if (insumo) {
+    condicoes.push(Prisma.sql`EXISTS (
+      SELECT 1 FROM public.rota_insumos ri
+      WHERE ri.rota_id = r.id AND ri.nome ILIKE ${`%${insumo}%`}
+    )`);
+  }
+
+  const inicio = String(filtros.dataInicio || "").trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(inicio))
+    condicoes.push(Prisma.sql`r.created_at >= ${inicio}::date`);
+
+  const fim = String(filtros.dataFim || "").trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(fim))
+    condicoes.push(Prisma.sql`r.created_at < (${fim}::date + INTERVAL '1 day')`);
+
+  return condicoes.length ? Prisma.join(condicoes, " AND ") : Prisma.sql`TRUE`;
+}
+
+/** Lista paginada (100 por página). Sem filtros, devolve todos. */
+export async function listarRotas(filtros = {}) {
+  try {
+    await requirePermissao(MODULOS.PROCESSOS, FUNCIONALIDADE, "visualizar");
+    const condicao = condicoesRota(filtros);
+    const tamanho = PAGINA_TAMANHO;
+    const pagina = Math.max(1, Number(filtros.pagina) || 1);
+    const offset = (pagina - 1) * tamanho;
+
+    const contagem = await prisma.$queryRaw`
+      SELECT COUNT(*)::int AS total
+      FROM public.rota_processos r
+      JOIN public.pessoa p ON p.cpf = r.pessoa_cpf
+      WHERE ${condicao}
+    `;
+    const total = Number(serialize(contagem)[0]?.total || 0);
+
+    const rows = await prisma.$queryRaw`
+      SELECT
+        r.id,
+        p.nome_completo AS "pacienteNome",
+        p.cpf,
+        r.numero_processo AS "numeroProcesso",
+        r.numero_pasta AS "numeroPasta",
+        r.demanda,
+        r.diagnostico,
+        r.entrega_dias AS "entregaDias",
+        r.rota,
+        r.bairro,
+        (SELECT COUNT(*)::int FROM public.rota_insumos ri WHERE ri.rota_id = r.id) AS "totalInsumos",
+        TO_CHAR(r.created_at AT TIME ZONE 'America/Sao_Paulo', 'YYYY-MM-DD') AS "dataCadastro",
+        TO_CHAR(r.updated_at AT TIME ZONE 'America/Sao_Paulo', 'YYYY-MM-DD') AS "dataAtualizacao"
+      FROM public.rota_processos r
+      JOIN public.pessoa p ON p.cpf = r.pessoa_cpf
+      WHERE ${condicao}
+      ORDER BY r.created_at DESC, r.id DESC
+      LIMIT ${tamanho} OFFSET ${offset}
+    `;
+
+    return {
+      success: true,
+      registros: serialize(rows),
+      total,
+      pagina,
+      tamanho,
+      totalPaginas: Math.max(1, Math.ceil(total / tamanho)),
+    };
+  } catch (error) {
+    console.error("Erro ao consultar registros de Rota:", error);
+    return {
+      success: false,
+      error: error.message || "Erro ao consultar os registros.",
+      registros: [],
+      total: 0,
+      pagina: 1,
+      tamanho: PAGINA_TAMANHO,
+      totalPaginas: 1,
+    };
+  }
+}
+
+/** Detalhe completo (visualização e edição). */
+export async function obterRota(id) {
+  try {
+    await requirePermissao(MODULOS.PROCESSOS, FUNCIONALIDADE, "visualizar");
+    const registroId = Number(id);
+    if (!registroId) throw falha("Registro não informado.");
+
+    const rows = await prisma.$queryRaw`
+      SELECT
+        r.id,
+        r.pessoa_cpf AS "pessoaCpf",
+        p.nome_completo AS "pacienteNome",
+        p.cpf,
+        p.situacao,
+        e.bairro AS "bairroCentral",
+        r.numero_processo AS "numeroProcesso",
+        r.numero_pasta AS "numeroPasta",
+        r.demanda,
+        r.diagnostico,
+        r.entrega_dias AS "entregaDias",
+        r.rota,
+        r.bairro,
+        TO_CHAR(r.created_at AT TIME ZONE 'America/Sao_Paulo', 'DD/MM/YYYY') AS "dataCadastro",
+        TO_CHAR(r.created_at AT TIME ZONE 'America/Sao_Paulo', 'HH24:MI') AS "horaCadastro",
+        TO_CHAR(r.updated_at AT TIME ZONE 'America/Sao_Paulo', 'DD/MM/YYYY') AS "dataAtualizacao",
+        u.nome AS "criadoPorNome"
+      FROM public.rota_processos r
+      JOIN public.pessoa p ON p.cpf = r.pessoa_cpf
+      LEFT JOIN public.pessoa_endereco e ON e.pessoa_cpf = p.cpf AND e.endereco_atual = true
+      LEFT JOIN public.users u ON u.cpf = r.criado_por
+      WHERE r.id = ${registroId}
+    `;
+    const registro = serialize(rows)[0];
+    if (!registro) throw falha("Registro de Rota não encontrado.", 404);
+
+    const insumos = serialize(
+      await prisma.$queryRaw`
+        SELECT id, nome, quantidade FROM public.rota_insumos
+        WHERE rota_id = ${registroId} ORDER BY id ASC
+      `,
+    );
+
+    return { success: true, registro: { ...registro, insumos } };
+  } catch (error) {
+    console.error("Erro ao obter registro de Rota:", error);
+    return { success: false, error: error.message || "Erro ao carregar o registro." };
+  }
+}
+
+// ── Exportação (respeita os filtros, sem paginação) ─────────────────────────
+
+export async function dadosExportacaoRota(filtros = {}) {
+  try {
+    await requirePermissao(MODULOS.PROCESSOS, FUNCIONALIDADE, "exportar");
+    const condicao = condicoesRota(filtros);
+
+    const registros = serialize(
+      await prisma.$queryRaw`
+        SELECT
+          r.id,
+          p.nome_completo AS "pacienteNome",
+          p.cpf,
+          r.numero_processo AS "numeroProcesso",
+          r.numero_pasta AS "numeroPasta",
+          r.demanda,
+          r.diagnostico,
+          r.entrega_dias AS "entregaDias",
+          r.rota,
+          r.bairro,
+          (SELECT COUNT(*)::int FROM public.rota_insumos ri WHERE ri.rota_id = r.id) AS "totalInsumos",
+          TO_CHAR(r.created_at AT TIME ZONE 'America/Sao_Paulo', 'DD/MM/YYYY') AS "dataCadastro",
+          TO_CHAR(r.updated_at AT TIME ZONE 'America/Sao_Paulo', 'DD/MM/YYYY') AS "dataAtualizacao"
+        FROM public.rota_processos r
+        JOIN public.pessoa p ON p.cpf = r.pessoa_cpf
+        WHERE ${condicao}
+        ORDER BY r.created_at DESC, r.id DESC
+      `,
+    );
+
+    const insumos = serialize(
+      await prisma.$queryRaw`
+        SELECT
+          r.id AS "rotaId",
+          p.nome_completo AS "pacienteNome",
+          p.cpf,
+          r.numero_processo AS "numeroProcesso",
+          r.numero_pasta AS "numeroPasta",
+          r.demanda,
+          r.rota,
+          r.bairro,
+          ri.nome AS "insumoNome",
+          ri.quantidade
+        FROM public.rota_processos r
+        JOIN public.pessoa p ON p.cpf = r.pessoa_cpf
+        JOIN public.rota_insumos ri ON ri.rota_id = r.id
+        WHERE ${condicao}
+        ORDER BY r.created_at DESC, r.id DESC, ri.id ASC
+      `,
+    );
+
+    await registrarAuditoria({
+      acao: "EXPORTAR",
+      modulo: MODULO_AUDITORIA,
+      entidade: "RotaProcesso",
+      descricao: `Exportação Excel de Rota — ${registros.length} registro(s) e ${insumos.length} insumo(s)`,
+      detalhes: { filtros, totalRegistros: registros.length, totalInsumos: insumos.length },
+    });
+
+    return { success: true, registros, insumos };
+  } catch (error) {
+    console.error("Erro ao exportar registros de Rota:", error);
+    return { success: false, error: error.message || "Erro ao exportar os registros." };
+  }
+}
+
+/** Contagem para a página inicial (nada carrega sem ação de consulta). */
+export async function resumoRota() {
+  await requireAcessoModulo(MODULOS.PROCESSOS);
+  return { total: await prisma.rotaProcesso.count() };
+}

@@ -208,6 +208,10 @@ export const MODULOS_CATALOGO = {
       { chave: 'movimentacoes', nome: 'Movimentações', permissoes: [V, C, E] },
       { chave: 'documentos', nome: 'Documentos', permissoes: [V, C, X, EXP] },
       { chave: 'acompanhamento', nome: 'Acompanhamento e Relatórios', permissoes: [V, E, EXP] },
+      // ROTA — Processos Administrativos. Funcionalidade própria, com tabelas
+      // próprias (rota_processos / rota_insumos): não se mistura com os
+      // processos judiciais nem com a Farmácia Judicial.
+      { chave: 'rota', nome: 'Rota (Processos Administrativos)', permissoes: [V, C, E, EXP] },
     ],
   },
 
@@ -375,6 +379,7 @@ const PACOTES = {
       movimentacoes: [V, C, E],
       documentos: [V, C, X, EXP],
       acompanhamento: [V, E, EXP],
+      rota: [V, C, E, EXP],
     },
     [PERFIS.SUPERVISOR]: {
       consulta: [V, EXP],
@@ -385,6 +390,7 @@ const PACOTES = {
       movimentacoes: [V, C, E],
       documentos: [V, EXP],
       acompanhamento: [V, E, EXP],
+      rota: [V, C, E, EXP],
     },
     [PERFIS.OPERADOR]: {
       consulta: [V],
@@ -395,10 +401,12 @@ const PACOTES = {
       catalogo_procedimentos: [V],
       movimentacoes: [V, C, E],
       documentos: [V, C],
+      rota: [V, C, E],
     },
     [PERFIS.CONSULTA]: {
       consulta: [V],
       processo_judicial: [V],
+      rota: [V],
       catalogo_especialidades: [V],
       catalogo_procedimentos: [V],
     },
@@ -408,6 +416,7 @@ const PACOTES = {
       catalogo_especialidades: [V],
       catalogo_procedimentos: [V],
       acompanhamento: [V, EXP],
+      rota: [V, EXP],
     },
   },
 

@@ -1,0 +1,81 @@
+"use client";
+
+// Aba Rota — Processos Administrativos. Duas abas internas no mesmo padrão
+// das demais telas: "Novo Registro" (padrão) e "Consultar Registros".
+
+import { useEffect, useState } from "react";
+import NovoRegistroRota from "./NovoRegistroRota";
+import ConsultarRotas from "./ConsultarRotas";
+import { obterRota } from "./actions";
+import leish from "../../../ccz/Leishmaniose.module.css";
+
+export default function RotaTab({
+  podeCriar = false,
+  podeEditar = false,
+  podeExportar = false,
+}) {
+  const [aba, setAba] = useState("NOVO");
+  const [registroInicial, setRegistroInicial] = useState(null);
+  const [alvoId, setAlvoId] = useState(null);
+
+  // Editar pela consulta: recarrega o registro e volta para a aba de cadastro.
+  useEffect(() => {
+    let cancelado = false;
+    if (!alvoId) return () => {};
+    (async () => {
+      const r = await obterRota(alvoId);
+      if (cancelado || !r?.success) return;
+      setRegistroInicial(r.registro);
+      setAba("NOVO");
+    })();
+    return () => {
+      cancelado = true;
+    };
+  }, [alvoId]);
+
+  const editar = (id) => {
+    if (!podeEditar) return;
+    setAlvoId(null);
+    setAlvoId(id);
+  };
+
+  const aposSalvar = () => {
+    setAlvoId(null);
+    setRegistroInicial(null);
+  };
+
+  return (
+    <div className={leish.wrapper}>
+      <div className="paginaAbas">
+        <button
+          type="button"
+          className={`paginaAba ${aba === "NOVO" ? "paginaAbaAtiva" : ""}`}
+          onClick={() => setAba("NOVO")}
+        >
+          Novo Registro
+        </button>
+        <button
+          type="button"
+          className={`paginaAba ${aba === "CONSULTAR" ? "paginaAbaAtiva" : ""}`}
+          onClick={() => setAba("CONSULTAR")}
+        >
+          Consultar Registros
+        </button>
+      </div>
+
+      {aba === "NOVO" ? (
+        <NovoRegistroRota
+          key={registroInicial?.id || "novo"}
+          registroInicial={registroInicial}
+          onSalvo={aposSalvar}
+        />
+      ) : (
+        <ConsultarRotas
+          podeEditar={podeEditar}
+          podeExportar={podeExportar}
+          onEditar={editar}
+        />
+      )}
+    </div>
+  );
+}
