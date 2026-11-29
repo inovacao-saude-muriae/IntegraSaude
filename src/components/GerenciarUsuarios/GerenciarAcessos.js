@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import styles from "./GerenciarAcessos.module.css";
 import { useConfirm, useNotify } from "@/components/ConfirmDialog";
 
@@ -120,6 +121,8 @@ export default function GerenciarAcessos({
   onVoltar = null,
   rotuloSalvar = "Salvar acessos",
   rotuloVoltar = "Voltar",
+  rodapeExterno = false,
+  renderRodape = null,
 }) {
   const confirm = useConfirm();
   const notify = useNotify();
@@ -446,6 +449,37 @@ export default function GerenciarAcessos({
     : detalhe?.usuario || null;
 
   if (carregando) return <div className={styles.carregando}>Carregando permissões…</div>;
+
+  // Ações do rodapé: no painel modal são renderizadas fora da área de rolagem.
+  const acoesRodape = (
+    <>
+      {onVoltar && (
+        <button type="button" className={styles.botao} onClick={onVoltar}>
+          {rotuloVoltar}
+        </button>
+      )}
+      {!somenteLeitura && (
+        <button
+          type="button"
+          className={styles.botao}
+          onClick={() => carregarUsuario(cpfSelecionado)}
+          disabled={salvando}
+        >
+          Descartar alterações
+        </button>
+      )}
+      {!somenteLeitura && (
+        <button
+          type="button"
+          className={`${styles.botao} ${styles.botaoPrimario}`}
+          onClick={salvar}
+          disabled={salvando}
+        >
+          {salvando ? "Salvando…" : rotuloSalvar}
+        </button>
+      )}
+    </>
+  );
 
   return (
     <div className={styles.pagina}>
@@ -906,36 +940,17 @@ export default function GerenciarAcessos({
               </div>
             )}
 
-            <div className={styles.rodape}>
-              {onVoltar && (
-                <button type="button" className={styles.botao} onClick={onVoltar}>
-                  {rotuloVoltar}
-                </button>
-              )}
-              {!somenteLeitura && (
-                <button
-                  type="button"
-                  className={styles.botao}
-                  onClick={() => carregarUsuario(cpfSelecionado)}
-                  disabled={salvando}
-                >
-                  Descartar alterações
-                </button>
-              )}
-              {!somenteLeitura && (
-                <button
-                  type="button"
-                  className={`${styles.botao} ${styles.botaoPrimario}`}
-                  onClick={salvar}
-                  disabled={salvando}
-                >
-                  {salvando ? "Salvando…" : rotuloSalvar}
-                </button>
-              )}
-            </div>
+            {!renderRodape && <div className={styles.rodape}>{acoesRodape}</div>}
+            {renderRodape && typeof document !== "undefined"
+              ? createPortal(
+                  renderRodape(acoesRodape),
+                  document.getElementById("painel-acessos-rodape") || document.body
+                )
+              : null}
           </div>
         </div>
       )}
     </div>
   );
 }
+

@@ -45,9 +45,8 @@ export default function GerenciarUsuarios() {
   // ── Lista, painel e credenciais ─────────────────────────────────────────
   const [usuarios, setUsuarios] = useState([]);
   const [carregandoUsuarios, setCarregandoUsuarios] = useState(false);
-  // Menu "Mais ações" e expansão dos módulos por linha (só apresentação).
+  // Menu "Mais ações" (só apresentação).
   const [menuAcoes, setMenuAcoes] = useState(null);
-  const [modulosExpandidos, setModulosExpandidos] = useState(() => new Set());
   const menuAcoesRef = useRef(null);
   const fecharMenuAcoes = useCallback(() => setMenuAcoes(null), []);
 
@@ -859,7 +858,7 @@ export default function GerenciarUsuarios() {
                   <col className={styles.colNome} />
                   <col className={styles.colCpf} />
                   <col className={styles.colCargo} />
-                  <col className={styles.colModulos} />
+                  
                   <col className={styles.colSituacao} />
                   <col className={styles.colAcoes} />
                 </colgroup>
@@ -868,19 +867,13 @@ export default function GerenciarUsuarios() {
                     <th>Nome</th>
                     <th>CPF</th>
                     <th>Cargo</th>
-                    <th>Módulos e perfis</th>
+
                     <th>Situação</th>
                     <th>Ações</th>
                   </tr>
                 </thead>
                 <tbody>
                   {usuariosPaginados.map((user) => {
-                    const modulosAtivos = (user.modulos || []).filter((m) => m.ativo !== false);
-                    const semAcessos = modulosAtivos.length === 0;
-                    const expandido = modulosExpandidos.has(user.cpf);
-                    // Até três badges na linha; o restante no indicador "+N módulos".
-                    const visiveis = expandido ? modulosAtivos : modulosAtivos.slice(0, 3);
-                    const ocultos = modulosAtivos.length - visiveis.length;
                     const menuAberto = menuAcoes === user.cpf;
                     return (
                       <tr key={user.cpf} className={!user.ativo ? styles.inactiveRow : ""}>
@@ -889,37 +882,6 @@ export default function GerenciarUsuarios() {
                         </td>
                         <td className={styles.cpfCell} data-rotulo="CPF">{formataCpf(user.cpf)}</td>
                         <td className={styles.cargoCell} data-rotulo="Cargo">{user.cargo || "—"}</td>
-                        <td className={styles.modulosTd} data-rotulo="Módulos e perfis">
-                          {semAcessos ? (
-                            <span className={styles.badgeSemAcesso}>
-                              Sem acessos configurados
-                            </span>
-                          ) : (
-                            <div className={styles.modulosCell}>
-                              {visiveis.map((m) => (
-                                <span key={m.modulo} className={styles.moduloTag}>
-                                  {m.nome}
-                                  <strong>{m.perfil}</strong>
-                                </span>
-                              ))}
-                              {modulosAtivos.length > 3 && (
-                                <button
-                                  type="button"
-                                  className={styles.moduloMais}
-                                  onClick={() => alternarModulos(user.cpf)}
-                                  aria-expanded={expandido}
-                                  title={
-                                    expandido
-                                      ? "Recolher módulos"
-                                      : `Ver todos os ${modulosAtivos.length} módulos`
-                                  }
-                                >
-                                  {expandido ? "Ver menos" : `+${ocultos} módulo${ocultos > 1 ? "s" : ""}`}
-                                </button>
-                              )}
-                            </div>
-                          )}
-                        </td>
                         <td data-rotulo="Situação">
                           <div className={styles.situacaoCell}>
                             <span

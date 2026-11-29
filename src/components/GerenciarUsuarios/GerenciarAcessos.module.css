@@ -152,7 +152,7 @@
 /* ── Área de trabalho (3 áreas) ───────────────────────────────────────── */
 .areaTrabalho {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   gap: 18px;
   align-items: start;
 }
@@ -320,7 +320,7 @@
 
 .perfis {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
   gap: 8px;
 }
 .perfil {
@@ -553,53 +553,54 @@
 .painelFundo {
   position: fixed;
   inset: 0;
-  z-index: 900;
+  z-index: 10060;
   background: rgba(10, 38, 57, 0.55);
   backdrop-filter: blur(2px);
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: center;
-  padding: 28px 20px 40px;
-  overflow-y: auto;
+  padding: 24px;
+  overflow: hidden;
 }
 .painel {
   width: min(1180px, 100%);
+  max-height: 90vh;
   background: #f7f9fc;
-  border-radius: 18px;
+  border-radius: 16px;
   box-shadow: 0 24px 60px rgba(10, 38, 57, 0.35);
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  max-height: calc(100vh - 68px);
 }
 .painelTopo {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  padding: 18px 22px;
+  padding: 16px 20px;
   background: radial-gradient(ellipse at 100% 80%, #154758, transparent 65%), #0a2639;
   color: #fff;
+  flex: 0 0 auto;
 }
-.painelTitulo { font-size: 18px; font-weight: 700; margin: 0; color: #fff; }
+.painelTitulo { font-size: 17px; font-weight: 700; margin: 0; color: #fff; line-height: 1.3; }
 .painelSub { font-size: 12.5px; color: #c8dbe4; margin-top: 4px; }
 .painelResumo {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: 9px;
+  margin-top: 8px;
 }
 .painelMedalha {
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 600;
-  padding: 3px 9px;
+  padding: 2px 9px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.14);
   color: #eaf4f8;
   border: 1px solid rgba(255, 255, 255, 0.18);
 }
 .painelSemModulo {
-  font-size: 11.5px;
+  font-size: 11px;
   font-style: italic;
   color: #ffd9a8;
 }
@@ -608,23 +609,39 @@
   border: 1px solid rgba(255, 255, 255, 0.35);
   background: rgba(255, 255, 255, 0.08);
   color: #fff;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
   font-size: 18px;
   line-height: 1;
   cursor: pointer;
   flex: 0 0 auto;
 }
 .painelFechar:hover { background: rgba(255, 255, 255, 0.2); }
+/* Única área com rolagem: o corpo. Cabeçalho e rodapé ficam fixos. */
 .painelCorpo {
-  padding: 18px 22px 24px;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
-  max-height: calc(100vh - 170px);
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+}
+.painelCorpo :global(.acessosConteudo) { padding: 16px 20px 4px; }
+.painelRodape {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 12px 20px;
+  background: #fff;
+  border-top: 1px solid #e3e8ef;
+}
+@media (max-width: 900px) {
+  .painelFundo { padding: 12px; }
+  .painel { max-height: 92vh; }
 }
 @media (max-width: 700px) {
-  .painelFundo { padding: 0; }
-  .painel { border-radius: 0; min-height: 100vh; }
-  .painelCorpo { max-height: none; }
+  .painelFundo { padding: 8px; }
+  .painel { border-radius: 12px; }
   .identGrid { grid-template-columns: minmax(0, 1fr); }
 }

@@ -21,16 +21,6 @@ const p = await c.newPage();
 await p.goto("http://localhost:3000/gerenciamento/usuarios", { waitUntil: "networkidle" });
 await p.waitForTimeout(1800);
 
-// 3) Expansão dos badges do usuário com vários módulos
-const mais = p.locator("[class*=moduloMais]").first();
-ok(await mais.count() === 1, "indicador '+N módulos' presente para usuário com 4 módulos");
-const antes = await p.locator("tbody tr").first().locator("[class*=moduloTag]").count();
-await mais.click(); await p.waitForTimeout(250);
-const depois = await p.locator("tbody tr").first().locator("[class*=moduloTag]").count();
-ok(antes === 3 && depois > 3, `badges expandidos de ${antes} para ${depois} sem sair da página`);
-await p.locator("tbody tr").first().screenshot({ path: `${dir}/1-badges-expandidos.png` });
-await p.locator("[class*=moduloMais]").first().click(); await p.waitForTimeout(250);
-ok(await p.locator("tbody tr").first().locator("[class*=moduloTag]").count() === 3, "indicador recolhe os badges");
 
 // 4) Botão Acessos abre o painel
 await p.locator("tbody tr").nth(1).getByRole("button", { name: /Acessos/ }).click();

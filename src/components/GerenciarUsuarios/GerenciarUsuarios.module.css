@@ -588,12 +588,12 @@
 }
 
 /* Larguras proporcionais das 6 colunas (fonte única do dimensionamento). */
-.colNome { width: 21%; }
-.colCpf { width: 12%; }
-.colCargo { width: 12%; }
-.colModulos { width: 29%; }
-.colSituacao { width: 10%; }
-.colAcoes { width: 16%; }
+/* 5 colunas, somando 100%: a área de "Módulos e perfis" foi redistribuída. */
+.colNome { width: 33%; }
+.colCpf { width: 15%; }
+.colCargo { width: 21%; }
+.colSituacao { width: 12%; }
+.colAcoes { width: 19%; }
 
 .table {
   width: 100%;

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { createPortal } from "react-dom";
 import styles from "./GerenciarAcessos.module.css";
 import GerenciarAcessos, { formataCpf } from "./GerenciarAcessos";
 
@@ -29,8 +30,9 @@ export default function PainelAcessos({ usuario, catalogo, onFechar, onSalvo }) 
   }, [onFechar]);
 
   const modulos = (usuario?.modulos || []).filter((m) => m.ativo !== false);
+  if (typeof document === "undefined") return null;
 
-  return (
+  return createPortal(
     <div
       className={styles.painelFundo}
       role="presentation"
@@ -52,11 +54,9 @@ export default function PainelAcessos({ usuario, catalogo, onFechar, onSalvo }) 
               {modulos.length === 0 ? (
                 <span className={styles.painelSemModulo}>Sem acessos configurados</span>
               ) : (
-                modulos.map((m) => (
-                  <span key={m.modulo} className={styles.painelMedalha}>
-                    {m.nome} · {m.perfil}
-                  </span>
-                ))
+                <span className={styles.painelMedalha}>
+                  {modulos.length} {modulos.length === 1 ? "módulo ativo" : "módulos ativos"}
+                </span>
               )}
             </div>
           </div>
@@ -72,15 +72,20 @@ export default function PainelAcessos({ usuario, catalogo, onFechar, onSalvo }) 
         </div>
 
         <div className={styles.painelCorpo}>
-          <GerenciarAcessos
-            cpf={usuario?.cpf || null}
-            modo="edicao"
-            catalogo={catalogo}
-            mostrarLista={false}
-            onSalvo={onSalvo}
-          />
+          <div className="acessosConteudo">
+            <GerenciarAcessos
+              cpf={usuario?.cpf || null}
+              modo="edicao"
+              catalogo={catalogo}
+              mostrarLista={false}
+              onSalvo={onSalvo}
+              renderRodape={(acoes) => <div className={styles.painelRodape}>{acoes}</div>}
+            />
+          </div>
         </div>
+        <div id="painel-acessos-rodape" className={styles.painelRodape} />
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

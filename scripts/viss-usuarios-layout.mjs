@@ -32,7 +32,7 @@ for (const [w, h] of [[1440, 900], [1366, 768], [1280, 720], [768, 1024], [390, 
       const cr = card?.getBoundingClientRect();
       const linhas = [...document.querySelectorAll("tbody tr")].map((tr) => ({
         h: Math.round(tr.getBoundingClientRect().height),
-        badges: tr.querySelectorAll("[class*=moduloTag]").length,
+        colunas: tr.children.length,
       }));
       const alturasBtn = [...document.querySelectorAll("[class*=sectionHeaderAcoes] button")].map((x) => Math.round(x.getBoundingClientRect().height));
       const filtros = [...document.querySelectorAll("[class*=searchFiltersBar] > *")].map((x) => Math.round(x.getBoundingClientRect().width));
@@ -57,11 +57,10 @@ for (const [w, h] of [[1440, 900], [1366, 768], [1280, 720], [768, 1024], [390, 
         tabela: tabela ? Math.round(tabela.width) : null,
         acoesOk: acoes.every(Boolean),
         rolagemH: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
-        maisIndicador: document.querySelectorAll("[class*=moduloMais]").length,
       };
     });
     console.log(`\n[${tag}] card=${r.card?.w}px fundo=${r.card?.fundo} raio=${r.card?.raio}`);
-    console.log(`  linhas=${r.linhas.map((l) => l.h + "px/" + l.badges + "b").join(" ")} | indicadores=${r.maisIndicador}`);
+    console.log(`  linhas=${r.linhas.map((l) => l.h + "px/" + l.colunas + "c").join(" ")}`);
     console.log(`  botões=${r.alturasBtn.join(",")}px | filtros=${r.filtros.join("/")}px | tabela=${r.tabela}px`);
     ok(r.alturasBtn.length > 0 && new Set(r.alturasBtn).size === 1, `${tag}: botões do cabeçalho com altura uniforme`);
     // Linha do usuário com 4+ módulos expande com o indicador; o limite é das demais.
@@ -73,7 +72,7 @@ for (const [w, h] of [[1440, 900], [1366, 768], [1280, 720], [768, 1024], [390, 
     } else {
       ok(true, `${tag}: cartões empilhados (máx ${Math.max(...r.linhas.map((l) => l.h))}px)`);
     }
-    ok(r.linhas.every((l) => l.badges <= 3), `${tag}: no máximo 3 badges por linha`);
+    ok(r.linhas.every((l) => l.colunas === 5), `${tag}: 5 colunas por linha (sem Módulos e Perfis)`);
     ok(r.acoesOk, `${tag}: ações dentro da célula`);
     ok(!r.rolagemH, `${tag}: sem rolagem horizontal na página`);
     await p.screenshot({ path: `${dir}/usuarios-${w}x${h}${recolhido ? "-recolhido" : ""}.png`, fullPage: false });
