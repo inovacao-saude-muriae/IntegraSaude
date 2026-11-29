@@ -7,7 +7,6 @@ import { useEffect, useState } from "react";
 import NovoRegistroRota from "./NovoRegistroRota";
 import ConsultarRotas from "./ConsultarRotas";
 import { obterRota } from "./actions";
-import leish from "../../../ccz/Leishmaniose.module.css";
 
 export default function RotaTab({
   podeCriar = false,
@@ -45,7 +44,7 @@ export default function RotaTab({
   };
 
   return (
-    <div className={leish.wrapper}>
+    <div className="leishWrapper">
       <div className="paginaAbas">
         <button
           type="button"

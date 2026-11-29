@@ -159,6 +159,10 @@ export default function NovoRegistroRota({ registroInicial = null, onSalvo }) {
 
   return (
     <form onSubmit={handleSubmit} className={styles.container}>
+      {/* Container branco único do cadastro (mesmo padrão dos demais módulos:
+          fundo branco, borda sutil, cantos arredondados e padding interno).
+          As abas permanecem FORA dele, em RotaTab. */}
+      <div className={styles.mainWrapper}>
       {erro && (
         <div className={styles.avisoErro}>
           <span>{erro}</span>
@@ -393,6 +397,7 @@ export default function NovoRegistroRota({ registroInicial = null, onSalvo }) {
         >
           {salvando ? "Salvando..." : "Salvar Registro"}
         </button>
+      </div>
       </div>
     </form>
   );
