@@ -85,21 +85,26 @@ for (const [w, h] of [[1280, 720], [1366, 768], [1440, 900], [1920, 1080]]) {
         const cota = [...t.querySelectorAll("tbody tr td:nth-child(5)")].map((td) => {
           const el = td.querySelector("span");
           if (!el) return null;
-          const partes = el.innerText.trim().split(/\s+/);
           const linhas = el.getClientRects().length;
           // quebra no meio de uma palavra: alguma palavra ocupa duas linhas
-          const quebraPalavra = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim().split(/\s+/).some((w) => {
-            const rg = document.createRange(); const i = el.innerText.indexOf(w);
-            rg.setStart(n, n.textContent.indexOf(w)); rg.setEnd(n, n.textContent.indexOf(w) + w.length);
-            return rg.getClientRects().length > 1;
-          }));
-          return { texto: el.innerText.trim(), truncada: el.scrollWidth > el.clientWidth + 1, quebraPalavra, linhas, partes: partes.length };
+          return { texto: el.innerText.trim(), truncada: el.scrollWidth > el.clientWidth + 1, linhas };
         });
         const dataFat = [...t.querySelectorAll('tbody input[type="date"]')].map((i) => Math.round(i.getBoundingClientRect().width));
-        const botoes = [...t.querySelectorAll("tbody tr:first-child td:last-child button")].map((b) => ({
-          texto: b.innerText.trim(),
-          dentro: b.getBoundingClientRect().right <= cr.right + 1,
-        }));
+        // rolagem horizontal real: tabela maior que o container e acessível por scroll
+        const rolavel = t.scrollWidth > c.clientWidth + 1;
+        // "dentro": o botão não ultrapassa a própria célula nem a tabela.
+        // (com rolagem interna a borda visível do container corta a coluna
+        // até o usuário rolar — isso não é estouro).
+        const tr1 = t.querySelector("tbody tr");
+        const tdAcao = tr1 ? tr1.lastElementChild.getBoundingClientRect() : null;
+        const tabelaRect = t.getBoundingClientRect();
+        const botoes = [...t.querySelectorAll("tbody tr:first-child td:last-child button")].map((b) => {
+          const bb = b.getBoundingClientRect();
+          return {
+            texto: b.innerText.trim(),
+            dentro: bb.right <= tdAcao.right + 1 && bb.right <= tabelaRect.right + 1 && bb.left >= tdAcao.left - 1,
+          };
+        });
         return {
           ths,
           estouros: [...new Set(estouros)],
@@ -110,6 +115,7 @@ for (const [w, h] of [[1280, 720], [1366, 768], [1440, 900], [1920, 1080]]) {
           container: Math.round(cr.width),
           overflowX: getComputedStyle(c).overflowX,
           rolagemPagina: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          rolavel,
           colunas: celulas[0] || [],
         };
       });
@@ -119,7 +125,10 @@ for (const [w, h] of [[1280, 720], [1366, 768], [1440, 900], [1920, 1080]]) {
       teste(!r.ths.includes("Cód. Reg."), `Sem Cód. Reg. (${r.ths.filter(Boolean).join(" | ")})`);
       teste(r.rolagemPagina <= 2, `Sem rolagem na página (${r.rolagemPagina}px)`);
       teste(r.estouros.length === 0, `Nada estourando a célula ${r.estouros.length ? JSON.stringify(r.estouros) : ""}`);
-      teste(r.tabela <= r.container + 2 || ["auto", "scroll"].includes(r.overflowX), `Tabela ${r.tabela}px / container ${r.container}px`);
+      teste(
+        r.tabela <= r.container + 2 || (r.rolavel && ["auto", "scroll"].includes(r.overflowX)),
+        `Tabela ${r.tabela}px / container ${r.container}px${r.rolavel ? " (rolagem interna)" : ""}`,
+      );
       if (nome === "fila") {
         const textos = r.botoes.map((b) => b.texto);
         teste(!textos.includes("Cancelar"), `Cancelar ausente da listagem (${textos.join(", ")})`);
@@ -127,7 +136,8 @@ for (const [w, h] of [[1280, 720], [1366, 768], [1440, 900], [1920, 1080]]) {
       }
       if (nome === "liberados") {
         teste(r.cota.every((c) => c && !c.truncada), `Cota sem reticências (${r.cota.map((c) => c && c.texto).join(" / ")})`);
-        teste(r.cota.every((c) => c && !c.quebraPalavra), `Cota quebra só entre palavras (${r.cota.map((c) => c && c.linhas).join(",")} linha(s))`);
+        // nome da cota em uma única linha (sem quebra no meio da palavra)
+        teste(r.cota.every((c) => c && c.linhas === 1), `Cota em linha única (${r.cota.map((c) => c && c.linhas).join(",")})`);
         teste(r.dataFatMin === null || r.dataFatMin >= 110, `Data Faturado visível (${r.dataFatMin}px)`);
         teste(r.botoes.every((b) => b.dentro), "Botão Editar dentro da tabela");
       }
@@ -138,6 +148,15 @@ for (const [w, h] of [[1280, 720], [1366, 768], [1440, 900], [1920, 1080]]) {
         return { x: 0, y: Math.max(0, Math.round(b.top + window.scrollY) - 60), width: 1920, height: Math.round(b.height) + 90 };
       });
       await page.screenshot({ path: path.join(OUT, `${nome}-${w}x${h}${recolhido ? "-recolhido" : ""}.png`), clip: tb, fullPage: true });
+      if (nome === "liberados") {
+        // visão com a rolagem interna levada ao fim (botão Editar visível)
+        await page.evaluate(() => {
+          const c = document.querySelector("main table").parentElement;
+          c.scrollLeft = c.scrollWidth;
+        });
+        await page.waitForTimeout(400);
+        await page.screenshot({ path: path.join(OUT, `liberados-${w}x${h}${recolhido ? "-recolhido" : ""}-rolado.png`), clip: tb, fullPage: true });
+      }
       await ctx.close();
     }
   }

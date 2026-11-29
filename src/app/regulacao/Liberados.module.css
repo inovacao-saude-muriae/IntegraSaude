@@ -97,7 +97,11 @@
 }
 
 .table {
+  /* table-layout: fixed + min-width: a tabela ocupa toda a largura quando há
+     espaço e, quando não há, mantém a largura mínima e rola no container —
+     em vez de comprimir as colunas. As larguras vêm do <colgroup>. */
   width: 100%;
+  min-width: 1040px;
   table-layout: fixed;
   border-collapse: collapse;
   text-align: left;
@@ -123,23 +127,9 @@
   overflow-wrap: anywhere;
 }
 
-/* Larguras proporcionais para notebook (seleção 40px vem do JSX).
-   Colunas: 1 seleção | 2 Paciente | 3 Procedimento | 4 Data Liberação |
-   5 Cota | 6 Competência | 7 Data Faturado | 8 Ações */
-.table th:nth-child(2),
-.table td:nth-child(2) { width: 24%; }
-.table th:nth-child(3),
-.table td:nth-child(3) { width: 20%; }
-.table th:nth-child(4),
-.table td:nth-child(4) { width: 7.5rem; }
-.table th:nth-child(5),
-.table td:nth-child(5) { width: 9.5rem; }
-.table th:nth-child(6),
-.table td:nth-child(6) { width: 6rem; }
-.table th:nth-child(7),
-.table td:nth-child(7) { width: 9.5rem; }
-.table th:nth-child(8),
-.table td:nth-child(8) { width: 6.5rem; }
+/* Colunas: 1 seleção | 2 Paciente | 3 Procedimento | 4 Data Liberação |
+   5 Cota | 6 Competência | 7 Data Faturado | 8 Ações.
+   As larguras são definidas no <colgroup> de Liberados.js. */
 
 .selectedRow {
   background-color: #f0fdf4 !important;
@@ -208,6 +198,7 @@
   font-size: 0.72rem;
   font-weight: 700;
   line-height: 1.25;
+  letter-spacing: 0;
   color: #1e40af;
   background-color: #dbeafe;
   border-radius: 0.25rem;
@@ -220,11 +211,12 @@
 
 .dateInput {
   width: 100%;
-  min-width: 0;
+  /* Reserva o espaço do calendário nativo; abaixo disso o ícone é cortado. */
+  min-width: 8.75rem;
   height: 34px;
   box-sizing: border-box;
-  padding: 0 0.25rem;
-  font-size: 0.75rem;
+  padding: 0 0.375rem;
+  font-size: 0.8125rem;
   border: 1px solid #cbd5e1;
   border-radius: 0.375rem;
   outline: none;
@@ -246,6 +238,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  padding-inline: 0.75rem;
 }
 
 .iconBtn {

@@ -128,9 +128,21 @@ export default function Liberados({
       ) : (
         <div className={styles.tableContainer}>
           <table className={styles.table}>
+            {/* Larguras declaradas aqui: são a única fonte do dimensionamento
+                (antes ficavam em nth-child, frágeis a qualquer coluna nova). */}
+            <colgroup>
+              <col style={{ width: "40px" }} />
+              <col style={{ width: "17rem" }} />
+              <col style={{ width: "12rem" }} />
+              <col style={{ width: "7rem" }} />
+              <col style={{ width: "9.5rem" }} />
+              <col style={{ width: "6rem" }} />
+              <col style={{ width: "9.5rem" }} />
+              <col style={{ width: "7.5rem" }} />
+            </colgroup>
             <thead>
               <tr>
-                <th style={{ width: "40px", textAlign: "center" }}>
+                <th style={{ textAlign: "center" }}>
                   <input
                     type="checkbox"
                     onChange={handleSelectAll}
