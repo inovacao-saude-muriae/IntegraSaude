@@ -2,9 +2,22 @@
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: 1.25rem;
   color: #1e293b;
   box-sizing: border-box;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 1.5rem;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  min-width: 0;
+}
+
+@media (max-width: 700px) {
+  .container {
+    padding: 1rem;
+    gap: 1rem;
+  }
 }
 
 .header {
@@ -35,30 +48,26 @@
 }
 
 .btnNovoUsuario {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.75rem 1.5rem;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0 0.9rem;
   background: #2563eb;
   color: #ffffff;
-  border: none;
+  border: 1px solid #2563eb;
   border-radius: 8px;
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background 0.15s, border-color 0.15s;
   white-space: nowrap;
-  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.2);
+  box-sizing: border-box;
 }
 
 .btnNovoUsuario:hover {
   background: #1d4ed8;
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
-}
-
-.btnNovoUsuario:active {
-  transform: translateY(0);
+  border-color: #1d4ed8;
 }
 
 /* Alert Messages */
@@ -378,11 +387,6 @@
 }
 
 @media (max-width: 640px) {
-  .container {
-    padding: 1.25rem;
-    border-radius: 8px;
-  }
-
   .headerContent {
     flex-direction: column;
     align-items: stretch;
@@ -418,34 +422,49 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 1.5rem;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 0;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #e2e8f0;
 }
 
 .sectionHeaderAcoes {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.5rem;
+  flex-wrap: wrap;
 }
 
 .sectionHeader h2 {
-  font-size: 1.5rem;
+  font-size: 1.125rem;
   font-weight: 700;
-  color: #0f172a;
+  color: #1e3a8a;
   margin: 0;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
+}
+
+/* Altura única de 38 px para os dois botões do cabeçalho */
+.sectionHeaderAcoes .btnNovoUsuario,
+.refreshButton {
+  height: 38px;
+  padding: 0 0.9rem;
+  font-size: 0.875rem;
+  border-radius: 8px;
+  white-space: nowrap;
 }
 
 .searchFiltersBar {
-  display: flex;
-  gap: 1rem;
-  margin-bottom: 1.5rem;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.75rem;
   align-items: center;
+  min-width: 0;
 }
 
 .searchBox {
-  flex: 1;
-  min-width: 280px;
+  min-width: 0;
+  height: 40px;
   position: relative;
   display: flex;
   align-items: center;
@@ -454,7 +473,8 @@
   background: #ffffff;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
-  transition: all 0.2s;
+  box-sizing: border-box;
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
 
 .searchBox:focus-within {
@@ -469,7 +489,9 @@
 
 .searchInput {
   flex: 1;
-  padding: 0.75rem 0;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
   border: none;
   outline: none;
   font-size: 0.9rem;
@@ -482,16 +504,20 @@
 }
 
 .filterSelect {
-  min-width: 200px;
-  padding: 0.75rem 1rem;
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  padding: 0 0.6rem;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
   font-size: 0.875rem;
   color: #334155;
   background: #ffffff;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: border-color 0.15s, box-shadow 0.15s;
   outline: none;
+  box-sizing: border-box;
+  text-overflow: ellipsis;
 }
 
 .filterSelect:hover {
@@ -503,31 +529,35 @@
   box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
 }
 
-@media (max-width: 768px) {
+@media (max-width: 1100px) {
   .searchFiltersBar {
-    flex-direction: column;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
+  .searchBox {
+    grid-column: 1 / -1;
+  }
+}
 
-  .searchBox,
-  .filterSelect {
-    width: 100%;
-    min-width: unset;
+@media (max-width: 640px) {
+  .searchFiltersBar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .searchBox {
+    grid-column: auto;
   }
 }
 
 .refreshButton {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.625rem 1rem;
+  justify-content: center;
+  gap: 0.4rem;
   background: #ffffff;
   color: #475569;
   border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  font-size: 0.875rem;
-  font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s;
+  box-sizing: border-box;
+  transition: background 0.15s, border-color 0.15s;
 }
 
 .refreshButton:hover:not(:disabled) {
@@ -550,17 +580,26 @@
 }
 
 .tableContainer {
-  overflow-x: auto;
+  overflow: visible;
   background: #ffffff;
   border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+  border-radius: 10px;
+  min-width: 0;
 }
+
+/* Larguras proporcionais das 6 colunas (fonte única do dimensionamento). */
+.colNome { width: 21%; }
+.colCpf { width: 12%; }
+.colCargo { width: 12%; }
+.colModulos { width: 29%; }
+.colSituacao { width: 10%; }
+.colAcoes { width: 16%; }
 
 .table {
   width: 100%;
   border-collapse: collapse;
   font-size: 0.875rem;
+  table-layout: fixed;
 }
 
 .table thead {
@@ -569,7 +608,7 @@
 }
 
 .table th {
-  padding: 0.875rem 1rem;
+  padding: 0.65rem 0.6rem;
   text-align: left;
   font-weight: 600;
   color: #475569;
@@ -588,8 +627,10 @@
 }
 
 .table td {
-  padding: 1rem;
+  padding: 0.55rem 0.6rem;
   color: #334155;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
 }
 
 .inactiveRow {
@@ -602,14 +643,13 @@
 }
 
 .nameCell {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
+  min-width: 0;
 }
 
 .userName {
   font-weight: 600;
   color: #0f172a;
+  line-height: 1.3;
 }
 
 .userUsername {
@@ -651,7 +691,7 @@
 .statusAtivo,
 .statusInativo {
   display: inline-block;
-  padding: 0.375rem 0.75rem;
+  padding: 0.2rem 0.55rem;
   border-radius: 999px;
   font-size: 0.75rem;
   font-weight: 600;
@@ -673,22 +713,101 @@
 
 .actionButtons {
   display: flex;
-  gap: 0.5rem;
-  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  flex-wrap: nowrap;
 }
 
 .actionButtons button {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 0.375rem;
-  padding: 0.5rem 0.75rem;
+  justify-content: center;
+  gap: 0.3rem;
+  height: 30px;
+  padding: 0 0.55rem;
   border: 1px solid;
   border-radius: 6px;
   font-size: 0.8125rem;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
   white-space: nowrap;
+  box-sizing: border-box;
+}
+
+/* Menu "Mais ações" */
+.menuWrapper {
+  position: relative;
+  display: inline-flex;
+}
+
+.btnMaisAcoes {
+  width: 30px;
+  padding: 0 !important;
+  background: #ffffff;
+  color: #475569;
+  border-color: #cbd5e1 !important;
+}
+
+.btnMaisAcoes:hover:not(:disabled) {
+  background: #f1f5f9;
+  color: #1e293b;
+  border-color: #94a3b8 !important;
+}
+
+.btnMaisAcoes[aria-expanded="true"] {
+  background: #eef4fb;
+  color: #1d4ed8;
+  border-color: #93b4dd !important;
+}
+
+.menuAcoes {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 60;
+  min-width: 11rem;
+  display: flex;
+  flex-direction: column;
+  padding: 0.25rem;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
+}
+
+.menuItem {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.45rem;
+  width: 100%;
+  height: 32px;
+  padding: 0 0.55rem;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #334155;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.menuItem:hover:not(:disabled) {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.menuItem:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.menuItemPerigo:hover:not(:disabled) {
+  background: #fef2f2;
+  color: #b91c1c;
 }
 
 .btnEdit {
@@ -886,14 +1005,7 @@
 
 @media (max-width: 768px) {
   .sectionHeader {
-    flex-direction: column;
-    gap: 1rem;
     align-items: flex-start;
-  }
-
-  .refreshButton {
-    width: 100%;
-    justify-content: center;
   }
 
   .tableContainer {
@@ -906,16 +1018,21 @@
 
   .table th,
   .table td {
-    padding: 0.75rem 0.5rem;
+    padding: 0.55rem 0.5rem;
   }
+}
 
-  .actionButtons {
-    flex-direction: column;
+/* Rolagem horizontal apenas dentro da tabela, em telas pequenas.
+   Abaixo de 700 px a tabela vira cartões empilhados (regra no fim do arquivo),
+   por isso a largura mínima vale só entre 701 e 1000 px. */
+@media (min-width: 701px) and (max-width: 1000px) {
+  .tableContainer {
+    overflow-x: auto;
   }
-
-  .actionButtons button {
-    width: 100%;
-    justify-content: center;
+  /* globals.css impõe min-width: 600px a tabelas sem .cadTabela em telas
+     <=768 px; a largura real precisa ser maior para as 6 colunas caberem. */
+  .table {
+    min-width: 860px !important;
   }
 }
 
@@ -978,22 +1095,29 @@
 }
 
 /* Coluna de módulos e perfis */
+.modulosTd {
+  min-width: 0;
+}
+
 .modulosCell {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  max-width: 340px;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
 }
 .moduloTag {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font-size: 11.5px;
-  padding: 3px 9px;
+  gap: 4px;
+  font-size: 11px;
+  line-height: 1.25;
+  padding: 2px 7px;
   border-radius: 999px;
   background: #eef4fb;
   color: #12376b;
   border: 1px solid #d7e6f7;
+  max-width: 100%;
 }
 .moduloTag strong {
   font-weight: 700;
@@ -1002,6 +1126,28 @@
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }
+.moduloMais {
+  appearance: none;
+  border: 1px dashed #c3d4e8;
+  background: #ffffff;
+  color: #1d4ed8;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.25;
+  padding: 2px 8px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.moduloMais:hover {
+  background: #f1f6fd;
+  border-color: #93b4dd;
+}
+.moduloMais:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 1px;
+}
+
 .badgeSemAcesso {
   display: inline-flex;
   align-items: center;
@@ -1019,8 +1165,12 @@
 .situacaoCell {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
   align-items: flex-start;
+}
+
+.table td:nth-child(5) {
+  text-align: left;
 }
 .statusPendente {
   font-size: 11px;
@@ -1031,8 +1181,16 @@
   border-radius: 999px;
   padding: 2px 8px;
 }
-.cpfCell { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.cargoCell { color: #475467; font-size: 13px; }
+.cpfCell {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  font-size: 0.8125rem;
+}
+.cargoCell {
+  color: #475467;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
 
 /* Etapa 2 do cadastro: respiro em volta do editor de acessos */
 .etapaAcessos {
@@ -1067,6 +1225,20 @@
     box-shadow: none;
     background: transparent;
     overflow-x: visible;
+  }
+  .table {
+    min-width: 0 !important;
+  }
+  .table colgroup {
+    display: none;
+  }
+  .actionButtons {
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+  .menuAcoes {
+    right: auto;
+    left: 0;
   }
   .table,
   .table tbody,

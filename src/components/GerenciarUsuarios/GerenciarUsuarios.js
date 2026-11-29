@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import styles from "./GerenciarUsuarios.module.css";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { mascararTelefone } from "@/lib/telefone";
@@ -45,6 +45,35 @@ export default function GerenciarUsuarios() {
   // ── Lista, painel e credenciais ─────────────────────────────────────────
   const [usuarios, setUsuarios] = useState([]);
   const [carregandoUsuarios, setCarregandoUsuarios] = useState(false);
+  // Menu "Mais ações" e expansão dos módulos por linha (só apresentação).
+  const [menuAcoes, setMenuAcoes] = useState(null);
+  const [modulosExpandidos, setModulosExpandidos] = useState(() => new Set());
+  const menuAcoesRef = useRef(null);
+  const fecharMenuAcoes = useCallback(() => setMenuAcoes(null), []);
+
+  useEffect(() => {
+    if (!menuAcoes) return;
+    const aoClicarFora = (e) => {
+      if (menuAcoesRef.current && !menuAcoesRef.current.contains(e.target)) setMenuAcoes(null);
+    };
+    const aoTeclar = (e) => {
+      if (e.key === "Escape") setMenuAcoes(null);
+    };
+    document.addEventListener("mousedown", aoClicarFora);
+    document.addEventListener("keydown", aoTeclar);
+    return () => {
+      document.removeEventListener("mousedown", aoClicarFora);
+      document.removeEventListener("keydown", aoTeclar);
+    };
+  }, [menuAcoes]);
+
+  const alternarModulos = (cpfAlvo) =>
+    setModulosExpandidos((atual) => {
+      const proximo = new Set(atual);
+      if (proximo.has(cpfAlvo)) proximo.delete(cpfAlvo);
+      else proximo.add(cpfAlvo);
+      return proximo;
+    });
   const [catalogo, setCatalogo] = useState(null);
   const [meuCpf, setMeuCpf] = useState(null);
   const [painel, setPainel] = useState(null); // usuário com o painel de acessos aberto
@@ -454,9 +483,12 @@ export default function GerenciarUsuarios() {
   // ── Filtros e paginação ─────────────────────────────────────────────────
   const usuariosFiltrados = usuarios.filter((user) => {
     if (buscaUsuario) {
-      const termo = buscaUsuario.toLowerCase();
+      const termo = buscaUsuario.trim().toLowerCase();
+      const somenteDigitos = termo.replace(/\D/g, "");
       const nomeMatch = user.nome?.toLowerCase().includes(termo);
-      const cpfMatch = user.cpf?.replace(/\D/g, "").includes(termo.replace(/\D/g, ""));
+      const cpfMatch = somenteDigitos
+        ? (user.cpf || "").replace(/\D/g, "").includes(somenteDigitos)
+        : false;
       if (!nomeMatch && !cpfMatch) return false;
     }
     if (filtroModulo && !(user.ativos || []).includes(filtroModulo)) return false;
@@ -476,9 +508,14 @@ export default function GerenciarUsuarios() {
     resetPage,
   } = usePagination(usuariosFiltrados, 20);
 
+  // resetPage não é memoizado pelo hook; chamá-lo no corpo do componente
+  // provocava um novo render a cada render e a lista ficava presa. O efeito
+  // roda só quando os filtros mudam de fato.
   useEffect(() => {
     resetPage();
-  }, [buscaUsuario, filtroModulo, filtroStatus, resetPage]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [buscaUsuario, filtroModulo, filtroStatus]);
+
 
   return (
     <div className={styles.container}>
@@ -744,7 +781,7 @@ export default function GerenciarUsuarios() {
           <div className={styles.sectionHeaderAcoes}>
             {!mostrarFormulario && (
               <button onClick={abrirFormulario} className={styles.btnNovoUsuario} type="button">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
                   <circle cx="8.5" cy="7" r="4" />
                   <line x1="20" y1="8" x2="20" y2="14" />
@@ -753,8 +790,13 @@ export default function GerenciarUsuarios() {
                 Novo Usuário
               </button>
             )}
-            <button onClick={carregarUsuarios} className={styles.refreshButton} disabled={carregandoUsuarios}>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <button
+              onClick={carregarUsuarios}
+              className={styles.refreshButton}
+              type="button"
+              disabled={carregandoUsuarios}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2" />
               </svg>
               {carregandoUsuarios ? "Atualizando..." : "Atualizar"}
@@ -774,6 +816,7 @@ export default function GerenciarUsuarios() {
               value={buscaUsuario}
               onChange={(e) => setBuscaUsuario(e.target.value)}
               className={styles.searchInput}
+              aria-label="Buscar por nome ou CPF"
             />
           </div>
 
@@ -781,6 +824,7 @@ export default function GerenciarUsuarios() {
             value={filtroModulo}
             onChange={(e) => setFiltroModulo(e.target.value)}
             className={styles.filterSelect}
+            aria-label="Filtrar por módulo"
           >
             <option value="">Todos os módulos</option>
             {modulosCatalogo.map((m) => (
@@ -794,6 +838,7 @@ export default function GerenciarUsuarios() {
             value={filtroStatus}
             onChange={(e) => setFiltroStatus(e.target.value)}
             className={styles.filterSelect}
+            aria-label="Filtrar por situação"
           >
             <option value="">Todos os status</option>
             <option value="ativo">Ativos</option>
@@ -810,6 +855,14 @@ export default function GerenciarUsuarios() {
           <>
             <div className={styles.tableContainer}>
               <table className={styles.table}>
+                <colgroup>
+                  <col className={styles.colNome} />
+                  <col className={styles.colCpf} />
+                  <col className={styles.colCargo} />
+                  <col className={styles.colModulos} />
+                  <col className={styles.colSituacao} />
+                  <col className={styles.colAcoes} />
+                </colgroup>
                 <thead>
                   <tr>
                     <th>Nome</th>
@@ -824,26 +877,46 @@ export default function GerenciarUsuarios() {
                   {usuariosPaginados.map((user) => {
                     const modulosAtivos = (user.modulos || []).filter((m) => m.ativo !== false);
                     const semAcessos = modulosAtivos.length === 0;
+                    const expandido = modulosExpandidos.has(user.cpf);
+                    // Até três badges na linha; o restante no indicador "+N módulos".
+                    const visiveis = expandido ? modulosAtivos : modulosAtivos.slice(0, 3);
+                    const ocultos = modulosAtivos.length - visiveis.length;
+                    const menuAberto = menuAcoes === user.cpf;
                     return (
                       <tr key={user.cpf} className={!user.ativo ? styles.inactiveRow : ""}>
                         <td className={styles.nameCell} data-rotulo="Nome">
-                          <div className={styles.userName}>{user.nome}</div>
+                          <span className={styles.userName}>{user.nome}</span>
                         </td>
                         <td className={styles.cpfCell} data-rotulo="CPF">{formataCpf(user.cpf)}</td>
                         <td className={styles.cargoCell} data-rotulo="Cargo">{user.cargo || "—"}</td>
-                        <td data-rotulo="Módulos e perfis">
+                        <td className={styles.modulosTd} data-rotulo="Módulos e perfis">
                           {semAcessos ? (
                             <span className={styles.badgeSemAcesso}>
                               Sem acessos configurados
                             </span>
                           ) : (
                             <div className={styles.modulosCell}>
-                              {modulosAtivos.map((m) => (
+                              {visiveis.map((m) => (
                                 <span key={m.modulo} className={styles.moduloTag}>
                                   {m.nome}
                                   <strong>{m.perfil}</strong>
                                 </span>
                               ))}
+                              {modulosAtivos.length > 3 && (
+                                <button
+                                  type="button"
+                                  className={styles.moduloMais}
+                                  onClick={() => alternarModulos(user.cpf)}
+                                  aria-expanded={expandido}
+                                  title={
+                                    expandido
+                                      ? "Recolher módulos"
+                                      : `Ver todos os ${modulosAtivos.length} módulos`
+                                  }
+                                >
+                                  {expandido ? "Ver menos" : `+${ocultos} módulo${ocultos > 1 ? "s" : ""}`}
+                                </button>
+                              )}
                             </div>
                           )}
                         </td>
@@ -862,6 +935,7 @@ export default function GerenciarUsuarios() {
                         <td data-rotulo="Ações">
                           <div className={styles.actionButtons}>
                             <button
+                              type="button"
                               onClick={() => abrirAcessos(user)}
                               className={styles.btnEdit}
                               title="Configurar módulos, perfis, serviços e permissões deste usuário"
@@ -872,58 +946,101 @@ export default function GerenciarUsuarios() {
                               </svg>
                               Acessos
                             </button>
-                            <button
-                              onClick={() => redefinirSenha(user.cpf, user.nome)}
-                              className={styles.btnReset}
-                              disabled={!user.ativo || redefinindo === user.cpf}
-                              title={
-                                user.ativo
-                                  ? "Gerar senha temporária e exigir troca no próximo acesso"
-                                  : "Reative a conta antes de redefinir a senha"
-                              }
+
+                            <div
+                              className={styles.menuWrapper}
+                              ref={menuAberto ? menuAcoesRef : null}
                             >
-                              {redefinindo === user.cpf ? (
-                                <span className={styles.spinner} aria-hidden="true" />
-                              ) : (
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                  <path d="M21 2v6h-6" />
-                                  <path d="M3 12a9 9 0 0 1 15-6.7L21 8" />
-                                  <path d="M3 22v-6h6" />
-                                  <path d="M21 12a9 9 0 0 1-15 6.7L3 16" />
-                                </svg>
-                              )}
-                              {redefinindo === user.cpf ? "Redefinindo..." : "Resetar senha"}
-                            </button>
-                            {user.ativo ? (
                               <button
-                                onClick={() => desativarUsuario(user.cpf, user.nome)}
-                                className={styles.btnDeactivate}
-                                disabled={user.cpf === meuCpf}
-                                title={
-                                  user.cpf === meuCpf
-                                    ? "Você não pode desativar a sua própria conta"
-                                    : "Desativar acesso"
+                                type="button"
+                                className={styles.btnMaisAcoes}
+                                onClick={() =>
+                                  setMenuAcoes((atual) => (atual === user.cpf ? null : user.cpf))
                                 }
+                                aria-haspopup="menu"
+                                aria-expanded={menuAberto}
+                                aria-label={`Mais ações para ${user.nome}`}
+                                title="Mais ações"
                               >
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                  <circle cx="12" cy="12" r="10" />
-                                  <line x1="4.93" y1="4.93" x2="19.07" y2="19.07" />
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+                                  <circle cx="12" cy="5" r="1.4" />
+                                  <circle cx="12" cy="12" r="1.4" />
+                                  <circle cx="12" cy="19" r="1.4" />
                                 </svg>
-                                Desativar
                               </button>
-                            ) : (
-                              <button
-                                onClick={() => reativarUsuario(user.cpf, user.nome)}
-                                className={styles.btnActivate}
-                                title="Reativar acesso"
-                              >
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-                                  <polyline points="22 4 12 14.01 9 11.01" />
-                                </svg>
-                                Reativar
-                              </button>
-                            )}
+
+                              {menuAberto && (
+                                <div className={styles.menuAcoes} role="menu">
+                                  <button
+                                    type="button"
+                                    role="menuitem"
+                                    className={styles.menuItem}
+                                    disabled={!user.ativo || redefinindo === user.cpf}
+                                    title={
+                                      user.ativo
+                                        ? "Gerar senha temporária e exigir troca no próximo acesso"
+                                        : "Reative a conta antes de redefinir a senha"
+                                    }
+                                    onClick={() => {
+                                      fecharMenuAcoes();
+                                      redefinirSenha(user.cpf, user.nome);
+                                    }}
+                                  >
+                                    {redefinindo === user.cpf ? (
+                                      <span className={styles.spinner} aria-hidden="true" />
+                                    ) : (
+                                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                        <path d="M21 2v6h-6" />
+                                        <path d="M3 12a9 9 0 0 1 15-6.7L21 8" />
+                                        <path d="M3 22v-6h6" />
+                                        <path d="M21 12a9 9 0 0 1-15 6.7L3 16" />
+                                      </svg>
+                                    )}
+                                    Resetar senha
+                                  </button>
+
+                                  {user.ativo ? (
+                                    <button
+                                      type="button"
+                                      role="menuitem"
+                                      className={`${styles.menuItem} ${styles.menuItemPerigo}`}
+                                      disabled={user.cpf === meuCpf}
+                                      title={
+                                        user.cpf === meuCpf
+                                          ? "Você não pode desativar a sua própria conta"
+                                          : "Desativar acesso"
+                                      }
+                                      onClick={() => {
+                                        fecharMenuAcoes();
+                                        desativarUsuario(user.cpf, user.nome);
+                                      }}
+                                    >
+                                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                        <circle cx="12" cy="12" r="10" />
+                                        <line x1="4.93" y1="4.93" x2="19.07" y2="19.07" />
+                                      </svg>
+                                      Desativar
+                                    </button>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      role="menuitem"
+                                      className={styles.menuItem}
+                                      onClick={() => {
+                                        fecharMenuAcoes();
+                                        reativarUsuario(user.cpf, user.nome);
+                                      }}
+                                    >
+                                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                                        <polyline points="22 4 12 14.01 9 11.01" />
+                                      </svg>
+                                      Ativar
+                                    </button>
+                                  )}
+                                </div>
+                              )}
+                            </div>
                           </div>
                         </td>
                       </tr>
