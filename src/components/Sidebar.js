@@ -1048,17 +1048,23 @@ function MenuRender({ menuSections, isOpen, onClose }) {
                                           const terceiroListId = `nivel3-${terceiroKey}`;
                                           const filhos = nested.nestedItems || [];
 
+                                          // Ativo = a rota atual corresponde EXATAMENTE a
+                                          // este subitem. A comparação com a aba só entra
+                                          // quando o link declara `tab=`/`subTab=` na própria
+                                          // URL; sem query, o caminho é comparado sozinho —
+                                          // antes, um link sem `?tab=` caía no tab padrão
+                                          // "DASHBOARD" e fazia dois subitens aparecerem
+                                          // selecionados ao mesmo tempo.
                                           const caminhoAtivo = (filho) => {
                                             if (!filho.path) return false;
                                             const [base, query] = String(filho.path).split("?");
+                                            if (pathname !== base) return false;
                                             const params = new URLSearchParams(query || "");
-                                            const tabAlvo = params.get("tab") || "DASHBOARD";
+                                            const tabAlvo = params.get("tab");
                                             const subTabAlvo = params.get("subTab");
-                                            return (
-                                              pathname === base &&
-                                              currentTab === tabAlvo &&
-                                              (!subTabAlvo || currentSubTab === subTabAlvo)
-                                            );
+                                            if (tabAlvo && currentTab !== tabAlvo) return false;
+                                            if (subTabAlvo && currentSubTab !== subTabAlvo) return false;
+                                            return true;
                                           };
                                           const temFilhoAtivo = filhos.some(caminhoAtivo);
 
