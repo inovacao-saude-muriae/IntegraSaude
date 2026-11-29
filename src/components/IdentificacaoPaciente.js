@@ -53,8 +53,18 @@ export default function IdentificacaoPaciente({
   cpfSelecionado = '',
   // Dados do paciente selecionado (tabela central `pessoa`).
   paciente = null,
+  // Relatório Geral: resumo cadastral completo e campos vazios como
+  // "Não informado" (o padrão dos formulários mantém o campo em branco).
+  modoRelatorio = false,
 }) {
   const p = paciente || {};
+  // Valor exibido em campo somente leitura: no relatório, vazio vira
+  // "Não informado"; nos formulários, continua em branco.
+  const exibir = (v, formatador) => {
+    const s = formatador ? formatador(v) : String(v ?? '');
+    if (!modoRelatorio) return s;
+    return s && s !== '—' ? s : 'Não informado';
+  };
   return (
     <div className={styles.formSection}>
       <div className={styles.formSectionHeader}>
@@ -76,10 +86,12 @@ export default function IdentificacaoPaciente({
             incluirIndisponiveis={incluirIndisponiveis}
             cpfSelecionado={cpfSelecionado}
           />
-          <p className={styles.helperNote}>
-            A pessoa precisa estar cadastrada em{' '}
-            <strong>Gerenciamento &gt; Cadastro de Pessoas</strong>.
-          </p>
+          {!modoRelatorio && (
+            <p className={styles.helperNote}>
+              A pessoa precisa estar cadastrada em{' '}
+              <strong>Gerenciamento &gt; Cadastro de Pessoas</strong>.
+            </p>
+          )}
         </div>
 
         <SituacaoPessoa
@@ -92,7 +104,7 @@ export default function IdentificacaoPaciente({
           <label>CPF *</label>
           <input
             type="text"
-            value={formatarCpfExibicao(p.cpf) || ''}
+            value={exibir(p.cpf, formatarCpfExibicao)}
             readOnly
             placeholder="000.000.000-00"
             className={styles.readOnlyInput}
@@ -103,7 +115,7 @@ export default function IdentificacaoPaciente({
           <label>CNS (Cartão SUS)</label>
           <input
             type="text"
-            value={p.cns || ''}
+            value={exibir(p.cns)}
             readOnly
             placeholder="700000000000000"
             className={styles.readOnlyInput}
@@ -114,7 +126,7 @@ export default function IdentificacaoPaciente({
           <label>Data de Nascimento</label>
           <input
             type="text"
-            value={formatarData(p.dataNascimento)}
+            value={exibir(p.dataNascimento, formatarData)}
             readOnly
             placeholder="dd/mm/aaaa"
             className={styles.readOnlyInput}
@@ -125,7 +137,7 @@ export default function IdentificacaoPaciente({
           <label>Sexo</label>
           <input
             type="text"
-            value={p.sexo || ''}
+            value={exibir(p.sexo)}
             readOnly
             placeholder="—"
             className={styles.readOnlyInput}
@@ -149,7 +161,7 @@ export default function IdentificacaoPaciente({
           <label>Nome da Mãe</label>
           <input
             type="text"
-            value={p.nomeMae || ''}
+            value={exibir(p.nomeMae)}
             readOnly
             placeholder="Nome da Mãe"
             className={styles.readOnlyInput}
@@ -160,7 +172,7 @@ export default function IdentificacaoPaciente({
           <label>Telefone</label>
           <input
             type="text"
-            value={mascararTelefone(p.telefone)}
+            value={exibir(p.telefone, mascararTelefone)}
             readOnly
             placeholder="(00) 00000-0000"
             className={styles.readOnlyInput}
@@ -171,11 +183,11 @@ export default function IdentificacaoPaciente({
           <label>Endereço</label>
           <input
             type="text"
-            value={formatarEndereco(p)}
+            value={exibir(formatarEndereco(p))}
             readOnly
             placeholder="—"
             className={styles.readOnlyInput}
-            title={formatarEndereco(p)}
+            title={formatarEndereco(p) || undefined}
           />
         </div>
       </div>

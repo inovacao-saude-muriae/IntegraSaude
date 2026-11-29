@@ -1,5 +1,9 @@
 .paginationContainer {
   display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  min-width: 0;
+  max-width: 100%;
   justify-content: space-between;
   align-items: center;
   padding: 1rem 1.5rem;
@@ -22,8 +26,10 @@
 
 .paginationControls {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
+  min-width: 0;
 }
 
 .paginationBtn {
@@ -58,8 +64,10 @@
 
 .pageNumbers {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.25rem;
+  min-width: 0;
 }
 
 .pageBtn {

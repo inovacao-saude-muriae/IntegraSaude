@@ -1,0 +1,12 @@
+import { PrismaClient } from "@prisma/client";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { config } from "dotenv";
+config({ path: ".env.local", quiet: true });
+const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
+const q = async (rotulo, sql) => { const r = await prisma.$queryRawUnsafe(sql); console.log(rotulo, JSON.stringify(r, (k,v) => typeof v === "bigint" ? Number(v) : v)); };
+await q("aud-keys", `SELECT jsonb_object_keys(detalhes) k, count(*) FROM audit_logs WHERE detalhes IS NOT NULL GROUP BY 1 ORDER BY 2 DESC LIMIT 30`);
+await q("aud-pessoa", `SELECT count(*) FROM audit_logs WHERE detalhes->>'pessoaCpf'='02404067028' OR detalhes->>'pacienteCpf'='02404067028'`);
+await q("aud-cpf", `SELECT modulo, entidade, acao, count(*) FROM audit_logs WHERE detalhes->>'pacienteCpf'='02404067028' GROUP BY 1,2,3 ORDER BY 4 DESC LIMIT 8`);
+await q("animais", `SELECT pessoa_cpf, count(*) FROM ccz_animais GROUP BY 1 ORDER BY 2 DESC LIMIT 5`);
+await q("animais-cpf", `SELECT id, nome, pessoa_cpf FROM ccz_animais WHERE pessoa_cpf='02404067028' LIMIT 5`);
+await prisma.$disconnect();
