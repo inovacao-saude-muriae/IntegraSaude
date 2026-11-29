@@ -128,17 +128,18 @@ export default function Liberados({
       ) : (
         <div className={styles.tableContainer}>
           <table className={styles.table}>
-            {/* Larguras declaradas aqui: são a única fonte do dimensionamento
-                (antes ficavam em nth-child, frágeis a qualquer coluna nova). */}
+            {/* Larguras proporcionais: são a única fonte do dimensionamento
+                (antes ficavam em nth-child, frágeis a qualquer coluna nova).
+                Percentuais somam 100%, então a tabela nunca excede o container. */}
             <colgroup>
-              <col style={{ width: "40px" }} />
-              <col style={{ width: "17rem" }} />
-              <col style={{ width: "12rem" }} />
-              <col style={{ width: "7rem" }} />
-              <col style={{ width: "9.5rem" }} />
-              <col style={{ width: "6rem" }} />
-              <col style={{ width: "9.5rem" }} />
-              <col style={{ width: "7.5rem" }} />
+              <col style={{ width: "4%" }} />
+              <col style={{ width: "23%" }} />
+              <col style={{ width: "19%" }} />
+              <col style={{ width: "10.5%" }} />
+              <col style={{ width: "13.5%" }} />
+              <col style={{ width: "11%" }} />
+              <col style={{ width: "10.5%" }} />
+              <col style={{ width: "8.5%" }} />
             </colgroup>
             <thead>
               <tr>

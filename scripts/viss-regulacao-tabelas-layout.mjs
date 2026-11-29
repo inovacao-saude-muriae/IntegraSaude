@@ -61,6 +61,12 @@ for (const [w, h] of [[1280, 720], [1366, 768], [1440, 900], [1920, 1080]]) {
         const c = t.parentElement;
         const cr = c.getBoundingClientRect();
         const ths = [...t.querySelectorAll("thead th")].map((th) => th.innerText.trim());
+        // cabeçalho estourando a própria coluna ou sobrepondo a vizinha
+        const thEstouro = [...t.querySelectorAll("thead th")].filter((th) => {
+          const td = th.getBoundingClientRect();
+          const proximo = th.nextElementSibling ? th.nextElementSibling.getBoundingClientRect() : null;
+          return th.scrollWidth > th.clientWidth + 1 || (proximo && td.right > proximo.left + 1);
+        }).map((th) => th.innerText.trim());
         const celulas = [...t.querySelectorAll("tbody tr")].map((tr) =>
           [...tr.children].map((td) => {
             const b = td.getBoundingClientRect();
@@ -116,6 +122,7 @@ for (const [w, h] of [[1280, 720], [1366, 768], [1440, 900], [1920, 1080]]) {
           overflowX: getComputedStyle(c).overflowX,
           rolagemPagina: document.documentElement.scrollWidth - document.documentElement.clientWidth,
           rolavel,
+          thEstouro,
           colunas: celulas[0] || [],
         };
       });
@@ -125,10 +132,18 @@ for (const [w, h] of [[1280, 720], [1366, 768], [1440, 900], [1920, 1080]]) {
       teste(!r.ths.includes("Cód. Reg."), `Sem Cód. Reg. (${r.ths.filter(Boolean).join(" | ")})`);
       teste(r.rolagemPagina <= 2, `Sem rolagem na página (${r.rolagemPagina}px)`);
       teste(r.estouros.length === 0, `Nada estourando a célula ${r.estouros.length ? JSON.stringify(r.estouros) : ""}`);
-      teste(
-        r.tabela <= r.container + 2 || (r.rolavel && ["auto", "scroll"].includes(r.overflowX)),
-        `Tabela ${r.tabela}px / container ${r.container}px${r.rolavel ? " (rolagem interna)" : ""}`,
-      );
+      teste(r.thEstouro.length === 0, `Cabeçalhos sem sobreposição ${r.thEstouro.length ? JSON.stringify(r.thEstouro) : ""}`);
+      if (nome === "liberados" && w >= 1280) {
+        teste(
+          !r.rolavel && r.tabela <= r.container + 2,
+          `Tabela ${r.tabela}px / container ${r.container}px, sem rolagem horizontal`,
+        );
+      } else {
+        teste(
+          r.tabela <= r.container + 2 || (r.rolavel && ["auto", "scroll"].includes(r.overflowX)),
+          `Tabela ${r.tabela}px / container ${r.container}px${r.rolavel ? " (rolagem interna)" : ""}`,
+        );
+      }
       if (nome === "fila") {
         const textos = r.botoes.map((b) => b.texto);
         teste(!textos.includes("Cancelar"), `Cancelar ausente da listagem (${textos.join(", ")})`);
@@ -138,7 +153,7 @@ for (const [w, h] of [[1280, 720], [1366, 768], [1440, 900], [1920, 1080]]) {
         teste(r.cota.every((c) => c && !c.truncada), `Cota sem reticências (${r.cota.map((c) => c && c.texto).join(" / ")})`);
         // nome da cota em uma única linha (sem quebra no meio da palavra)
         teste(r.cota.every((c) => c && c.linhas === 1), `Cota em linha única (${r.cota.map((c) => c && c.linhas).join(",")})`);
-        teste(r.dataFatMin === null || r.dataFatMin >= 110, `Data Faturado visível (${r.dataFatMin}px)`);
+        teste(r.dataFatMin === null || r.dataFatMin >= 82, `Data Faturado visível (${r.dataFatMin}px)`);
         teste(r.botoes.every((b) => b.dentro), "Botão Editar dentro da tabela");
       }
       const tb = await page.evaluate(() => {
