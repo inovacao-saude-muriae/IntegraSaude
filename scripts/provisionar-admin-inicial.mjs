@@ -55,7 +55,7 @@ try {
     );
     await tx.$executeRawUnsafe(
       `INSERT INTO user_acessos (user_cpf, modulo, nivel, perfil, escopo, ativo, created_at, atualizado_em)
-       VALUES ($1,'GESTAO','ADMIN','Administrador','TODOS',true,now(),now())`,
+       VALUES ($1,'GESTAO'::"ModuloAcesso",'ADMIN'::"NivelAcesso",'ADMINISTRADOR'::"PerfilModulo",'TODOS'::"EscopoServico",true,now(),now())`,
       CPF,
     );
   }, { timeout: 60000 });
@@ -63,7 +63,7 @@ try {
   console.log(`Senha temporária (exibida uma única vez): ${senha}`);
   console.log("A troca é obrigatória no primeiro login.");
 } catch (e) {
-  console.error(`ROLLBACK — nada foi gravado: ${e.message.split("\n")[0]}`);
+  console.error("ROLLBACK — nada foi gravado:", e.message);
   await prisma.$disconnect();
   process.exit(1);
 }
