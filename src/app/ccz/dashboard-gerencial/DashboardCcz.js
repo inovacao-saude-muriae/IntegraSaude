@@ -207,7 +207,11 @@ export default function DashboardCcz() {
           <div className={styles.cardFiltrosHeader}>
             <h2>FILTROS DO DASHBOARD</h2>
           </div>
-          <div className={styles.gridFiltrosCcz}>
+          {/* Duas linhas próprias do CCZ (6 filtros): linha 1 com Período,
+              Bairro e Espécie; linha 2 com Sexo, Situação do Animal e Situação
+              da Denúncia. Cada linha tem seu próprio grid proporcional, para o
+              período nunca invadir o campo vizinho. */}
+          <div className={styles.linhaFiltrosCcz}>
             <div className={styles.campoPeriodo}>
               <span className={styles.rotuloPeriodo}>Período do Cadastro</span>
               <div className={styles.periodo}>
@@ -244,6 +248,8 @@ export default function DashboardCcz() {
                 ))}
               </select>
             </div>
+          </div>
+          <div className={styles.linhaFiltrosCczSecundaria}>
             <div className={styles.campoFiltro}>
               <label htmlFor="dc-sexo">Sexo do Animal</label>
               <select id="dc-sexo" value={filtros.sexo} onChange={(e) => alterar("sexo", e.target.value)}>
