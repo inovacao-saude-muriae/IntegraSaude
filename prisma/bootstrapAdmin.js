@@ -1,0 +1,210 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// BOOTSTRAP DO ADMINISTRADOR INICIAL — regra ÚNICA do sistema
+// ─────────────────────────────────────────────────────────────────────────
+// Consumido por `prisma/seed.js` (npm run db:seed) e por
+// `scripts/provisionar-admin-inicial.mjs`. Não existe segunda regra.
+//
+// Fontes de configuração (as que JÁ existem no .env.local — nenhuma nova):
+//   GESTOR_CPF     CPF do administrador inicial (PK de users)
+//   GESTOR_NOME    nome exibido
+//   GESTOR_SENHA   senha individual, usada SOMENTE na criação da conta
+//
+// Garantias:
+//   • cria a conta apenas quando ela ainda não existe;
+//   • NUNCA sobrescreve senha, perfil, vínculos ou permissões de conta
+//     existente — senha alterada pelo próprio administrador continua valendo
+//     depois de reiniciar, atualizar ou reexecutar o provisionamento;
+//   • não duplica a conta (chave = CPF);
+//   • cria o vínculo RBAC GESTAO/ADMIN/ADMINISTRADOR/TODOS com o pacote de
+//     permissões do catálogo (`permissoesPadrao`);
+//   • primeiro_acesso = false apenas quando a senha configurada é individual
+//     e atende à política do sistema; caso contrário mantém a troca
+//     obrigatória (fail-closed). A dispensa é do ESTADO da conta, nunca de
+//     exceção por nome ou CPF no frontend.
+//
+// Este módulo é PURO quanto a configuração: não lê process.env. Quem chama
+// passa as credenciais.
+// ═══════════════════════════════════════════════════════════════════════════
+
+import bcrypt from "bcryptjs";
+import { permissoesPadrao } from "../src/lib/permissoesCatalogo.js";
+
+/** CPF do administrador inicial: variável dedicada; ausente → placeholder histórico. */
+export const CPF_PADRAO = "00000000000";
+/** Username histórico do gestor inicial (users.username é único). */
+export const USERNAME_PADRAO = "admin_integra";
+export const NOME_PADRAO = "Administrador do Sistema";
+export const CARGO_PADRAO = "Administrador do Sistema";
+
+export const MODULO_ADMIN = "GESTAO";
+export const NIVEL_ADMIN = "ADMIN";
+export const PERFIL_ADMIN = "ADMINISTRADOR";
+export const ESCOPO_ADMIN = "TODOS";
+
+/** Valores públicos que JAMAIS podem ser usados como senha de bootstrap. */
+const SENHAS_PUBLICAS = new Set(["admin@123", "integr@123", "admin123", "12345678", "senha123"]);
+
+/**
+ * Política de senha do sistema — a MESMA de
+ * `src/app/api/auth/trocar-senha/route.js` (mínimo 8, maiúscula, minúscula,
+ * número e caractere especial).
+ * @returns {string[]} lista de requisitos não atendidos (vazia = senha válida)
+ */
+export function requisitosSenha(senha) {
+  const s = typeof senha === "string" ? senha : "";
+  const faltas = [];
+  if (s.length < 8) faltas.push("mínimo de 8 caracteres");
+  if (!/[A-Z]/.test(s)) faltas.push("letra maiúscula");
+  if (!/[a-z]/.test(s)) faltas.push("letra minúscula");
+  if (!/[0-9]/.test(s)) faltas.push("número");
+  if (!/[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/.test(s)) faltas.push("caractere especial");
+  return faltas;
+}
+
+/**
+ * Senha configurada é individual e segura?
+ * Só nesse caso o administrador inicial dispensa a troca obrigatória.
+ */
+export function senhaIndividualSegura(senha) {
+  if (typeof senha !== "string" || senha.length === 0) return false;
+  if (SENHAS_PUBLICAS.has(senha.trim().toLowerCase())) return false;
+  return requisitosSenha(senha).length === 0;
+}
+
+/** Normaliza o CPF configurado; ausente ou inválido → CPF padrão. */
+export function normalizarCpf(valor) {
+  const digitos = String(valor ?? "").replace(/\D/g, "");
+  return digitos.length === 11 ? digitos : CPF_PADRAO;
+}
+
+/** Normaliza o username; ausente → username histórico. */
+export function normalizarUsername(valor) {
+  const v = String(valor ?? "").trim();
+  return v.length > 0 && v.length <= 50 ? v : USERNAME_PADRAO;
+}
+
+/**
+ * Lê a configuração do bootstrap a partir de um objeto de ambiente.
+ * @param {Record<string,string|undefined>} env
+ */
+export function configuracaoBootstrap(env = {}) {
+  const cpf = normalizarCpf(env.GESTOR_CPF);
+  const username = normalizarUsername(env.GESTOR_USERNAME);
+  const nome = String(env.GESTOR_NOME ?? "").trim() || NOME_PADRAO;
+  const senha = typeof env.GESTOR_SENHA === "string" ? env.GESTOR_SENHA : "";
+  return {
+    cpf,
+    username,
+    nome,
+    senha,
+    senhaSegura: senhaIndividualSegura(senha),
+    // CPF dedicado foi configurado (não é o placeholder histórico)?
+    cpfDedicado: normalizarCpf(env.GESTOR_CPF) !== CPF_PADRAO,
+  };
+}
+
+/** Mensagem de erro que IMPEDE o provisionamento (só a senha ausente). */
+export function problemaDeConfiguracao(cfg) {
+  if (!cfg.senha) {
+    return "GESTOR_SENHA não está definida. O administrador inicial não pode ser criado sem senha.";
+  }
+  return null;
+}
+
+/**
+ * Aviso (não bloqueia) quando a senha configurada é fraca ou pública.
+ * Nesse caso a conta É criada, mas com a troca de senha obrigatória —
+ * a dispensa do primeiro acesso nunca é concedida a credencial pública.
+ */
+export function avisoSenhaFraca(cfg) {
+  if (!cfg.senha || cfg.senhaSegura) return null;
+  const faltas = requisitosSenha(cfg.senha);
+  return faltas.length > 0
+    ? `GESTOR_SENHA não atende à política (${faltas.join(", ")}). A troca de senha no primeiro acesso será exigida.`
+    : "GESTOR_SENHA é um valor público conhecido. A troca de senha no primeiro acesso será exigida — defina uma senha individual no .env.local.";
+}
+
+/**
+ * Provisiona o administrador inicial.
+ *
+ * @param {object} p
+ * @param {object} p.prisma            PrismaClient já conectado
+ * @param {object} p.cfg               resultado de configuracaoBootstrap()
+ * @param {boolean} [p.simular]        true = não grava nada
+ * @returns {Promise<{acao:"criado"|"existente"|"simulado"|"abortado", motivo?:string, detalhes?:object}>}
+ */
+export async function provisionarAdministradorInicial({ prisma, cfg, simular = false }) {
+  const problema = problemaDeConfiguracao(cfg);
+  if (problema) return { acao: "abortado", motivo: problema };
+
+  // 1. A conta já existe? (PK = CPF) — existindo, nada é criado nem alterado.
+  const existente = await prisma.user.findUnique({
+    where: { cpf: cfg.cpf },
+    select: { cpf: true, nome: true, username: true, ativo: true, primeiroAcesso: true },
+  });
+  if (existente) {
+    return {
+      acao: "existente",
+      motivo: "Administrador inicial já existe. Senha, perfil, vínculos e permissões foram preservados.",
+      detalhes: existente,
+    };
+  }
+
+  // 2. Username livre? Colisão com OUTRA conta aborta sem alterar dados.
+  const mesmoUsername = await prisma.user.findUnique({
+    where: { username: cfg.username },
+    select: { cpf: true },
+  });
+  if (mesmoUsername && mesmoUsername.cpf !== cfg.cpf) {
+    return {
+      acao: "abortado",
+      motivo: `Já existe outra conta (${mesmoUsername.cpf}) com o username configurado. Nada foi alterado.`,
+    };
+  }
+
+  const permissoes = permissoesPadrao(MODULO_ADMIN, PERFIL_ADMIN);
+  const plano = {
+    cpf: cfg.cpf,
+    username: cfg.username,
+    nome: cfg.nome,
+    cargo: CARGO_PADRAO,
+    primeiroAcesso: !cfg.senhaSegura, // senha individual e segura → entra direto no Início
+    vinculo: { modulo: MODULO_ADMIN, nivel: NIVEL_ADMIN, perfil: PERFIL_ADMIN, escopo: ESCOPO_ADMIN },
+    permissoes: permissoes.length,
+  };
+
+  if (simular) return { acao: "simulado", detalhes: plano };
+
+  // 3. Mesmo algoritmo da autenticação (bcrypt, custo 10 — igual ao cadastro
+  //    e à troca de senha).
+  const senhaHash = await bcrypt.hash(cfg.senha, 10);
+
+  await prisma.$transaction(async (tx) => {
+    await tx.user.create({
+      data: {
+        cpf: cfg.cpf,
+        username: cfg.username,
+        nome: cfg.nome,
+        senhaHash,
+        cargo: CARGO_PADRAO,
+        ativo: true,
+        primeiroAcesso: plano.primeiroAcesso,
+      },
+    });
+    await tx.userAcesso.create({
+      data: {
+        userCpf: cfg.cpf,
+        modulo: MODULO_ADMIN,
+        nivel: NIVEL_ADMIN,
+        perfil: PERFIL_ADMIN,
+        escopo: ESCOPO_ADMIN,
+        servicos: [],
+        permissoes,
+        removidas: [],
+        ativo: true,
+      },
+    });
+  }, { timeout: 60000 });
+
+  return { acao: "criado", detalhes: plano };
+}
