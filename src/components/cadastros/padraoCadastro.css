@@ -823,15 +823,22 @@
    Uso: <div class="paginaAbas"> <button class="paginaAba paginaAbaAtiva">…
    Ícones e rótulos continuam sendo de cada página.
    ══════════════════════════════════════════════════════════════════════════ */
+/* Separador único entre o conjunto de abas e o conteúdo: a mesma linha
+   discreta usada em Processos Administrativos > Rota. Aplicado aqui uma única
+   vez, no componente compartilhado, para todas as páginas com abas. */
 .paginaAbas {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   flex-wrap: wrap;
   margin: 0;
-  padding: 0;
+  padding: 0 0 1rem;
   background: none;
   border: 0;
+  border-bottom: 1px solid #e2e8f0;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 .paginaAba {

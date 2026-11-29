@@ -6,6 +6,7 @@ import autoTable from "jspdf-autotable";
 import { documentoPaciente } from "@/app/regulacao/constants";
 import { mascararTelefone } from "@/lib/telefone";
 import AuditoriaUsuario from "@/components/admin/AuditoriaUsuario";
+import "@/components/cadastros/padraoCadastro.css";
 import styles from "./RelatoriosGerais.module.css";
 import abasStyles from "./RelatoriosAbas.module.css";
 

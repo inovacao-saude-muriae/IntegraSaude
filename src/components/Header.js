@@ -18,6 +18,10 @@ export default function Header({ onToggleSidebar }) {
     if (pathname === "/") return "Início";
     if (pathname.startsWith("/regulacao")) return "Regulação";
     if (pathname.startsWith("/camara-tecnica/farmacia-judicial")) return "Farmácia Judicial";
+    // Caminhos mais específicos primeiro: "/camara-tecnica/processos" também
+    // casa com "/camara-tecnica/processos-administrativos".
+    if (pathname.startsWith("/camara-tecnica/processos-administrativos"))
+      return "Processos Administrativos";
     if (pathname.startsWith("/camara-tecnica/processos")) return "Processos Judiciais";
     if (pathname.startsWith("/junta-reguladora")) return "Junta Reguladora";
     if (pathname.startsWith("/ccz")) return "CCZ";

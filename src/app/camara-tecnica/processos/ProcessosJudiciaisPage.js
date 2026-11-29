@@ -361,10 +361,12 @@ export default function ProcessosJudiciaisPage({
           todos sobre o mesmo painel branco (padrão Lista de Espera da Regulação).
           Não há cabeçalho externo: o título é o da aba ativa. */}
       <section className={styles.painel}>
-        <div className={styles.abas}>
+        {/* Abas no padrão único do sistema (padraoCadastro.css → .paginaAbas),
+            que já traz o separador entre as abas e o conteúdo. */}
+        <div className="paginaAbas">
           <button
             type="button"
-            className={aba === "novo" ? styles.abaAtiva : styles.aba}
+            className={`paginaAba ${aba === "novo" ? "paginaAbaAtiva" : ""}`}
             onClick={() => {
               if (!editandoId) limparFormulario();
               setAba("novo");
@@ -374,7 +376,7 @@ export default function ProcessosJudiciaisPage({
           </button>
           <button
             type="button"
-            className={aba === "consultar" ? styles.abaAtiva : styles.aba}
+            className={`paginaAba ${aba === "consultar" ? "paginaAbaAtiva" : ""}`}
             onClick={() => setAba("consultar")}
           >
             Consultar Processos
