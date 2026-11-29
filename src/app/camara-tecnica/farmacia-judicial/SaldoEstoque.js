@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import * as XLSX from 'xlsx';
+import Pagination from '@/components/Pagination';
 import styles from './SaldoEstoque.module.css';
 
 const LOTE_VAZIO = {
@@ -65,6 +66,18 @@ export default function TabSaldoEstoque({
   const [salvandoAjuste, setSalvandoAjuste] = useState(false);
   const [ajustes, setAjustes] = useState([]);
   const [carregandoAjustes, setCarregandoAjustes] = useState(false);
+
+  // Paginação da listagem consolidada (20 medicamentos por página). A página é
+  // sempre calculada sobre o array já consolidado por medicamento — nunca sobre
+  // as movimentações — e limitada ao total, então nenhum registro se repete.
+  const [pagina, setPagina] = useState(1);
+  const POR_PAGINA = 20;
+  const totalPaginas = Math.max(1, Math.ceil(estoqueAgrupado.length / POR_PAGINA));
+  const paginaAtual = Math.min(pagina, totalPaginas);
+  const estoquePagina = useMemo(() => {
+    const inicio = (paginaAtual - 1) * POR_PAGINA;
+    return estoqueAgrupado.slice(inicio, inicio + POR_PAGINA);
+  }, [estoqueAgrupado, paginaAtual]);
 
   const abrirAjuste = (med) => {
     setAjusteMed(med);
@@ -346,7 +359,7 @@ export default function TabSaldoEstoque({
                   </td>
                 </tr>
               ) : (
-                estoqueAgrupado.map((med) => {
+                estoquePagina.map((med) => {
                   const temEstoque = Number(med.qtdTotal) > 0;
                   return (
                     <tr key={med.medicamentoId}>
@@ -391,6 +404,16 @@ export default function TabSaldoEstoque({
             </tbody>
           </table>
         </div>
+      )}
+
+      {!loading && estoqueAgrupado.length > 0 && (
+        <Pagination
+          currentPage={paginaAtual}
+          totalPages={totalPaginas}
+          totalItems={estoqueAgrupado.length}
+          itemsPerPage={POR_PAGINA}
+          onPageChange={setPagina}
+        />
       )}
 
       {/* MODAL DE HISTÓRICO DE ENTRADAS DO MEDICAMENTO */}
