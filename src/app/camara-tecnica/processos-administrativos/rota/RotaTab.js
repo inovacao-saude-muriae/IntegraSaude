@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import NovoRegistroRota from "./NovoRegistroRota";
 import ConsultarRotas from "./ConsultarRotas";
 import { obterRota } from "./actions";
+import styles from "./Rota.module.css";
 
 export default function RotaTab({
   podeCriar = false,
@@ -44,7 +45,9 @@ export default function RotaTab({
   };
 
   return (
-    <div className="leishWrapper">
+    /* Container branco ÚNICO da funcionalidade: abas na parte superior e,
+       logo abaixo, o conteúdo da aba selecionada. */
+    <div className={styles.rotaContainer}>
       <div className="paginaAbas">
         <button
           type="button"

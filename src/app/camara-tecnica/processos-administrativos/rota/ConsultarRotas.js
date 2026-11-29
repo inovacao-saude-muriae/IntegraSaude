@@ -95,7 +95,6 @@ export default function ConsultarRotas({
 
   return (
     <div className={styles.container}>
-      <div className={styles.mainWrapper}>
         {erro && (
           <div className={styles.avisoErro}>
             <span>{erro}</span>
@@ -372,9 +371,8 @@ export default function ConsultarRotas({
             )}
           </div>
         )}
-      </div>
 
-      {detalhe && (
+        {detalhe && (
         <div className={styles.painelFundo} onClick={() => setDetalhe(null)}>
           <div
             className={styles.painelDetalhe}
