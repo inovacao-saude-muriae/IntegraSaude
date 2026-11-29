@@ -140,7 +140,6 @@ export default function Liberados({
                     }
                   />
                 </th>
-                <th>Cód. Reg.</th>
                 <th>Paciente</th>
                 <th>Procedimento</th>
                 <th>Data Liberação</th>
@@ -169,9 +168,6 @@ export default function Liberados({
                         checked={isSelected}
                         onChange={() => handleSelectOne(item.id)}
                       />
-                    </td>
-                    <td>
-                      <strong>{item.id}</strong>
                     </td>
                     <td>
                       <div className={styles.patientHeader}>

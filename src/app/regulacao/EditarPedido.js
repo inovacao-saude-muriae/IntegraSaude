@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Trash2 } from "lucide-react";
 import styles from "./EditarPedido.module.css";
 import { useUnsavedChanges } from "./hooks/useUnsavedChanges";
 import { STATUS_COMUNICACAO } from "./constants";
@@ -35,9 +36,13 @@ export default function EditarPedido({
   editOrigin,
   handleEditStatusChange,
   handleSaveEditedOrder,
+  podeExcluir = false,
+  handleDeleteOrder,
   onBack,
 }) {
   const [showSuccessModal, setShowSuccessModal] = useState(false);
+  const [showExcluirModal, setShowExcluirModal] = useState(false);
+  const [excluindo, setExcluindo] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
 
   // Protege a navegação e recarregamento da página (F5) caso haja alterações pendentes
@@ -57,6 +62,18 @@ export default function EditarPedido({
   const handleCloseSuccessModal = () => {
     setShowSuccessModal(false);
     onBack();
+  };
+
+  const handleExcluirPedido = async () => {
+    if (!handleDeleteOrder) return;
+    setExcluindo(true);
+    const res = await handleDeleteOrder(editingItem, { silencioso: true });
+    setExcluindo(false);
+    if (res && res.success) {
+      setShowExcluirModal(false);
+      setIsDirty(false);
+      onBack();
+    }
   };
 
   const handleCancel = () => {
@@ -442,6 +459,16 @@ export default function EditarPedido({
         )}
 
         <div className={styles.formActions}>
+          {podeExcluir && handleDeleteOrder ? (
+            <button
+              type="button"
+              className={styles.deleteBtn}
+              onClick={() => setShowExcluirModal(true)}
+            >
+              <Trash2 size={16} strokeWidth={2.2} />
+              Excluir Pedido
+            </button>
+          ) : null}
           <button type="button" className={styles.secondaryBtn} onClick={handleCancel}>
             Cancelar
           </button>
@@ -450,6 +477,44 @@ export default function EditarPedido({
           </button>
         </div>
       </form>
+
+      {showExcluirModal ? (
+        <div className={styles.modalOverlay}>
+          <div className={styles.confirmCard}>
+            <h3 className={styles.confirmTitulo}>Excluir pedido definitivamente</h3>
+            <p className={styles.confirmTexto}>
+              Esta ação não pode ser desfeita. O pedido será removido
+              definitivamente, junto do histórico vinculado a ele.
+            </p>
+            <div className={styles.confirmDados}>
+              <p>
+                <strong>Paciente:</strong> {editingItem.patientName || "—"}
+              </p>
+              <p>
+                <strong>Procedimento:</strong> {editingItem.procedure || "—"}
+              </p>
+            </div>
+            <div className={styles.confirmAcoes}>
+              <button
+                type="button"
+                className={styles.secondaryBtn}
+                onClick={() => setShowExcluirModal(false)}
+                disabled={excluindo}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className={styles.confirmDeleteBtn}
+                onClick={handleExcluirPedido}
+                disabled={excluindo}
+              >
+                {excluindo ? "Excluindo…" : "Confirmar Exclusão"}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

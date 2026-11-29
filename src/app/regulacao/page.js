@@ -197,6 +197,8 @@ function RegulacaoPageContent() {
           editOrigin={data.editOrigin}
           handleEditStatusChange={data.handleEditStatusChange}
           handleSaveEditedOrder={data.handleSaveEditedOrder}
+          podeExcluir={podeExcluirPedido}
+          handleDeleteOrder={data.handleDeleteOrder}
           onBack={() => {
             data.setEditingItem(null);
             handleSetActiveTab(data.editOrigin || "LISTA_ESPERA");

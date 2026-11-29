@@ -147,7 +147,6 @@ export default function ListaEspera({
                     }
                   />
                 </th>
-                <th>Cód. Reg.</th>
                 <th>Paciente</th>
                 <th>Procedimento</th>
                 <th>Data Pedido</th>
@@ -171,9 +170,6 @@ export default function ListaEspera({
                         checked={isSelected}
                         onChange={() => handleSelectOne(item.id)}
                       />
-                    </td>
-                    <td>
-                      <strong>{item.id}</strong>
                     </td>
                     <td>
                       <div className={styles.patientHeader}>
@@ -238,16 +234,6 @@ export default function ListaEspera({
                           title="Cancelar o pedido (preserva o histórico)"
                         >
                           Cancelar
-                        </button>
-                      )}
-                      {podeExcluir && (
-                        <button
-                          type="button"
-                          className={styles.excluirBtn}
-                          onClick={() => handleDeleteOrder(item)}
-                          title="Excluir definitivamente (permissão excepcional)"
-                        >
-                          Excluir
                         </button>
                       )}
                     </td>

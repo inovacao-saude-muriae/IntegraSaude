@@ -123,23 +123,23 @@
   overflow-wrap: anywhere;
 }
 
-/* Larguras proporcionais para notebook (seleção 40px vem do JSX). */
+/* Larguras proporcionais para notebook (seleção 40px vem do JSX).
+   Colunas: 1 seleção | 2 Paciente | 3 Procedimento | 4 Data Liberação |
+   5 Cota | 6 Competência | 7 Data Faturado | 8 Ações */
 .table th:nth-child(2),
-.table td:nth-child(2) { width: 5.5rem; }
+.table td:nth-child(2) { width: 21%; }
 .table th:nth-child(3),
-.table td:nth-child(3) { width: 20%; }
+.table td:nth-child(3) { width: 18%; }
 .table th:nth-child(4),
-.table td:nth-child(4) { width: 17%; }
+.table td:nth-child(4) { width: 8rem; }
 .table th:nth-child(5),
 .table td:nth-child(5) { width: 7.5rem; }
 .table th:nth-child(6),
-.table td:nth-child(6) { width: 7rem; }
+.table td:nth-child(6) { width: 6.5rem; }
 .table th:nth-child(7),
-.table td:nth-child(7) { width: 6rem; }
+.table td:nth-child(7) { width: 9rem; }
 .table th:nth-child(8),
-.table td:nth-child(8) { width: 8.5rem; }
-.table th:nth-child(9),
-.table td:nth-child(9) { width: 5rem; }
+.table td:nth-child(8) { width: 5rem; }
 
 .selectedRow {
   background-color: #f0fdf4 !important;

@@ -104,21 +104,21 @@
   overflow-wrap: anywhere;
 }
 
-/* Larguras proporcionais (coluna de seleção, 40px, vem do JSX). */
+/* Larguras proporcionais (coluna de seleção, 40px, vem do JSX).
+   Colunas: 1 seleção | 2 Paciente | 3 Procedimento | 4 Data Pedido |
+   5 Avisado Em | 6 Status Com. | 7 Ações */
 .table th:nth-child(2),
-.table td:nth-child(2) { width: 5.5rem; }
+.table td:nth-child(2) { width: 22%; }
 .table th:nth-child(3),
 .table td:nth-child(3) { width: 19%; }
 .table th:nth-child(4),
-.table td:nth-child(4) { width: 17%; }
+.table td:nth-child(4) { width: 8rem; }
 .table th:nth-child(5),
-.table td:nth-child(5) { width: 7rem; }
+.table td:nth-child(5) { width: 9rem; }
 .table th:nth-child(6),
-.table td:nth-child(6) { width: 8.5rem; }
+.table td:nth-child(6) { width: 10.5rem; }
 .table th:nth-child(7),
-.table td:nth-child(7) { width: 9.5rem; }
-.table th:nth-child(8),
-.table td:nth-child(8) { width: 8.5rem; }
+.table td:nth-child(7) { width: 10rem; }
 
 .selectedRow {
   background-color: #f0fdf4 !important;

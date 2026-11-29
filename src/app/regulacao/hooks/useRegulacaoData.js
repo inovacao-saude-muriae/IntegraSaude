@@ -264,17 +264,22 @@ export function useRegulacaoData(setActiveTab) {
     } else alert("Não foi possível cancelar: " + res.error);
   };
 
-  const handleDeleteOrder = async (item) => {
-    if (
-      !confirm(
-        `Tem certeza que deseja excluir o pedido de ${item.patientName}?`
-      )
-    )
-      return;
+  // A confirmação vive na tela de edição (modal próprio); aqui só executamos
+  // a rotina de exclusão já existente e devolvemos o resultado para o chamador.
+  const handleDeleteOrder = async (item, opcoes = {}) => {
+    const { silencioso = false } = opcoes;
     const res = await deletePedidoExame(item.dbId || item.id);
     if (res.success) {
-      reloadData();
-    } else alert("Erro ao excluir: " + res.error);
+      // Remove da lista em memória antes de recarregar, para a Fila refletir a
+      // exclusão imediatamente.
+      setRequests((prev) =>
+        prev.filter((r) => String(r.id) !== String(item.id)),
+      );
+      await reloadData();
+    } else if (!silencioso) {
+      alert("Erro ao excluir: " + res.error);
+    }
+    return res;
   };
 
   const handleDeleteSelectedOrders = async (ids) => {
