@@ -318,10 +318,15 @@
 
 .tableResponsive {
   overflow-x: auto;
+  min-width: 0;
 }
 
 .cotasTable {
+  /* table-layout: fixed + colgroup em % — a tabela ocupa exatamente 100% do
+     container (sem rolagem em notebook). Larguras vêm do <colgroup>. */
   width: 100%;
+  min-width: 0;
+  table-layout: fixed;
   border-collapse: collapse;
   font-size: 0.8125rem;
   text-align: center;
@@ -330,7 +335,7 @@
 .cotasTable th {
   background-color: #f8fafc;
   color: #475569;
-  padding: 0.7rem 0.5rem;
+  padding: 0.7rem 0.25rem;
   border-bottom: 2px solid #e2e8f0;
   font-weight: 700;
   white-space: nowrap;
@@ -338,7 +343,7 @@
 
 .cotasTable td {
   border-bottom: 1px solid #f1f5f9;
-  padding: 0.35rem;
+  padding: 0.35rem 0.25rem;
 }
 
 .cotasTable tbody tr:hover td {
@@ -356,14 +361,17 @@
   color: #1e293b;
   font-weight: 700;
   text-align: left;
-  padding-left: 1rem !important;
-  white-space: nowrap;
+  padding-left: 0.5rem !important;
+  /* Nomes longos (ex.: LEOPOLDINA-CATAGUASES) quebram dentro da própria coluna. */
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
 }
 
 .cotasTable thead .stickyCol {
   background-color: #f1f5f9;
   text-align: left;
-  padding-left: 1rem;
+  padding-left: 0.5rem;
   z-index: 2;
 }
 
@@ -373,9 +381,12 @@
 }
 
 .cellInput {
+  /* Ocupa a largura da coluna: sem min-width fixo, que era o que estourava. */
   width: 100%;
-  min-width: 70px;
-  padding: 0.4rem 0.3rem;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 0.4rem 0.1rem;
   border: 1px solid transparent;
   border-radius: 6px;
   text-align: center;
@@ -397,24 +408,28 @@
   background-color: #f0fdf4;
   color: #15803d;
   font-weight: 700;
-  min-width: 100px;
-  white-space: nowrap;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 0.75rem;
 }
 
 /* Rodapé de totais */
 .totalRow td {
   background-color: #f8fafc;
   border-top: 2px solid #e2e8f0;
-  padding: 0.7rem 0.5rem;
+  padding: 0.7rem 0.25rem;
   color: #334155;
   font-weight: 600;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 0.75rem;
 }
 
 .totalRow .stickyCol {
   background-color: #e2e8f0;
   text-align: left;
-  padding-left: 1rem;
+  padding-left: 0.5rem;
   color: #0f172a;
 }
 
@@ -431,4 +446,12 @@
 @media (max-width: 640px) {
   .summaryStats { gap: 1.25rem; }
   .summaryTotal, .summarySpent, .summaryPositive, .summaryNegative { font-size: 1.2rem; }
+}
+
+/* Celular: abaixo da largura em que os valores ficariam ilegíveis, a tabela
+   mantém um mínimo e rola DENTRO do container. */
+@media (max-width: 640px) {
+  .cotasTable {
+    min-width: 900px;
+  }
 }

@@ -317,6 +317,15 @@ export default function Financeiro({
 
         <div className={styles.tableResponsive}>
           <table className={styles.cotasTable}>
+            {/* Larguras proporcionais: 12 meses iguais + Cidade e Total.
+                Percentuais somam 100%, então a tabela nunca excede o container. */}
+            <colgroup>
+              <col style={{ width: "17%" }} />
+              {DEFAULT_MONTHS_LIST.map((m) => (
+                <col key={m.value} style={{ width: "5.75%" }} />
+              ))}
+              <col style={{ width: "14%" }} />
+            </colgroup>
             <thead>
               <tr>
                 <th className={styles.stickyCol}>Cidade</th>
