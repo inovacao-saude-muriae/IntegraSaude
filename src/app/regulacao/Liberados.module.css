@@ -127,19 +127,19 @@
    Colunas: 1 seleção | 2 Paciente | 3 Procedimento | 4 Data Liberação |
    5 Cota | 6 Competência | 7 Data Faturado | 8 Ações */
 .table th:nth-child(2),
-.table td:nth-child(2) { width: 21%; }
+.table td:nth-child(2) { width: 24%; }
 .table th:nth-child(3),
-.table td:nth-child(3) { width: 18%; }
+.table td:nth-child(3) { width: 20%; }
 .table th:nth-child(4),
-.table td:nth-child(4) { width: 8rem; }
+.table td:nth-child(4) { width: 7.5rem; }
 .table th:nth-child(5),
-.table td:nth-child(5) { width: 7.5rem; }
+.table td:nth-child(5) { width: 9.5rem; }
 .table th:nth-child(6),
-.table td:nth-child(6) { width: 6.5rem; }
+.table td:nth-child(6) { width: 6rem; }
 .table th:nth-child(7),
-.table td:nth-child(7) { width: 9rem; }
+.table td:nth-child(7) { width: 9.5rem; }
 .table th:nth-child(8),
-.table td:nth-child(8) { width: 5rem; }
+.table td:nth-child(8) { width: 6.5rem; }
 
 .selectedRow {
   background-color: #f0fdf4 !important;
@@ -207,12 +207,15 @@
   padding: 0.25rem 0.5rem;
   font-size: 0.72rem;
   font-weight: 700;
+  line-height: 1.25;
   color: #1e40af;
   background-color: #dbeafe;
   border-radius: 0.25rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  /* Nomes extensos (ex.: CREDENCIAMENTO) quebram em duas linhas, sem reticências. */
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: normal;
+  text-align: center;
 }
 
 .dateInput {

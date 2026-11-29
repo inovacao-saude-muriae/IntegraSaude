@@ -108,15 +108,15 @@
    Colunas: 1 seleção | 2 Paciente | 3 Procedimento | 4 Data Pedido |
    5 Avisado Em | 6 Status Com. | 7 Ações */
 .table th:nth-child(2),
-.table td:nth-child(2) { width: 22%; }
+.table td:nth-child(2) { width: 26%; }
 .table th:nth-child(3),
-.table td:nth-child(3) { width: 19%; }
+.table td:nth-child(3) { width: 22%; }
 .table th:nth-child(4),
-.table td:nth-child(4) { width: 8rem; }
+.table td:nth-child(4) { width: 7.5rem; }
 .table th:nth-child(5),
-.table td:nth-child(5) { width: 9rem; }
+.table td:nth-child(5) { width: 8.5rem; }
 .table th:nth-child(6),
-.table td:nth-child(6) { width: 10.5rem; }
+.table td:nth-child(6) { width: 10rem; }
 .table th:nth-child(7),
 .table td:nth-child(7) { width: 10rem; }
 
@@ -219,13 +219,22 @@
   align-items: center;
   justify-content: center;
   gap: 0.375rem;
-  /* Os botões quebram em até duas linhas em vez de estourar a célula. */
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+/* Editar dentro da tabela: compacto o bastante para caber ao lado de Liberar. */
+.actionsCell > :global(.btnEditar),
+.actionsCell :global(button[class*="btnEditar"]) {
+  height: 32px;
+  padding: 0 0.5rem;
+  font-size: 0.8125rem;
+  border-radius: 0.375rem;
 }
 
 .releaseBtn {
   height: 32px;
-  padding: 0 0.75rem;
+  padding: 0 0.5rem;
   white-space: nowrap;
   font-size: 0.8125rem;
   font-weight: 600;
@@ -303,20 +312,6 @@
   background-color: #cbd5e1;
   cursor: not-allowed;
 }
-
-/* Cancelar: ação padrão — preserva o histórico do pedido. */
-.cancelBtn {
-  padding: 6px 8px;
-  border-radius: 8px;
-  border: 1px solid #e5c46b;
-  background: #fff8e6;
-  color: #7a5600;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background 0.15s;
-}
-.cancelBtn:hover { background: #fdf0cc; }
 
 /* Excluir definitivamente: permissão excepcional, visual de alerta. */
 .excluirBtn {

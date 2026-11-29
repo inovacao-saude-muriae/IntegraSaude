@@ -148,11 +148,8 @@ function RegulacaoPageContent() {
           handleUpdateCommunicationStatus={data.handleUpdateCommunicationStatus}
           handleOpenReleaseModal={data.handleOpenReleaseModal}
           handleEditOrder={data.handleEditOrder}
-          handleCancelOrder={data.handleCancelOrder}
           handleDeleteOrder={data.handleDeleteOrder}
-          // Cancelar exige editar (quem já pode editar o pedido). Excluir é
-          // permissão excepcional e só aparece para quem a tem.
-          podeCancelar
+          // Excluir é permissão excepcional e só aparece para quem a tem.
           podeExcluir={podeExcluirPedido}
           reloadData={data.reloadData}
           loading={data.loading}
