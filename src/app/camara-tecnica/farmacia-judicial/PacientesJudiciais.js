@@ -140,18 +140,20 @@ export default function TabPacientesJudiciais({
   return (
     <div className={styles.container}>
       <div className={styles.mainWrapper}>
-        {/* Abas sobre o MESMO painel: Novo Processo (padrão) e Consultar. */}
-        <div className={styles.abas}>
+        {/* Abas sobre o MESMO painel: Novo Processo (padrão) e Consultar.
+            Padrão único do sistema (padraoCadastro.css → .paginaAbas), que já
+            traz o separador entre as abas e o conteúdo. */}
+        <div className="paginaAbas">
           <button
             type="button"
-            className={aba === 'novo' ? styles.abaAtiva : styles.aba}
+            className={`paginaAba ${aba === 'novo' ? 'paginaAbaAtiva' : ''}`}
             onClick={() => setAba('novo')}
           >
             Novo Processo
           </button>
           <button
             type="button"
-            className={aba === 'consultar' ? styles.abaAtiva : styles.aba}
+            className={`paginaAba ${aba === 'consultar' ? 'paginaAbaAtiva' : ''}`}
             onClick={() => setAba('consultar')}
           >
             Consultar Processos

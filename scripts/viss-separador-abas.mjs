@@ -16,6 +16,7 @@ let falhas = 0;
 const ok = (c, m) => { console.log(`${c ? "OK  " : "FALHA"} ${m}`); if (!c) falhas++; };
 const PAGINAS = [
   ["/camara-tecnica/processos-administrativos/rota", "Rota"],
+  ["/camara-tecnica/farmacia-judicial?tab=PACIENTES", "Farmacia Novo Processo"],
   ["/camara-tecnica/processos", "Processos Judiciais"],
   ["/junta-reguladora?tab=CADASTRO", "Junta Novo Pedido"],
   ["/junta-reguladora?tab=SERVICOS", "Junta Servicos"],
