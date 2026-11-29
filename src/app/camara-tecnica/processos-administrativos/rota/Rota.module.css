@@ -2222,22 +2222,34 @@
   gap: 1.25rem;
 }
 
-/* Primeira linha: 6 filtros em colunas proporcionais (a largura acompanha a
-   tela e o conteúdo de cada campo, sem campos espremidos). */
+/* Cada linha de filtros é um grid próprio, com larguras proporcionais:
+   linha 1 — identificação do processo (4 colunas);
+   linha 2 — informações da rota (5 colunas). */
 .linhaFiltros {
   display: grid;
-  grid-template-columns:
-    minmax(0, 1.15fr)  /* Paciente */
-    minmax(0, 1.05fr)  /* Número do Processo */
-    minmax(0, 0.95fr)  /* Número da Pasta */
-    minmax(0, 0.85fr)  /* Demanda */
-    minmax(0, 1.35fr)  /* Diagnóstico */
-    minmax(0, 0.85fr)  /* Entrega */
-    minmax(0, 0.6fr)   /* Rota */
-    minmax(0, 0.95fr)  /* Bairro */
-    minmax(0, 0.95fr); /* Insumo */
-  gap: 1rem 0.75rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem 0.875rem;
   align-items: start;
+}
+
+/* Paciente tem mais espaço que os demais campos da linha 1. */
+.linhaIdentificacao {
+  grid-template-columns:
+    minmax(0, 1.5fr)   /* Paciente (nome ou CPF) */
+    minmax(0, 1.1fr)   /* Número do Processo */
+    minmax(0, 1fr)     /* Número da Pasta */
+    minmax(0, 0.9fr);  /* Demanda */
+}
+
+/* Diagnóstico e Insumo recebem mais espaço; Entrega e Rota são estreitos,
+   mas com largura suficiente para o conteúdo ficar inteiro. */
+.linhaRota {
+  grid-template-columns:
+    minmax(0, 1.5fr)   /* Diagnóstico */
+    minmax(0, 1fr)     /* Entrega */
+    minmax(0, 0.7fr)   /* Rota */
+    minmax(0, 1fr)     /* Bairro */
+    minmax(0, 1.4fr);  /* Insumo */
 }
 
 /* Segunda linha: período à esquerda, ações à direita. */
@@ -2253,24 +2265,28 @@
 .linhaFiltros > *,
 .linhaAcoes > .fieldGroup {
   display: grid;
-  grid-template-rows: var(--filtro-rotulo-altura) var(--filtro-altura);
+  grid-template-rows: minmax(var(--filtro-rotulo-altura), auto) var(--filtro-altura);
   row-gap: var(--filtro-rotulo-gap);
   align-content: start;
   min-width: 0;
 }
 
+/* Rótulo sem reticências: quebra em até duas linhas dentro da própria coluna
+   quando o espaço for menor que o texto. */
 .linhaFiltros label,
 .linhaAcoes label {
   display: block;
-  height: var(--filtro-rotulo-altura);
+  height: auto;
+  min-height: var(--filtro-rotulo-altura);
   margin: 0;
-  overflow: hidden;
+  overflow: visible;
   font-size: 0.78rem;
   font-weight: 600;
-  line-height: var(--filtro-rotulo-altura);
+  line-height: 1.125rem;
   color: #475569;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: break-word;
+  text-overflow: clip;
 }
 
 .linhaFiltros input,
@@ -2352,16 +2368,23 @@
 
 /* Em telas médias (notebooks de 1024–1300 px) os 9 filtros não cabem legíveis
    em uma linha: 3 colunas equilibradas e, abaixo, período e ações. */
-@media (max-width: 1300px) {
-  .linhaFiltros {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
+/* Abaixo de 1200 px (sidebar recolhido em notebooks) a linha 1 mantém as
+   quatro colunas; só a linha 2 passa a três. */
+@media (max-width: 1200px) {
+  .linhaRota { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* Tablet: duas colunas equilibradas em ambas as linhas. */
+@media (max-width: 1000px) {
+  .linhaIdentificacao,
+  .linhaRota { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* Mobile: tudo empilhado, botões em ordem lógica. */
 @media (max-width: 640px) {
   .cardFiltros { padding: 1rem; }
-  .linhaFiltros { grid-template-columns: minmax(0, 1fr); }
+  .linhaIdentificacao,
+  .linhaRota { grid-template-columns: minmax(0, 1fr); }
   /* Mobile: data | "até" | data na MESMA linha, dividindo a largura. */
   .linhaAcoes .periodo {
     flex-wrap: nowrap;

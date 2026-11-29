@@ -110,7 +110,8 @@ export default function ConsultarRotas({
             <h4>Filtros da Consulta</h4>
           </div>
           <div className={styles.filtrosLinhas}>
-            <div className={styles.linhaFiltros}>
+            {/* Linha 1 — identificação do processo (4 colunas proporcionais). */}
+            <div className={`${styles.linhaFiltros} ${styles.linhaIdentificacao}`}>
             <div className={styles.fieldGroup}>
               <label>Paciente</label>
               <input
@@ -152,6 +153,10 @@ export default function ConsultarRotas({
                 ))}
               </select>
             </div>
+            </div>
+
+            {/* Linha 2 — informações da rota (5 colunas proporcionais). */}
+            <div className={`${styles.linhaFiltros} ${styles.linhaRota}`}>
             <div className={styles.fieldGroup}>
               <label>Diagnóstico</label>
               <input
