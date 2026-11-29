@@ -106,6 +106,13 @@
   grid-column: 1 / -1;
 }
 
+/* Linha 1 da Identificação: Id (2) + Nome (7) + Idade (3).
+   Linha 2: Espécie, Sexo e Porte com um terço cada.
+   Linha 3: Raça/Pelagem (6) + Identificação (3) + Situação (3). */
+.colNome { grid-column: span 7; }
+.colTerco { grid-column: span 4; }
+.colTercos { grid-column: span 3; }
+
 .field label {
   font-size: 0.72rem;
   font-weight: 500;
@@ -115,7 +122,8 @@
 .field input,
 .field select,
 .field textarea {
-  padding: 0.6rem 0.85rem;
+  padding: 0 0.75rem;
+  height: 40px;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
   font-size: 0.875rem;
@@ -124,9 +132,13 @@
   background-color: #fff;
   box-sizing: border-box;
   font-family: inherit;
+  width: 100%;
+  min-width: 0;
 }
 
 .field textarea {
+  height: auto;
+  padding: 0.6rem 0.75rem;
   resize: vertical;
   min-height: 2.4rem;
 }
@@ -256,13 +268,19 @@
 /* Foto do animal (upload + preview) */
 .fotoBloco {
   display: flex;
-  gap: 1rem;
+  gap: 1.25rem;
   align-items: center;
+  padding: 0.875rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background-color: #f8fafc;
+  min-width: 0;
 }
 
 .fotoPreview {
-  width: 110px;
-  height: 110px;
+  width: 96px;
+  height: 96px;
+  flex: 0 0 auto;
   border-radius: 10px;
   border: 1px solid #cbd5e1;
   object-fit: cover;
@@ -270,8 +288,9 @@
 }
 
 .fotoPlaceholder {
-  width: 110px;
-  height: 110px;
+  width: 96px;
+  height: 96px;
+  flex: 0 0 auto;
   border-radius: 10px;
   border: 1px dashed #cbd5e1;
   display: flex;
@@ -286,7 +305,30 @@
 .fotoControles {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
+  align-items: flex-start;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+/* Input de arquivo nativo fica fora de vista; o label .btnGhost é o botão.
+   display:none (e não clip) porque a regra global .field input define largura
+   e altura de 100% e 40px, o que manteria o input visível ao lado do botão. */
+.fotoInput {
+  display: none;
+}
+
+.fotoInput:focus-visible + .btnGhost,
+.fotoControles .btnGhost:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+.fotoControles .btnGhost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  cursor: pointer;
 }
 
 .hint {
@@ -404,6 +446,9 @@
   .colSm { grid-column: span 3; }
   .colMd { grid-column: span 3; }
   .colLg { grid-column: span 6; }
+  .colNome { grid-column: span 4; }
+  .colTerco { grid-column: span 3; }
+  .colTercos { grid-column: span 3; }
 }
 
 @media (max-width: 560px) {
@@ -413,7 +458,10 @@
   .colXs,
   .colSm,
   .colMd,
-  .colLg {
+  .colLg,
+  .colNome,
+  .colTerco,
+  .colTercos {
     grid-column: 1 / -1;
   }
   .rowComposta {

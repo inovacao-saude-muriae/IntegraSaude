@@ -414,7 +414,18 @@ export default function CadastroAnimal({
                   <div className={styles.fotoPlaceholder}>Sem foto</div>
                 )}
                 <div className={styles.fotoControles}>
-                  <input type="file" accept="image/*" onChange={handleFoto} />
+                  {/* Seletor estilizado: o input nativo fica oculto e o label
+                      (btnGhost) dispara o mesmo onChange. */}
+                  <label className={styles.btnGhost} htmlFor="ccz-animal-foto">
+                    Escolher arquivo
+                  </label>
+                  <input
+                    id="ccz-animal-foto"
+                    type="file"
+                    accept="image/*"
+                    onChange={handleFoto}
+                    className={styles.fotoInput}
+                  />
                   {form.fotoUrl && (
                     <button
                       type="button"
@@ -447,7 +458,7 @@ export default function CadastroAnimal({
 
             {/* Nome do animal - COM BUSCA */}
             <div
-              className={`${styles.field} ${styles.colLg}`}
+              className={`${styles.field} ${styles.colNome}`}
               style={{ position: "relative" }}
               ref={animaisDropRef}
             >
@@ -531,7 +542,7 @@ export default function CadastroAnimal({
             </div>
 
             {/* Idade */}
-            <div className={`${styles.field} ${styles.colMd}`}>
+            <div className={`${styles.field} ${styles.colTercos}`}>
               <label>Idade</label>
               <input
                 type="text"
@@ -543,7 +554,7 @@ export default function CadastroAnimal({
             </div>
 
             {/* Espécie */}
-            <div className={`${styles.field} ${styles.colSm}`}>
+            <div className={`${styles.field} ${styles.colTerco}`}>
               <label>Espécie *</label>
               <select
                 value={form.especie}
@@ -559,7 +570,7 @@ export default function CadastroAnimal({
             </div>
 
             {/* Sexo (exibe Macho/Fêmea; a action persiste M/F) */}
-            <div className={`${styles.field} ${styles.colSm}`}>
+            <div className={`${styles.field} ${styles.colTerco}`}>
               <label>Sexo *</label>
               <select
                 value={form.sexo}
@@ -574,7 +585,7 @@ export default function CadastroAnimal({
             </div>
 
             {/* Porte */}
-            <div className={`${styles.field} ${styles.colSm}`}>
+            <div className={`${styles.field} ${styles.colTerco}`}>
               <label>Porte *</label>
               <select
                 value={form.porte}
@@ -590,7 +601,7 @@ export default function CadastroAnimal({
             </div>
 
             {/* Raça/Pelagem */}
-            <div className={`${styles.field} ${styles.colMd}`}>
+            <div className={`${styles.field} ${styles.colLg}`}>
               <label>Raça/Pelagem</label>
               <input
                 type="text"
@@ -603,7 +614,7 @@ export default function CadastroAnimal({
             </div>
 
             {/* Possui identificação (coleira, chip ou outro) */}
-            <div className={`${styles.field} ${styles.colSm}`}>
+            <div className={`${styles.field} ${styles.colTercos}`}>
               <label>Possui identificação?</label>
               <select
                 value={form.possuiIdentificacao || "Não"}
@@ -618,7 +629,7 @@ export default function CadastroAnimal({
             </div>
 
             {/* Situação do animal (vazio = Não informado) */}
-            <div className={`${styles.field} ${styles.colSm}`}>
+            <div className={`${styles.field} ${styles.colTercos}`}>
               <label>Situação</label>
               <select
                 value={form.situacao}
