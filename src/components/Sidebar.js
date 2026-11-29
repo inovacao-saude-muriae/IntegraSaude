@@ -842,8 +842,15 @@ function MenuRender({ menuSections, isOpen, onClose }) {
     const tabKey = sub.tab;
     const vaiAbrir = !openNested[tabKey];
     setOpenNested((prev) => ({ ...prev, [tabKey]: !prev[tabKey] }));
-    // Ao abrir o subgrupo, navega para o primeiro item dele (zera a posição).
-    if (vaiAbrir) {
+    // Ao abrir o subgrupo, navega para o primeiro item dele (zera a posição) —
+    // mas só quando a rota atual NÃO pertence a ele. Expandir o menu é uma
+    // ação de navegação do menu; se o usuário já está em uma das páginas do
+    // grupo (ex.: /camara-tecnica/processos, que é o "Novo Processo"), abrir o
+    // menu não pode levá-lo para outra página.
+    const baseAtual = sub.path || itemPath;
+    const rotaPertenceAoGrupo =
+      pathname === baseAtual || pathname.startsWith(`${baseAtual}/`);
+    if (vaiAbrir && !rotaPertenceAoGrupo) {
       const base = sub.path || itemPath;
       
       // Se o path já tiver query string completa (ex: ?tab=X&subTab=Y), usa ela diretamente
@@ -1062,6 +1069,13 @@ function MenuRender({ menuSections, isOpen, onClose }) {
                                             const params = new URLSearchParams(query || "");
                                             const tabAlvo = params.get("tab");
                                             const subTabAlvo = params.get("subTab");
+                                            // O link que aponta para a própria raiz do módulo
+                                            // (Novo Processo) só fica ativo nela; os demais
+                                            // valem por correspondência EXATA de caminho.
+                                            // `nested` é o grupo do submenu; a raiz do
+                                            // módulo é o próprio `nested.path`.
+                                            const raizDoModulo = base === nested.path;
+                                            if (raizDoModulo && pathname !== nested.path) return false;
                                             if (tabAlvo && currentTab !== tabAlvo) return false;
                                             if (subTabAlvo && currentSubTab !== subTabAlvo) return false;
                                             return true;
@@ -1172,12 +1186,35 @@ function MenuRender({ menuSections, isOpen, onClose }) {
                                         // destaque, como fazia o leaf anterior.
                                         const [nestedBasePath, nestedQuery] = (nested.path || "").split("?");
                                         const nestedQueryParams = new URLSearchParams(nestedQuery || "");
-                                        const nestedQueryTab = nestedQueryParams.get("tab") || "DASHBOARD";
+                                        const nestedQueryTab = nestedQueryParams.get("tab");
                                         const nestedQuerySubTab = nestedQueryParams.get("subTab");
+                                        // Só compara a aba quando o próprio link a declara:
+                                        // sem `?tab=`, um subitem sem aba (ex.: Novo Processo,
+                                        // cujo caminho é a raiz do grupo) caía no tab padrão
+                                        // "DASHBOARD" e ficava ativo junto com o Dashboard.
+                                        // Ativo = caminho EXATO; `startsWith` só entra para
+                                        // rotas internas quando o link é uma categoria (tem
+                                        // filhos). "Novo Processo" é a raiz do grupo, então
+                                        // com prefixo ele também casava com Dashboard e
+                                        // Bloqueio e dois subitens ficavam destacados.
+                                        const temFilhos = Boolean(nested.nestedItems?.length);
+                                        // Quando o próprio grupo tem um filho na raiz
+                                        // ("Novo Processo" em /processos), o prefixo não
+                                        // serve: Dashboard e Bloqueio também começam por
+                                        // /processos. Nesse caso vale a igualdade exata.
+                                        const raizTemFilho = Boolean(
+                                          nested.nestedItems?.some(
+                                            (f) => f.path && String(f.path).split("?")[0] === nestedBasePath,
+                                          ),
+                                        );
+                                        const caminhoCasa =
+                                          temFilhos && !raizTemFilho
+                                            ? pathname === nestedBasePath ||
+                                              pathname.startsWith(`${nestedBasePath}/`)
+                                            : pathname === nestedBasePath;
                                         const isNestedActive = nested.path
-                                          ? (pathname === nestedBasePath ||
-                                             pathname.startsWith(`${nestedBasePath}/`)) &&
-                                            currentTab === nestedQueryTab &&
+                                          ? caminhoCasa &&
+                                            (!nestedQueryTab || currentTab === nestedQueryTab) &&
                                             (!nestedQuerySubTab || currentSubTab === nestedQuerySubTab)
                                           : pathname === (sub.path || item.path) &&
                                             currentTab === sub.tab &&

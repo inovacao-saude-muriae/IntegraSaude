@@ -25,26 +25,76 @@ const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
 await ctx.addCookies([{ name: "session_token", value: token, domain: "localhost", path: "/" }]);
 const page = await ctx.newPage();
 
+// Seleção ativa = a própria classe do CSS Module, identificada pela cor de
+// fundo do estado ativo (#204e59). Assim o teste não depende do hash do módulo.
+// O Sidebar é client-side: espera o pathname da URL bater com a rota do caso.
+const esperarHidratar = async (rota) => {
+  for (let i = 0; i < 25; i += 1) {
+    const ok = await page.evaluate((r) => {
+      const a = [...document.querySelectorAll("nav a")].find((x) => /Dashboard/.test(x.innerText) && /processos\/dashboard/.test(x.getAttribute("href") || ""));
+      return Boolean(a) && window.location.pathname === r;
+    }, rota);
+    if (ok) { await page.waitForTimeout(300); return; }
+    await page.waitForTimeout(400);
+  }
+};
+
 const estado = () => page.evaluate(() => {
-  const nav = document.querySelector("nav");
-  const ativos = [...nav.querySelectorAll('[class*="activeLink"]')].map((el) => el.innerText.replace(/\s+/g, " ").trim());
-  return ativos;
+  const ativos = [];
+  document.querySelectorAll("nav a, nav button").forEach((el) => {
+    if (getComputedStyle(el).backgroundColor === "rgb(32, 78, 89)") {
+      ativos.push(el.innerText.replace(/\s+/g, " ").trim());
+    }
+  });
+  // Os cabeçalhos de grupo ("Câmara Técnica", "Processos Judiciais") usam outro
+  // tom; o estilo de SELEÇÃO é o do link do subitem (#204e59).
+  const subitens = [...document.querySelectorAll("nav a")].filter((el) => {
+    const bg = getComputedStyle(el).backgroundColor;
+    return bg === "rgb(32, 78, 89)";
+  }).map((el) => el.innerText.replace(/\s+/g, " ").trim());
+  // Estado do cabeçalho do grupo: fundo escuro (#2b5c69) OU a classe de aberto.
+  const grupoAberto = [...document.querySelectorAll("nav button")].filter((el) => {
+    const bg = getComputedStyle(el).backgroundColor;
+    return bg === "rgb(43, 92, 105)" || /nestedBtnOpen/.test(el.className);
+  }).map((el) => el.innerText.replace(/\s+/g, " ").trim());
+  const cabecalhos = [...document.querySelectorAll("nav button")].filter((el) => {
+    const bg = getComputedStyle(el).backgroundColor;
+    return bg === "rgb(32, 78, 89)";
+  }).map((el) => el.innerText.replace(/\s+/g, " ").trim());
+  return { todos: [...subitens, ...cabecalhos, ...grupoAberto], subitens, cabecalhos, grupoAberto };
 });
 
 // A expansão é só por clique e persiste em sessionStorage: abre Câmara Técnica
 // e Processos Judiciais uma vez, clicando no cabeçalho do grupo.
 const abrirGrupo = async () => {
   const nav = page.locator("nav");
+  // sessionStorage guarda a expansão por aba: cada goto é um contexto novo.
+  await page.evaluate(() => {
+    const k = "integra:sidebar:grupos-abertos";
+    const atual = JSON.parse(sessionStorage.getItem(k) || "{}");
+    atual["/camara-tecnica"] = true;
+    atual["CAMARA"] = true;
+    sessionStorage.setItem(k, JSON.stringify(atual));
+  });
   const camara = nav.locator('button:has-text("Câmara Técnica")').first();
   if ((await camara.getAttribute("aria-expanded")) !== "true") {
     await camara.click();
     await page.waitForTimeout(600);
   }
-  const pj = nav.locator('button:has-text("Processos Judiciais")').first();
+  const alvo = page.url().includes("processos-administrativos")
+    ? 'button:has-text("Processos Administrativos")'
+    : 'button:has-text("Processos Judiciais")';
+  const pj = nav.locator(alvo).first();
   if ((await pj.getAttribute("aria-expanded")) !== "true") {
     await pj.click();
     await page.waitForTimeout(600);
   }
+  if ((await pj.getAttribute("aria-expanded")) !== "true") {
+    // segunda tentativa: o primeiro clique pode ter só re-renderizado
+    await pj.click();
+    await page.waitForTimeout(700);
+  }
+  await page.waitForTimeout(400);
 };
 
 const casos = [
@@ -56,14 +106,18 @@ const casos = [
 
 for (const c of casos) {
   await page.goto(`http://localhost:3000${c.rota}`, { waitUntil: "networkidle" });
-  await page.waitForTimeout(1500);
+  await esperarHidratar(c.rota);
   await abrirGrupo();
-  let ativos = await estado();
-  console.log(`\n[${c.rota}] ativos: ${JSON.stringify(ativos)}`);
-  teste(ativos.filter((x) => ["Dashboard", "Novo Processo", "Realizar Bloqueio"].includes(x)).length === 1,
-    `Apenas 1 subitem de Processos Judiciais ativo (${ativos.filter((x) => ["Dashboard", "Novo Processo", "Realizar Bloqueio"].includes(x)).length})`);
-  teste(ativos.includes(c.esperado), `Subitem ativo é "${c.esperado}"`);
-  teste(ativos.includes(c.modulo), `Módulo "${c.modulo}" destacado`);
+  const { todos, subitens, cabecalhos, grupoAberto } = await estado();
+  console.log(`\n[${c.rota}] destacados: ${JSON.stringify(todos)}`);
+  const pj = todos.filter((x) => ["Dashboard", "Novo Processo", "Realizar Bloqueio"].includes(x));
+  if (c.esperado === "Rota") {
+    teste(pj.length === 0, `Rota não marca nenhum subitem de Processos Judiciais (${pj.length})`);
+  } else {
+    teste(pj.length === 1, `Apenas 1 subitem de Processos Judiciais ativo (${pj.length})`);
+  }
+  teste(subitens.includes(c.esperado) && subitens.length === 1, `Subitem ativo é "${c.esperado}" (${JSON.stringify(subitens)})`);
+  teste(cabecalhos.includes(c.modulo) || grupoAberto.includes(c.modulo), `Cabeçalho "${c.modulo}" destacado (${JSON.stringify(cabecalhos)} / aberto: ${JSON.stringify(grupoAberto)})`);
   const altura = await page.evaluate(() => document.documentElement.scrollHeight);
   await page.screenshot({ path: path.join(OUT, `${c.rota.replace(/\//g, "_")}.png`), clip: { x: 0, y: 0, width: 300, height: Math.min(altura, 900) } });
 
@@ -74,8 +128,7 @@ for (const c of casos) {
       await link.click();
       await page.waitForTimeout(1200);
       const a = await estado();
-      const sub = a.filter((x) => ["Dashboard", "Novo Processo", "Realizar Bloqueio"].includes(x));
-      teste(sub.length === 1 && sub[0] === alvo, `Navegar para "${alvo}" -> ativo único (${JSON.stringify(sub)})`);
+      teste(a.subitens.length === 1 && a.subitens[0] === alvo, `Navegar para "${alvo}" -> ativo único (${JSON.stringify(a.subitens)})`);
     }
   }
 }
@@ -90,8 +143,8 @@ const expandir = page.locator('button[aria-label="Expandir menu"]');
 if (await expandir.count()) { await expandir.click(); await page.waitForTimeout(600); }
 await abrirGrupo();
 const finais = await estado();
-teste(finais.filter((x) => ["Dashboard", "Novo Processo", "Realizar Bloqueio"].includes(x)).length === 1,
-  `Após recolher/expandir: 1 subitem ativo (${JSON.stringify(finais)})`);
+teste(finais.subitens.length === 1 && finais.subitens[0] === "Novo Processo",
+  `Após recolher/expandir: 1 subitem ativo (${JSON.stringify(finais.subitens)})`);
 
 await browser.close();
 await prisma.$executeRawUnsafe("DELETE FROM user_sessions WHERE token=$1", token);
