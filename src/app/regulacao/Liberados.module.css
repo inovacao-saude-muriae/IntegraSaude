@@ -241,10 +241,11 @@
 /* BOTÃO COM O ÍCONE DE IMAGEM DA PASTA PUBLIC */
 /* BOTÃO DE AÇÃO COM FUNDO VERDE */
 .actionsCell {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  /* Sem flex: o button é inline-block e acompanha a linha de base da célula,
+     como o input de data — os dois ficam no mesmo eixo vertical. */
+  text-align: center;
   padding-inline: 0.25rem;
+  vertical-align: middle;
 }
 
 /* Editar dentro da tabela: compacto o bastante para caber na coluna Ações. */
