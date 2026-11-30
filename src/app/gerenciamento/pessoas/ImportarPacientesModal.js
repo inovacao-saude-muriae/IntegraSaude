@@ -41,7 +41,18 @@ const CAMPOS = [
   { campo: "logradouro", apelidos: ["rua", "logradouro", "endereco"] },
   { campo: "numero", apelidos: ["numero", "num", "n"] },
   { campo: "bairro", apelidos: ["bairro"] },
-  { campo: "dataNascimento", apelidos: ["nascimento", "datadenascimento", "dtnascimento", "datanascimento"] },
+  {
+    campo: "dataNascimento",
+    apelidos: [
+      "nascimento",
+      "datadenascimento",
+      "datanascimento",
+      "dtnascimento",
+      "dtnasc",
+      "datanasc",
+      "birthdate",
+    ],
+  },
   { campo: "nomeMae", apelidos: ["nomedamae", "mae", "nomemae"] },
   { campo: "cpf", apelidos: ["cpf"] },
   { campo: "complemento", apelidos: ["complemento"] },
@@ -107,8 +118,9 @@ export default function ImportarPacientesModal({ onFechar, onImportado }) {
         return;
       }
       const mapa = mapearColunas(linhas[0]);
-      if (mapa.nomeCompleto < 0) {
-        setErro("Não foi possível localizar a coluna 'Nome Completo' na primeira linha da planilha.");
+      // Somente o CPF é obrigatório: sem essa coluna não há como identificar.
+      if (mapa.cpf < 0) {
+        setErro("Não foi possível localizar a coluna 'CPF' na primeira linha da planilha.");
         return;
       }
 
@@ -153,6 +165,8 @@ export default function ImportarPacientesModal({ onFechar, onImportado }) {
       console.error(e);
     }
   };
+
+  const aptos = previa ? previa.resumo.novos + previa.resumo.repetidos : 0;
 
   const confirmar = async () => {
     if (!previa) return;
@@ -236,7 +250,8 @@ export default function ImportarPacientesModal({ onFechar, onImportado }) {
         <div className={styles.corpo}>
           <p className={styles.texto}>
             Selecione uma planilha <strong>.xlsx</strong> ou <strong>.csv</strong>.
-            A primeira linha deve conter os títulos das colunas:
+            A primeira linha deve conter os títulos das colunas. Somente o{" "}
+            <strong>CPF</strong> é obrigatório; os demais campos podem ficar vazios:
           </p>
           <ul className={styles.colunas}>
             <li><strong>Nome Completo</strong></li>
@@ -294,6 +309,14 @@ export default function ImportarPacientesModal({ onFechar, onImportado }) {
                   </strong>
                 </div>
                 <div>
+                  <span>CPF inválido</span>
+                  <strong className={styles.numInvalido}>{previa.resumo.cpfInvalido}</strong>
+                </div>
+                <div>
+                  <span>CPF duplicado</span>
+                  <strong className={styles.numDuplicado}>{previa.resumo.repetidos}</strong>
+                </div>
+                <div>
                   <span>Inválidos</span>
                   <strong className={styles.numInvalido}>{previa.resumo.invalidos}</strong>
                 </div>
@@ -314,6 +337,7 @@ export default function ImportarPacientesModal({ onFechar, onImportado }) {
                       <th>Nome</th>
                       <th>CPF</th>
                       <th>CNS</th>
+                      <th>Nascimento</th>
                       <th>Situação</th>
                     </tr>
                   </thead>
@@ -324,6 +348,7 @@ export default function ImportarPacientesModal({ onFechar, onImportado }) {
                         <td>{r.nomeCompleto || "—"}</td>
                         <td>{r.cpfMascarado}</td>
                         <td>{r.cnsMascarado}</td>
+                        <td>{r.dataNascimento ? r.dataNascimento.split("-").reverse().join("/") : "—"}</td>
                         <td>
                           <span className={classeSituacao(r.situacao)}>{r.situacao}</span>
                           {r.detalhe && <small className={styles.detalhe}>{r.detalhe}</small>}
@@ -364,10 +389,10 @@ export default function ImportarPacientesModal({ onFechar, onImportado }) {
               type="button"
               className={styles.btnPrimario}
               onClick={confirmar}
-              disabled={processando || !previa || previa.resumo.novos === 0}
+              disabled={processando || !previa || aptos === 0}
             >
               <FileDown size={16} /> Confirmar Importação
-              {previa && previa.resumo.novos > 0 ? ` (${previa.resumo.novos})` : ""}
+              {aptos > 0 ? ` (${aptos})` : ""}
             </button>
           )}
         </div>

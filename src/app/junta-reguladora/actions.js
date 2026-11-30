@@ -334,7 +334,7 @@ export async function getPacientesPorServico(servicoNome) {
       })
       .filter(Boolean);
 
-    data.sort((a, b) => a.nomeCompleto.localeCompare(b.nomeCompleto));
+    data.sort((a, b) => (a.nomeCompleto || "").localeCompare(b.nomeCompleto || "", "pt-BR"));
 
     return { success: true, data };
   } catch (error) {

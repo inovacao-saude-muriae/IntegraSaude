@@ -53,26 +53,36 @@ function paraData(valor) {
  * Lança Error com mensagem amigável quando um campo obrigatório falta.
  * @returns objeto pronto para prisma.pessoa.create (inclui cpf).
  */
-export function normalizarPessoa(data, { exigirData = true } = {}) {
+export function normalizarPessoa(
+  data,
+  { exigirData = true, exigirNome = true } = {},
+) {
   const cpf = normalizarCpfChave(data.cpf);
   if (cpf.length !== 11 && !isCpfProvisorio(cpf)) {
     throw new Error("CPF inválido. Informe 11 dígitos.");
   }
-  if (!data.nomeCompleto?.trim()) {
+  if (exigirNome && !data.nomeCompleto?.trim()) {
     throw new Error("Nome completo é obrigatório.");
   }
   if (exigirData && !data.dataNascimento) {
     throw new Error("Data de nascimento é obrigatória.");
   }
   // Nome da mãe é OPCIONAL (não bloqueia o cadastro).
+  // Na importação (exigirNome/exigirData = false) os campos ausentes ficam
+  // NULL: nada é inventado (nem data atual, nem nome fictício).
+
+  const texto = (valor, limite) => {
+    const limpo = String(valor ?? "").trim();
+    return limpo ? limpo.slice(0, limite) : null;
+  };
 
   const normalizado = {
     cpf,
-    nomeCompleto: data.nomeCompleto.trim().slice(0, 150),
-    sexo: (data.sexo || "Masculino").slice(0, 20),
-    dataNascimento: paraData(data.dataNascimento) || new Date(),
-    nomeMae: (data.nomeMae || "").trim().slice(0, 150),
-    telefone: soDigitos(data.telefone).slice(0, 20),
+    nomeCompleto: texto(data.nomeCompleto, 150),
+    sexo: texto(data.sexo, 20),
+    dataNascimento: paraData(data.dataNascimento) || null,
+    nomeMae: texto(data.nomeMae, 150),
+    telefone: soDigitos(data.telefone).slice(0, 20) || null,
     cns: data.cns ? soDigitos(data.cns).slice(0, 15) : null,
   };
 

@@ -36,14 +36,26 @@ function caixaAlta(valor) {
   return normalizarNomeCaixaAlta(valor);
 }
 
-/** Data BR (DD/MM/AAAA) ou ISO (AAAA-MM-DD) → "AAAA-MM-DD" (sem inverter dia/mês). */
+/**
+ * Data → "AAAA-MM-DD" (sem inverter dia/mês e sem fuso).
+ * Aceita DD/MM/AAAA, DD-MM-AAAA, AAAA-MM-DD, data do Excel (serial) e Date.
+ * Célula vazia → "" (o paciente é importado sem data de nascimento).
+ */
 function normalizarData(valor) {
   const texto = String(valor ?? "").trim();
   if (!texto) return "";
+  // Data do Excel (número de série) ou célula já convertida em Date.
+  if (/^\d{5}(\.\d+)?$/.test(texto)) {
+    const serial = Number(texto);
+    const ms = Math.round((serial - 25569) * 86400000);
+    const d = new Date(ms);
+    if (Number.isNaN(d.getTime())) return "";
+    return d.toISOString().slice(0, 10);
+  }
   let dia;
   let mes;
   let ano;
-  const br = texto.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  const br = texto.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})/);
   const iso = texto.match(/^(\d{4})-(\d{2})-(\d{2})/);
   if (br) {
     [, dia, mes, ano] = br;
@@ -103,10 +115,12 @@ async function classificar(linhas) {
   const porCpf = new Map(pessoas.map((p) => [p.cpf, p]));
   const porCns = new Map(pessoas.filter((p) => p.cns).map((p) => [p.cns, p]));
   const porNomeNasc = new Map(
-    pessoas.map((p) => [
-      `${normalizarNomeCaixaAlta(p.nomeCompleto)}|${new Date(p.dataNascimento).toISOString().slice(0, 10)}`,
-      p,
-    ]),
+    pessoas
+      .filter((p) => p.nomeCompleto && p.dataNascimento)
+      .map((p) => [
+        `${normalizarNomeCaixaAlta(p.nomeCompleto)}|${new Date(p.dataNascimento).toISOString().slice(0, 10)}`,
+        p,
+      ]),
   );
 
   const vistosCpf = new Map();
@@ -116,8 +130,9 @@ async function classificar(linhas) {
     const problemas = [];
     const avisos = [];
 
-    if (!r.nomeCompleto) problemas.push("Nome completo não informado.");
-    else if (r.nomeCompleto.length < 5) problemas.push("Nome completo incompleto.");
+    // Somente o CPF é obrigatório: nome e demais campos podem vir vazios.
+    if (!r.nomeCompleto) avisos.push("Nome completo não informado.");
+    else if (r.nomeCompleto.length < 5) avisos.push("Nome completo incompleto.");
 
     const cpfValido = Boolean(r.cpf) && validarCpf(r.cpf);
     const cnsValido = Boolean(r.cns) && validarCns(r.cns);
@@ -127,7 +142,7 @@ async function classificar(linhas) {
 
     if (r.cns && !cnsValido) problemas.push("CNS inválido (formato/dígitos verificadores).");
     if (!r.cns) avisos.push("CNS não informado.");
-    if (!r.dataNascimento) problemas.push("Data de nascimento não informada (a Pessoa Central exige).");
+    if (!r.dataNascimento) avisos.push("Data de nascimento não informada.");
     if (!r.logradouro && !r.bairro) avisos.push("Endereço não informado.");
 
     let situacao = problemas.length ? "INVALIDO" : "NOVO";
@@ -157,7 +172,10 @@ async function classificar(linhas) {
             ? `CPF repetido no arquivo (linha ${repeticaoCpf}). Será gravado uma única vez.`
             : `CNS repetido no arquivo (linha ${repeticaoCns}). Será gravado uma única vez.`;
         } else {
-          const possivel = porNomeNasc.get(`${r.nomeCompleto}|${r.dataNascimento}`);
+          const possivel =
+            r.nomeCompleto && r.dataNascimento
+              ? porNomeNasc.get(`${r.nomeCompleto}|${r.dataNascimento}`)
+              : null;
           if (possivel) {
             situacao = "REVISAO";
             detalhe =
@@ -229,9 +247,15 @@ export async function importarPessoas(linhas) {
   try {
     const user = await requireAcessoPessoas();
     const { registros, resumo } = await classificar(linhas);
-    const novos = registros.filter(
-      (r) => r.situacao === "NOVO" || r.situacao === "REVISAO_REPETIDO",
-    );
+    // Um único registro por CPF: repetidos no arquivo são gravados uma vez só
+    // (o CPF é a chave da Pessoa Central). Evita conflito dentro do lote.
+    const vistos = new Set();
+    const novos = registros.filter((r) => {
+      if (r.situacao !== "NOVO" && r.situacao !== "REVISAO_REPETIDO") return false;
+      if (vistos.has(r.cpf)) return false;
+      vistos.add(r.cpf);
+      return true;
+    });
 
     // Reaproveita a normalização do cadastro manual para gravar.
     const porLinha = new Map(registros.map((r) => [r.linha, r._dados]));
@@ -248,16 +272,20 @@ export async function importarPessoas(linhas) {
           const dados = porLinha.get(item.linha);
           if (!dados) continue;
           try {
-            const pessoaData = normalizarPessoa({
-              cpf: dados.cpf,
-              nomeCompleto: dados.nomeCompleto,
-              dataNascimento: dados.dataNascimento,
-              nomeMae: dados.nomeMae,
-              telefone: dados.telefone,
-              cns: dados.cns || null,
-              sexo: "Masculino",
-              situacao: "ATIVO",
-            });
+            const pessoaData = normalizarPessoa(
+              {
+                cpf: dados.cpf,
+                nomeCompleto: dados.nomeCompleto,
+                dataNascimento: dados.dataNascimento,
+                nomeMae: dados.nomeMae,
+                telefone: dados.telefone,
+                cns: dados.cns || null,
+                // Sexo não vem na planilha: fica NULL, nunca inventado.
+                sexo: null,
+                situacao: "ATIVO",
+              },
+              { exigirNome: false, exigirData: false },
+            );
             await tx.pessoa.create({ data: pessoaData });
             await gravarEnderecoTx(tx, pessoaData.cpf, {
               logradouro: dados.logradouro,
