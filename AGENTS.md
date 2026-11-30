@@ -7,3 +7,57 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+
+# Regras permanentes do IntegraSaúde
+
+Valem para qualquer IA ou pessoa que trabalhe neste repositório. Contexto completo em `CONTEXTO_INTEGRASAUDE.md`, estado em `ESTADO_ATUAL_DO_PROJETO.md`, instalação em `INSTALACAO_E_DEPLOY.md`, banco em `MAPA_DO_BANCO.md`. Idioma de trabalho e da interface: **português do Brasil**.
+
+## Antes de modificar
+1. **Inspecione o código antes de alterar qualquer funcionalidade.** Leia os arquivos envolvidos, as `actions.js` vizinhas e a regra em `src/lib/`. Não presuma comportamento pela documentação: o código prevalece.
+2. **Reutilize** componentes, helpers e CSS existentes (`src/components/`, `src/components/cadastros/`, `src/lib/`, `padraoCadastro.css`, variáveis de `globals.css`). Não crie variante paralela do que já existe.
+3. **Preserve as regras de negócio** aprovadas. Não redesenhe telas aprovadas. Mudança de regra de negócio, de segurança ou de arquitetura exige autorização do usuário.
+4. Next.js 16: leia o guia em `node_modules/next/dist/docs/` antes de usar APIs do framework (o bloco acima explica).
+
+## Pessoas
+- **Nunca crie cadastro duplicado de pessoa.** A Pessoa Central (`pessoa`, chave CPF) é a única fonte de dados pessoais; módulos criam **vínculos**, não cópias. Busque por CPF/CNS antes de criar.
+- Não relacione registros por **nome**; use sempre a chave (cpf, pasta, animal).
+- Não use CPF fictício em dados reais. A conta técnica (`tipo_conta = TECNICA`) não tem CPF nem Pessoa.
+- A situação cadastral é `pessoa.situacao`; `pessoa.ativo` é espelho por trigger e **não** deve ser gravado pela aplicação.
+- `situacaoPessoa.js` e `situacaoCadastro.js` são funções **puras**: sem imports de cliente e sem `"use client"`.
+
+## Segurança, RBAC e auditoria
+- **Respeite o RBAC.** A decisão definitiva é no **backend** (`requirePermissao`, `temPermissaoPura`, `src/lib/auth.js` / `permissions.js`). Esconder botão na interface não é autorização. O proxy e os layouts são camadas adicionais.
+- Fail-closed. Nunca conceda permissão automaticamente. Escopo vazio **não** significa acesso irrestrito. Escopo por serviço existe só na Junta Reguladora.
+- Não duplique lista de permissões: o catálogo oficial é `src/lib/permissoesCatalogo.js`; o mapa de rotas é `src/lib/mapaRotasModulos.js`.
+- **Respeite a auditoria.** Operações relevantes (criar, editar, cancelar, excluir, inativar, acessos, consultas sensíveis) passam por `src/lib/audit.js`. A auditoria é best-effort e nunca deve mudar o resultado da ação. Não apague nem edite `audit_logs`.
+- Sessão e estado de primeiro acesso vêm do **banco** (`user_sessions`, `users.primeiro_acesso`), não do JWT.
+- Identificador interno de usuário é `users.id`; `users.login` autentica; `users.cpf` é opcional. As colunas `*_cpf` de acesso/auditoria guardam `users.id`.
+
+## Banco e Prisma
+- **Não altere `schema.prisma` sem necessidade.** Quando for necessário, **crie uma migração** em `prisma/migrations/` que funcione tanto em banco **existente** quanto em banco **novo** (instalação em VPS), de forma incremental e idempotente quando possível.
+- **Nunca** use `prisma db push`, `migrate reset` ou `db:reset` para "resolver" divergência. Não edite migração já aplicada em outro ambiente.
+- Preserve integridade referencial e histórico. **Prefira inativar a excluir.** Use transação quando houver mais de uma gravação dependente.
+- Rode `npx prisma validate` e confirme que a migração aplica em banco limpo antes de concluir.
+
+## Credenciais e dados
+- **Não modifique senhas ou credenciais automaticamente.** Reset de senha só a pedido do usuário, pelo fluxo oficial (tela de Usuários ou `scripts/redefinir-senha-admin.mjs` com senha por STDIN). O bootstrap nunca sobrescreve conta existente.
+- **Nunca exponha credenciais, tokens, `JWT_SECRET`, `DATABASE_URL` ou dados pessoais** em código, logs, relatórios, commits, mensagens ou documentação. Não leia `.env.local` para repetir seu conteúdo. Não faça commit de `.env*`, backups ou dumps.
+- Testes usam **dados fictícios** e removem o que criam. Não use dados reais de pacientes (LGPD).
+
+## Ações destrutivas
+- **Não apague dados sem autorização expressa do usuário.** Isso inclui `DELETE`, `TRUNCATE`, `DROP`, limpeza de tabelas, remoção de arquivos do usuário e `git reset --hard`/`clean`/`checkout --`/`stash` sobre alterações locais.
+- **Não execute scripts destrutivos.** Leia o script antes de rodar. Scripts de manutenção (`converter-admin-tecnico`, `provisionar-admin-inicial`, `redefinir-senha-admin`, importações) têm modo simulação por padrão e só gravam com `--gravar`: rode a simulação primeiro, confirme o banco alvo e faça backup (`pg_dump`) antes de gravar. Não execute `db:reset`.
+- **Não faça `git push` sem autorização.** Hoje há commits locais ainda não enviados (ver `ESTADO_ATUAL_DO_PROJETO.md`).
+
+## Interface
+- Mantenha **responsividade em notebooks** (1280×720 e 1366×768 sem rolagem horizontal) e em celular (390 px). Valide também 1440 px.
+- Preserve rótulos em português e o padrão visual existente. Estilos compartilhados ficam centralizados; evite `!important`.
+- Sidebar: 300 px expandida via variável CSS, expansão só por clique, destaque da rota ativa preservado.
+- Telas de cadastro seguem o padrão único (um container, título interno, busca, "Adicionar novo", "Informações do Registro", listagem, filtros, ações de situação).
+
+## Qualidade e entrega
+- **Execute testes das funcionalidades alteradas** (scripts `scripts/teste-*.mjs` / `viss-*.mjs` relevantes), `npx eslint` nos arquivos tocados e `npm run build` ao final. Mudança estrutural, de segurança ou de banco exige regressão mais ampla. Interface: valide em navegador real.
+- **Não afirme que testou o que não executou.** Informe o que foi e o que **não** foi testado, com os resultados reais. Falhas pré-existentes conhecidas estão em `ESTADO_ATUAL_DO_PROJETO.md`; não as esconda nem as atribua a você.
+- Ao concluir, **informe os arquivos modificados**, alterações de banco/migrações, validações e pendências, de forma breve.
+- Commits pequenos e focados; não misture refatoração alheia ao pedido.
