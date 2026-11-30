@@ -912,45 +912,24 @@ export async function registrarDispensacao(data) {
 // ==========================================
 // 5. RELATÓRIOS
 // ==========================================
-// Anos com registros por modalidade de relatório, lidos do PostgreSQL.
-// Entradas → data_entrada do lote; Saídas e Saída para Paciente → data_dispensacao.
-// O EXTRACT(YEAR) é feito no banco, em America/Sao_Paulo, para o fuso não deslocar o ano.
-export async function getAnosRelatorio(tipoRelatorio = "TODOS") {
-  try {
-    await requireAcessoModulo(MODULOS.FARMACIA);
-    const tipo = String(tipoRelatorio || "TODOS").toUpperCase();
-    const anos = new Set();
-
-    if (tipo === "TODOS" || tipo === "ENTRADAS") {
-      const rows = await prisma.$queryRaw`
-        SELECT DISTINCT EXTRACT(YEAR FROM lm.data_entrada)::integer AS ano
-        FROM public.farmacia_lotes_medicamentos lm
-        WHERE lm.data_entrada IS NOT NULL
-        ORDER BY ano DESC
-      `;
-      rows.forEach((r) => anos.add(Number(r.ano)));
-    }
-
-    if (tipo === "TODOS" || tipo === "SAIDAS" || tipo === "SAIDA_MED") {
-      const rows = await prisma.$queryRaw`
-        SELECT DISTINCT EXTRACT(YEAR FROM (dm.data_dispensacao AT TIME ZONE 'America/Sao_Paulo'))::integer AS ano
-        FROM public.farmacia_dispensacoes_medicamentos dm
-        WHERE dm.data_dispensacao IS NOT NULL
-        ORDER BY ano DESC
-      `;
-      rows.forEach((r) => anos.add(Number(r.ano)));
-    }
-
-    return [...anos].filter((a) => Number.isFinite(a)).sort((a, b) => b - a);
-  } catch (error) {
-    console.error("Erro ao buscar anos dos relatórios:", error);
-    return [];
-  }
+// Datas dos relatórios: sempre em America/Sao_Paulo (o banco roda em UTC; sem isso
+// uma dispensação às 22h de 31/12 apareceria como 01/01 do ano seguinte).
+// Os anos do filtro são derivados no cliente dos MESMOS registros listados.
+// Período dos relatórios: datas 'AAAA-MM-DD' (vazio = sem limite). O dia final é
+// incluído por inteiro porque a comparação é por DATA (em America/Sao_Paulo), não por hora.
+function periodoRelatorio(inicio, fim) {
+  const ok = (v) => (v && /^\d{4}-\d{2}-\d{2}$/.test(String(v)) && !Number.isNaN(Date.parse(v)) ? String(v) : null);
+  const i = ok(inicio), f = ok(fim);
+  if (i && f && i > f) throw new Error("A data inicial não pode ser posterior à data final.");
+  return { i, f };
 }
 
-export async function getRelatorioEntradas() {
+export async function getRelatorioEntradas(inicio, fim) {
   try {
     await requireAcessoModulo(MODULOS.FARMACIA);
+    const { i, f } = periodoRelatorio(inicio, fim);
+    const filtro = Prisma.sql`WHERE (${i}::date IS NULL OR lm.data_entrada >= ${i}::date)
+        AND (${f}::date IS NULL OR lm.data_entrada <= ${f}::date)`;
     const rows = await prisma.$queryRaw`
       SELECT 
         lm.id AS "loteId",
@@ -966,7 +945,8 @@ export async function getRelatorioEntradas() {
         TO_CHAR(lm.data_validade, 'DD/MM/YYYY') AS "dataValidade"
       FROM public.farmacia_lotes_medicamentos lm
       JOIN public.farmacia_medicamentos m ON lm.medicamento_id = m.id
-      ORDER BY lm.data_entrada DESC
+      ${filtro}
+      ORDER BY lm.data_entrada DESC, lm.id DESC
     `;
     return serializeData(rows);
   } catch (error) {
@@ -975,12 +955,16 @@ export async function getRelatorioEntradas() {
   }
 }
 
-export async function getRelatorioSaidas() {
+export async function getRelatorioSaidas(inicio, fim) {
   try {
     await requireAcessoModulo(MODULOS.FARMACIA);
+    const { i, f } = periodoRelatorio(inicio, fim);
+    const filtro = Prisma.sql`WHERE (${i}::date IS NULL OR (dm.data_dispensacao AT TIME ZONE 'America/Sao_Paulo')::date >= ${i}::date)
+        AND (${f}::date IS NULL OR (dm.data_dispensacao AT TIME ZONE 'America/Sao_Paulo')::date <= ${f}::date)`;
     const rows = await prisma.$queryRaw`
       SELECT 
         dm.id AS "dispensacaoId",
+        m.id AS "medicamentoId",
         pfj.numero_pasta AS "numeroPasta",
         p.nome_completo AS "pacienteNome",
         p.cpf AS cpf,
@@ -988,14 +972,15 @@ export async function getRelatorioSaidas() {
         m.dosagem AS dosagem,
         lm.numero_lote AS "numeroLote",
         dm.qtd_entregue AS quantidade,
-        TO_CHAR(dm.data_dispensacao, 'DD/MM/YYYY HH24:MI') AS "dataDispensacao",
+        TO_CHAR(dm.data_dispensacao AT TIME ZONE 'America/Sao_Paulo', 'DD/MM/YYYY HH24:MI') AS "dataDispensacao",
         dm.observacao AS observacao
       FROM public.farmacia_dispensacoes_medicamentos dm
       JOIN public.farmacia_pacientes pfj ON dm.paciente_pasta = pfj.numero_pasta
       JOIN public.pessoa p ON pfj.pessoa_cpf = p.cpf
       JOIN public.farmacia_lotes_medicamentos lm ON dm.lote_medicamento_id = lm.id
       JOIN public.farmacia_medicamentos m ON lm.medicamento_id = m.id
-      ORDER BY dm.data_dispensacao DESC
+      ${filtro}
+      ORDER BY dm.data_dispensacao DESC, dm.id DESC
     `;
     return serializeData(rows);
   } catch (error) {
@@ -1004,9 +989,12 @@ export async function getRelatorioSaidas() {
   }
 }
 
-export async function getRelatorioSaidaPorMedicamento() {
+export async function getRelatorioSaidaPorMedicamento(inicio, fim) {
   try {
     await requireAcessoModulo(MODULOS.FARMACIA);
+    const { i, f } = periodoRelatorio(inicio, fim);
+    const filtro = Prisma.sql`WHERE (${i}::date IS NULL OR (dm.data_dispensacao AT TIME ZONE 'America/Sao_Paulo')::date >= ${i}::date)
+        AND (${f}::date IS NULL OR (dm.data_dispensacao AT TIME ZONE 'America/Sao_Paulo')::date <= ${f}::date)`;
     const rows = await prisma.$queryRaw`
       SELECT
         m.id AS "medicamentoId",
@@ -1014,12 +1002,13 @@ export async function getRelatorioSaidaPorMedicamento() {
         m.dosagem AS dosagem,
         m.tipo AS tipo,
         COALESCE(SUM(dm.qtd_entregue), 0)::integer AS "totalSaida",
-        COUNT(DISTINCT DATE_TRUNC('month', dm.data_dispensacao))::integer AS "mesesComSaida",
-        MIN(TO_CHAR(dm.data_dispensacao, 'DD/MM/YYYY')) AS "primeiraSaida",
-        MAX(TO_CHAR(dm.data_dispensacao, 'DD/MM/YYYY')) AS "ultimaSaida"
+        COUNT(DISTINCT DATE_TRUNC('month', dm.data_dispensacao AT TIME ZONE 'America/Sao_Paulo'))::integer AS "mesesComSaida",
+        TO_CHAR(MIN(dm.data_dispensacao AT TIME ZONE 'America/Sao_Paulo'), 'DD/MM/YYYY') AS "primeiraSaida",
+        TO_CHAR(MAX(dm.data_dispensacao AT TIME ZONE 'America/Sao_Paulo'), 'DD/MM/YYYY') AS "ultimaSaida"
       FROM public.farmacia_medicamentos m
       JOIN public.farmacia_lotes_medicamentos lm ON lm.medicamento_id = m.id
       JOIN public.farmacia_dispensacoes_medicamentos dm ON dm.lote_medicamento_id = lm.id
+      ${filtro}
       GROUP BY m.id, m.nome, m.dosagem, m.tipo
       HAVING SUM(dm.qtd_entregue) > 0
       ORDER BY "totalSaida" DESC, m.nome ASC

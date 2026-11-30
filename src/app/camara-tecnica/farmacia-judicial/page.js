@@ -20,9 +20,6 @@ import {
   getMedicamentosDoPaciente,
   registrarDispensacao,
   getDashboardMetrics,
-  getRelatorioEntradas,
-  getRelatorioSaidas,
-  getRelatorioSaidaPorMedicamento,
 } from "./actions";
 
 import DashboardFarmacia from "./dashboard-gerencial/DashboardFarmacia";
@@ -58,9 +55,6 @@ function FarmaciaJudicialPageContent() {
   const [pacientes, setPacientes] = useState([]);
   const [estoqueLotes, setEstoqueLotes] = useState([]);
   const [estoqueAgrupado, setEstoqueAgrupado] = useState([]);
-  const [relatorioEntradas, setRelatorioEntradas] = useState([]);
-  const [relatorioSaidas, setRelatorioSaidas] = useState([]);
-  const [relatorioSaidaPorMed, setRelatorioSaidaPorMed] = useState([]);
   const [catalogo, setCatalogo] = useState([]);
   const [catalogoCompleto, setCatalogoCompleto] = useState([]);
 
@@ -68,7 +62,7 @@ function FarmaciaJudicialPageContent() {
   const reloadData = async () => {
     setLoading(true);
     try {
-      const [pacData, estData, agrData, catData, catFull, metData, entData, saiData, saiMedData] =
+      const [pacData, estData, agrData, catData, catFull, metData] =
         await Promise.all([
           getPacientesJudiciais(),
           getMedicamentosEEstoque(),
@@ -76,18 +70,12 @@ function FarmaciaJudicialPageContent() {
           getCatalogoMedicamentos(),
           getCatalogoCompleto(),
           getDashboardMetrics(),
-          getRelatorioEntradas(),
-          getRelatorioSaidas(),
-          getRelatorioSaidaPorMedicamento(),
         ]);
       setPacientes(pacData || []);
       setEstoqueLotes(estData || []);
       setEstoqueAgrupado(agrData || []);
       setCatalogo(catData || []);
       setCatalogoCompleto(catFull || []);
-      setRelatorioEntradas(entData || []);
-      setRelatorioSaidas(saiData || []);
-      setRelatorioSaidaPorMed(saiMedData || []);
     } catch (error) {
       console.error("Erro ao carregar dados:", error);
     } finally {
@@ -102,7 +90,7 @@ function FarmaciaJudicialPageContent() {
     const loadInitialData = async () => {
       setLoading(true);
       try {
-        const [pacData, estData, agrData, catData, catFull, metData, entData, saiData, saiMedData] =
+        const [pacData, estData, agrData, catData, catFull, metData] =
           await Promise.all([
             getPacientesJudiciais(),
             getMedicamentosEEstoque(),
@@ -110,9 +98,6 @@ function FarmaciaJudicialPageContent() {
             getCatalogoMedicamentos(),
             getCatalogoCompleto(),
             getDashboardMetrics(),
-            getRelatorioEntradas(),
-            getRelatorioSaidas(),
-            getRelatorioSaidaPorMedicamento(),
           ]);
 
         if (isMounted) {
@@ -121,9 +106,6 @@ function FarmaciaJudicialPageContent() {
           setEstoqueAgrupado(agrData || []);
           setCatalogo(catData || []);
           setCatalogoCompleto(catFull || []);
-          setRelatorioEntradas(entData || []);
-          setRelatorioSaidas(saiData || []);
-          setRelatorioSaidaPorMed(saiMedData || []);
         }
       } catch (error) {
         console.error("Erro ao carregar dados:", error);
@@ -315,11 +297,7 @@ function FarmaciaJudicialPageContent() {
       )}
 
       {activeTab === "RELATORIOS" && (
-        <Relatorios
-          entradas={relatorioEntradas}
-          saidas={relatorioSaidas}
-          saidaPorMedicamento={relatorioSaidaPorMed}
-        />
+        <Relatorios />
       )}
     </div>
   );
