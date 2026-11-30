@@ -52,13 +52,13 @@ export const carregarContextoAcesso = cache(async () => {
   return { user: ctx.user, acessos: ctx.user.acessos };
 });
 
-// Variante por CPF explícito. Memoizada por render.
+// Variante por identificador interno (`users.id`). Memoizada por render.
 export const carregarAcessosPorCpf = cache(async (cpf) => {
   return prisma.userAcesso.findMany({ where: { userCpf: cpf } });
 });
 
 // ── 3. Normalização interna do argumento userOuCpf ─────────────────────────
-// Aceita: string CPF | { cpf, acessos? }.
+// Aceita: string do identificador interno | { id | cpf, acessos? }.
 // Resolve SEMPRE para { acessos } — não existe mais perfil de usuário fora dos
 // vínculos. `users.role` foi removido do banco: o contexto é só o conjunto de
 // vínculos (user_acessos).
@@ -66,16 +66,17 @@ export const carregarAcessosPorCpf = cache(async (cpf) => {
 async function resolverContexto(userOuCpf) {
   if (userOuCpf == null) return null;
 
-  // String CPF → carrega os vínculos do banco.
+  // String do identificador → carrega os vínculos do banco.
   if (typeof userOuCpf === "string") {
     const acessos = await carregarAcessosPorCpf(userOuCpf);
     return { acessos: acessos || [] };
   }
 
-  // Objeto user: usa os vínculos embutidos; senão carrega pelo CPF.
+  // Objeto user: usa os vínculos embutidos; senão carrega pelo identificador.
   let acessos = userOuCpf.acessos;
   if (!Array.isArray(acessos)) {
-    acessos = userOuCpf.cpf ? await carregarAcessosPorCpf(userOuCpf.cpf) : [];
+    const chave = userOuCpf.id || userOuCpf.cpf;
+    acessos = chave ? await carregarAcessosPorCpf(chave) : [];
   }
   return { acessos: acessos || [] };
 }
@@ -376,7 +377,7 @@ export async function obterContextoEfetivo(userOuCpf) {
 
   return {
     usuario: ctx?.user
-      ? { cpf: ctx.user.cpf, nome: ctx.user.nome }
+      ? { id: ctx.user.id, cpf: ctx.user.cpf, login: ctx.user.login, tipoConta: ctx.user.tipoConta, nome: ctx.user.nome }
       : null,
     modulos: porModulo,
     // Atalho para consumidores que só precisam da lista.

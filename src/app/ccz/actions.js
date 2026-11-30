@@ -359,7 +359,7 @@ export async function arquivarDenuncia(id, motivo) {
         situacao: "Arquivada",
         motivoArquivamento: motivoTexto,
         arquivadaEm: new Date(),
-        arquivadaPor: user.nome || user.cpf,
+        arquivadaPor: user.nome || user.login || user.id,
       },
     });
 
@@ -2601,7 +2601,7 @@ export async function salvarEsporotricose(dados) {
     // Responsável pelo registro: SEMPRE o usuário autenticado (o formulário
     // não pede mais o nome do fiscal). O nome é preservado no histórico.
     const usuarioLogado = await prisma.user.findUnique({
-      where: { cpf: user.cpf },
+      where: { id: user.id },
       select: { cpf: true, nome: true, cargo: true },
     });
     const nomeResponsavel = String(
@@ -3688,7 +3688,7 @@ export async function encerrarCasoEsporotricose(dados) {
         dataEncerramento: new Date(`${dataEncerramento}T12:00:00.000Z`),
         justificativaEncerramento: justificativa,
         encerradoPor: user?.nome ? String(user.nome).slice(0, 150) : null,
-        encerradoPorCpf: user?.cpf ? String(user.cpf).slice(0, 11) : null,
+        encerradoPorCpf: user?.id ? String(user.id).slice(0, 50) : null,
         encerradoEm: new Date(),
       },
     });

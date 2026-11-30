@@ -147,7 +147,7 @@ export async function obterDadosFormularioLeishmaniose() {
     );
 
     const registro = await prisma.user.findUnique({
-      where: { cpf: user.cpf },
+      where: { id: user.id },
       select: { cpf: true, nome: true, cargo: true },
     });
 
@@ -167,7 +167,7 @@ export async function obterDadosFormularioLeishmaniose() {
     return {
       success: true,
       responsavel: {
-        cpf: registro?.cpf || user.cpf,
+        cpf: registro?.cpf || user.cpf || user.id,
         nome: registro?.nome || user.nome || "",
         cargo: registro?.cargo || "",
       },
@@ -358,11 +358,11 @@ export async function salvarLeishmaniose(dados = {}) {
 
     // Responsável SEMPRE da sessão autenticada — nunca do payload.
     const usuario = await prisma.user.findUnique({
-      where: { cpf: user.cpf },
+      where: { id: user.id },
       select: { cpf: true, nome: true, cargo: true },
     });
     const responsavel = {
-      cpf: usuario?.cpf || user.cpf,
+      cpf: usuario?.cpf || user.cpf || user.id,
       nome: usuario?.nome || user.nome || "",
       cargo: opcional(dados.responsavelCargo) || usuario?.cargo || null,
     };
@@ -522,7 +522,7 @@ export async function salvarLeishmaniose(dados = {}) {
       // 9. Assinaturas
       coordenadorNome: opcional(dados.coordenadorNome),
       coordenadorCargo: opcional(dados.coordenadorCargo),
-      criadoPor: user.cpf,
+      criadoPor: user.id,
     };
 
     const salvo = await prisma.$transaction(async (tx) => {
@@ -855,7 +855,7 @@ export async function encerrarCasoLeishmaniose(dados = {}) {
         desfecho,
         dataEncerramento,
         justificativaEncerramento: justificativa,
-        encerradoPorCpf: user.cpf,
+        encerradoPorCpf: user.id,
         encerradoPorNome: user.nome || "",
         encerradoEm: new Date(),
       },

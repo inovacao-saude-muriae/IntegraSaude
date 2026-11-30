@@ -58,18 +58,18 @@ export async function validarAlteracaoGestor(
   const vinculos = await tx.$queryRaw`
     SELECT a.id, a.user_cpf, a.perfil, a.permissoes, a.removidas, a.ativo, u.ativo AS user_ativo
       FROM user_acessos a
-      JOIN users u ON u.cpf = a.user_cpf
+      JOIN users u ON u.id = a.user_cpf
      WHERE a.modulo = 'GESTAO' AND a.ativo = true
      FOR UPDATE OF a
   `;
 
-  const alvo = await tx.user.findUnique({ where: { cpf: alvoCpf } });
+  const alvo = await tx.user.findUnique({ where: { id: alvoCpf } });
   if (!alvo) {
     if (alvoObrigatorio) throw new GestorGuardError("Usuário não encontrado", 404);
     return null;
   }
 
-  if (alvo.cpf === executorCpf && desativar) {
+  if (alvo.id === executorCpf && desativar) {
     throw new GestorGuardError(MSG_AUTO_DESATIVAR);
   }
 

@@ -5,7 +5,7 @@
 // `scripts/provisionar-admin-inicial.mjs`. Não existe segunda regra.
 //
 // Fontes de configuração (as que JÁ existem no .env.local — nenhuma nova):
-//   GESTOR_CPF     CPF do administrador inicial (PK de users)
+//   GESTOR_LOGIN   login institucional do administrador (formato nome.sobrenome)
 //   GESTOR_NOME    nome exibido
 //   GESTOR_SENHA   senha individual, usada SOMENTE na criação da conta
 //
@@ -29,8 +29,8 @@
 import bcrypt from "bcryptjs";
 import { permissoesPadrao } from "../src/lib/permissoesCatalogo.js";
 
-/** CPF do administrador inicial: variável dedicada; ausente → placeholder histórico. */
-export const CPF_PADRAO = "00000000000";
+/** Login institucional padrão da conta técnica (sem CPF pessoal). */
+export const LOGIN_PADRAO = "admin.sistema";
 /** Username histórico do gestor inicial (users.username é único). */
 export const USERNAME_PADRAO = "admin_integra";
 export const NOME_PADRAO = "Administrador do Sistema";
@@ -90,10 +90,14 @@ export function senhaIndividualSegura(senha) {
   return requisitosSenha(senha).length === 0;
 }
 
-/** Normaliza o CPF configurado; ausente ou inválido → CPF padrão. */
-export function normalizarCpf(valor) {
-  const digitos = String(valor ?? "").replace(/\D/g, "");
-  return digitos.length === 11 ? digitos : CPF_PADRAO;
+/**
+ * Normaliza o login institucional ().
+ * Ausente ou fora do formato → login padrão. Nunca aceita CPF: a conta técnica
+ * não possui CPF pessoal.
+ */
+export function normalizarLogin(valor) {
+  const v = String(valor ?? "").trim().toLowerCase();
+  return /^[a-z][a-z0-9]*(\.[a-z0-9]+)+$/.test(v) && v.length <= 50 ? v : LOGIN_PADRAO;
 }
 
 /** Normaliza o username; ausente → username histórico. */
@@ -107,18 +111,18 @@ export function normalizarUsername(valor) {
  * @param {Record<string,string|undefined>} env
  */
 export function configuracaoBootstrap(env = {}) {
-  const cpf = normalizarCpf(env.GESTOR_CPF);
+  const login = normalizarLogin(env.GESTOR_LOGIN ?? env.GESTOR_CPF);
   const username = normalizarUsername(env.GESTOR_USERNAME);
   const nome = String(env.GESTOR_NOME ?? "").trim() || NOME_PADRAO;
   const senha = typeof env.GESTOR_SENHA === "string" ? env.GESTOR_SENHA : "";
   return {
-    cpf,
+    login,
     username,
     nome,
     senha,
     senhaSegura: senhaIndividualSegura(senha),
-    // CPF dedicado foi configurado (não é o placeholder histórico)?
-    cpfDedicado: normalizarCpf(env.GESTOR_CPF) !== CPF_PADRAO,
+    // Login institucional dedicado foi configurado (diferente do padrão)?
+    loginDedicado: normalizarLogin(env.GESTOR_LOGIN ?? env.GESTOR_CPF) !== LOGIN_PADRAO,
   };
 }
 
@@ -156,10 +160,10 @@ export async function provisionarAdministradorInicial({ prisma, cfg, simular = f
   const problema = problemaDeConfiguracao(cfg);
   if (problema) return { acao: "abortado", motivo: problema };
 
-  // 1. A conta já existe? (PK = CPF) — existindo, nada é criado nem alterado.
+  // 1. A conta já existe? (chave = login institucional) — existindo, nada é criado nem alterado.
   const existente = await prisma.user.findUnique({
-    where: { cpf: cfg.cpf },
-    select: { cpf: true, nome: true, username: true, ativo: true, primeiroAcesso: true },
+    where: { login: cfg.login },
+    select: { id: true, login: true, cpf: true, tipoConta: true, nome: true, username: true, ativo: true, primeiroAcesso: true },
   });
   if (existente) {
     return {
@@ -172,12 +176,12 @@ export async function provisionarAdministradorInicial({ prisma, cfg, simular = f
   // 2. Username livre? Colisão com OUTRA conta aborta sem alterar dados.
   const mesmoUsername = await prisma.user.findUnique({
     where: { username: cfg.username },
-    select: { cpf: true },
+    select: { id: true, login: true },
   });
-  if (mesmoUsername && mesmoUsername.cpf !== cfg.cpf) {
+  if (mesmoUsername && mesmoUsername.login !== cfg.login) {
     return {
       acao: "abortado",
-      motivo: `Já existe outra conta (${mesmoUsername.cpf}) com o username configurado. Nada foi alterado.`,
+      motivo: `Já existe outra conta (${mesmoUsername.login}) com o username configurado. Nada foi alterado.`,
     };
   }
 
@@ -191,8 +195,10 @@ export async function provisionarAdministradorInicial({ prisma, cfg, simular = f
   }));
 
   const plano = {
-    cpf: cfg.cpf,
+    id: cfg.login,
+    login: cfg.login,
     username: cfg.username,
+    tipoConta: "TECNICA",
     nome: cfg.nome,
     cargo: CARGO_PADRAO,
     primeiroAcesso: !cfg.senhaSegura, // senha individual e segura → entra direto no Início
@@ -214,7 +220,12 @@ export async function provisionarAdministradorInicial({ prisma, cfg, simular = f
   await prisma.$transaction(async (tx) => {
     await tx.user.create({
       data: {
-        cpf: cfg.cpf,
+        // Conta TÉCNICA: identificador interno = login institucional, sem CPF
+        // pessoal e sem vínculo com a Pessoa Central.
+        id: cfg.login,
+        login: cfg.login,
+        cpf: null,
+        tipoConta: "TECNICA",
         username: cfg.username,
         nome: cfg.nome,
         senhaHash,
@@ -226,7 +237,7 @@ export async function provisionarAdministradorInicial({ prisma, cfg, simular = f
     for (const v of vinculos) {
       await tx.userAcesso.create({
         data: {
-          userCpf: cfg.cpf,
+          userCpf: cfg.login,
           modulo: v.modulo,
           nivel: v.nivel,
           perfil: v.perfil,

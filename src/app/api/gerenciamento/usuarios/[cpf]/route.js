@@ -9,17 +9,20 @@ export async function GET(request, { params }) {
     const { cpf: cpfParam } = await params;
     const cpf = cpfParam?.replace(/\D/g, '');
 
-    if (!cpf || cpf.length !== 11) {
+    if (!cpf || cpf.length > 50) {
       return NextResponse.json(
-        { error: 'CPF inválido' },
+        { error: 'Identificador inválido' },
         { status: 400 }
       );
     }
 
     const usuario = await prisma.user.findUnique({
-      where: { cpf },
+      where: { id: cpf },
       select: {
+        id: true,
         cpf: true,
+        login: true,
+        tipoConta: true,
         nome: true,
         cargo: true,
         ativo: true,

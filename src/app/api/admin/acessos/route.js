@@ -17,7 +17,7 @@ export async function GET(req) {
     const where = {};
 
     if (userCpf) {
-      where.cpf = userCpf;
+      where.id = userCpf;
     }
 
     if (dataInicio || dataFim) {
@@ -45,13 +45,15 @@ export async function GET(req) {
       });
 
       const userCpfs = usersWithModuleAccess.map((ua) => ua.userCpf);
-      where.cpf = { in: userCpfs };
+      where.id = { in: userCpfs };
 
       total = await prisma.user.count({ where });
       users = await prisma.user.findMany({
         where,
         select: {
+          id: true,
           cpf: true,
+          login: true,
           nome: true,
           cargo: true,
           ultimoAcesso: true,
@@ -75,7 +77,9 @@ export async function GET(req) {
       users = await prisma.user.findMany({
         where,
         select: {
+          id: true,
           cpf: true,
+          login: true,
           nome: true,
           cargo: true,
           ultimoAcesso: true,
@@ -99,6 +103,7 @@ export async function GET(req) {
     // Transform data for response
     const acessos = users.map((user) => ({
       cpf: user.cpf,
+      id: user.id,
       nome: user.nome,
       cargo: user.cargo,
       ultimoAcesso: user.ultimoAcesso,

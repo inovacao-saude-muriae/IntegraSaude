@@ -2,7 +2,7 @@
 // A nova senha entra por STDIN (nunca por argumento, código ou log) e é gravada
 // com o MESMO algoritmo do login (bcrypt, src/app/actions/auth.js).
 //
-// Uso: echo "NovaSenha" | node scripts/redefinir-senha-admin.mjs [--gravar] [--cpf 00000000000]
+// Uso: echo "NovaSenha" | node scripts/redefinir-senha-admin.mjs [--gravar] [--login admin.sistema]
 
 import { config } from "dotenv";
 import { PrismaClient } from "@prisma/client";
@@ -13,8 +13,8 @@ import fs from "node:fs";
 config({ path: ".env.local", quiet: true });
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
 const GRAVAR = process.argv.includes("--gravar");
-const iCpf = process.argv.indexOf("--cpf");
-const CPF = iCpf > -1 ? process.argv[iCpf + 1] : "00000000000";
+const iLogin = process.argv.indexOf("--login");
+const LOGIN = iLogin > -1 ? process.argv[iLogin + 1] : "admin.sistema";
 
 const AMBIENTE_ESPERADO = "integrasaude";
 const env = (await prisma.$queryRawUnsafe(`SELECT current_database() db`))[0];
@@ -32,11 +32,11 @@ if (senha.length < 8 || !/[A-Z]/.test(senha) || !/[a-z]/.test(senha) || !/[0-9]/
 }
 
 const user = (await prisma.$queryRawUnsafe(
-  `SELECT cpf, nome, username, ativo, primeiro_acesso FROM users WHERE cpf = $1`,
-  CPF,
+  `SELECT id, login, cpf, nome, username, ativo, primeiro_acesso FROM users WHERE login = $1`,
+  LOGIN,
 ))[0];
 if (!user) {
-  console.error(`ABORTADO: usuário ${CPF} não existe. Use o provisionamento inicial.`);
+  console.error(`ABORTADO: usuário ${LOGIN} não existe. Use o provisionamento inicial.`);
   await prisma.$disconnect();
   process.exit(1);
 }
@@ -48,7 +48,7 @@ if (!user.ativo) {
 
 const acessos = (await prisma.$queryRawUnsafe(
   `SELECT modulo, nivel, perfil, escopo, array_length(permissoes,1) p FROM user_acessos WHERE user_cpf=$1 AND ativo`,
-  CPF,
+  user.id,
 ))[0];
 if (!acessos) {
   console.error("ABORTADO: conta sem vínculo RBAC ativo.");
@@ -64,7 +64,7 @@ if (!confere) {
   process.exit(1);
 }
 
-console.log(`Conta: ${user.cpf} (${user.username}) — ativa`);
+console.log(`Conta: ${user.login} (${user.username}) — ativa`);
 console.log(`Vínculo: ${acessos.modulo}/${acessos.nivel}/${acessos.perfil}/${acessos.escopo} — ${acessos.p} permissões`);
 console.log("Hash: bcrypt custo 12, verificado antes de gravar");
 console.log("primeiro_acesso: false (conta de bootstrap com credencial individual)");
@@ -78,10 +78,10 @@ if (!GRAVAR) {
 try {
   await prisma.$transaction(async (tx) => {
     await tx.$executeRawUnsafe(
-      `UPDATE users SET senha_hash=$1, primeiro_acesso=false, updated_at=now() WHERE cpf=$2`,
-      hash, CPF,
+      `UPDATE users SET senha_hash=$1, primeiro_acesso=false, updated_at=now() WHERE id=$2`,
+      hash, user.id,
     );
-    await tx.$executeRawUnsafe(`DELETE FROM user_sessions WHERE user_id=$1`, CPF);
+    await tx.$executeRawUnsafe(`DELETE FROM user_sessions WHERE user_id=$1`, user.id);
   }, { timeout: 60000 });
   console.log("\nSenha redefinida. Sessões encerradas. Conta, vínculos e auditoria preservados.");
 } catch (e) {

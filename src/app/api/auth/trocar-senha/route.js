@@ -98,7 +98,7 @@ export async function POST(request) {
     const expiresAt = new Date(Date.now() + SESSION_DURATION_MS);
 
     const novoToken = await new SignJWT({
-      userId: user.cpf,
+      userId: user.id,
       nome: user.nome,
       cargo: user.cargo,
       primeiroAcesso: false,
@@ -113,7 +113,7 @@ export async function POST(request) {
     // banco) e mantém viva apenas esta sessão, já com o novo token.
     await prisma.$transaction(async (tx) => {
       await tx.user.update({
-        where: { cpf: user.cpf },
+        where: { id: user.id },
         data: {
           senhaHash: novaSenhaHash,
           primeiroAcesso: false,
@@ -122,7 +122,7 @@ export async function POST(request) {
       });
 
       const revogadas = await tx.session.deleteMany({
-        where: { userId: user.cpf, id: { not: session.id } },
+        where: { userId: user.id, id: { not: session.id } },
       });
 
       await tx.session.update({
@@ -141,7 +141,7 @@ export async function POST(request) {
       acao: "EDITAR",
       modulo: "AUTH",
       entidade: "Senha",
-      entidadeId: user.cpf,
+      entidadeId: user.id,
       descricao: "Senha alterada; demais sessões revogadas",
     });
 

@@ -92,11 +92,17 @@ async function resolverUsuarioDaSessao() {
   if (!token) return null;
   const session = await prisma.session.findUnique({
     where: { token },
-    select: { user: { select: { cpf: true, nome: true, ativo: true } } },
+    select: { user: { select: { id: true, cpf: true, login: true, tipoConta: true, nome: true, ativo: true } } },
   });
   const usuario = session?.user;
   if (!usuario || usuario.ativo === false) return null;
-  return { cpf: usuario.cpf, nome: usuario.nome };
+  return {
+    id: usuario.id,
+    cpf: usuario.cpf,
+    login: usuario.login,
+    tipoConta: usuario.tipoConta,
+    nome: usuario.nome,
+  };
 }
 
 /**
@@ -114,18 +120,22 @@ export async function registrarAuditoria({
   ip,
 } = {}) {
   try {
-    let usuario = user && user.cpf ? { cpf: user.cpf, nome: user.nome } : null;
+    let usuario =
+      user && user.id
+        ? { id: user.id, cpf: user.cpf, login: user.login, nome: user.nome }
+        : null;
     if (!usuario) {
       usuario = await resolverUsuarioDaSessao();
     }
-    if (!usuario || !usuario.cpf) return false;
+    if (!usuario || !usuario.id) return false;
 
     const ipFinal = ip ? truncar(ip, 60) : truncar(await getClientIPAudit(), 60);
 
     await prisma.auditLog.create({
       data: {
-        userCpf: truncar(usuario.cpf, 11),
-        userNome: truncar(usuario.nome || usuario.cpf, 150),
+        userCpf: truncar(usuario.id, 50),
+        userLogin: truncar(usuario.login, 50),
+        userNome: truncar(usuario.nome || usuario.login || usuario.id, 150),
         acao: truncar(acao || "OUTRO", 30),
         modulo: truncar(modulo || "OUTRO", 40),
         entidade: truncar(entidade || "Desconhecida", 60),

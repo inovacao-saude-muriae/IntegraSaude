@@ -17,7 +17,7 @@ export async function PUT(request) {
 
     // Verifica se o usuário existe
     const usuarioExistente = await prisma.user.findUnique({
-      where: { cpf },
+      where: { id: cpf },
     });
 
     if (!usuarioExistente) {
@@ -29,7 +29,7 @@ export async function PUT(request) {
 
     // Reativa o usuário
     await prisma.user.update({
-      where: { cpf },
+      where: { id: cpf },
       data: { ativo: true },
     });
 

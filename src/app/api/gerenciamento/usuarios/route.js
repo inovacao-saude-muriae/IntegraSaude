@@ -23,7 +23,10 @@ export async function GET() {
     await requirePermissaoGestao("usuarios", "visualizar");
     const usuarios = await prisma.user.findMany({
       select: {
+        id: true,
         cpf: true,
+        login: true,
+        tipoConta: true,
         nome: true,
         cargo: true,
         ativo: true,
@@ -97,7 +100,7 @@ export async function POST(request) {
 
     const existente = await prisma.user.findUnique({
       where: { cpf: cpfLimpo },
-      select: { cpf: true, nome: true, ativo: true },
+      select: { id: true, cpf: true, nome: true, ativo: true },
     });
 
     const { registrarAuditoria } = await import("@/lib/audit");
@@ -106,9 +109,9 @@ export async function POST(request) {
     if (existente) {
       // Atualização de dados cadastrais — não redefine senha nem zera acesso.
       const user = await prisma.user.update({
-        where: { cpf: cpfLimpo },
+        where: { id: existente.id },
         data: { nome, cargo: corpo.cargo || null },
-        select: { cpf: true, nome: true, cargo: true },
+        select: { id: true, cpf: true, login: true, tipoConta: true, nome: true, cargo: true },
       });
       await registrarAuditoria({
         user: gestor,
@@ -138,14 +141,17 @@ export async function POST(request) {
     const senhaHash = await bcrypt.hash(senhaTemporaria, 10);
     const user = await prisma.user.create({
       data: {
+        id: cpfLimpo,
         cpf: cpfLimpo,
+        login: cpfLimpo,
+        tipoConta: "PESSOA",
         nome,
         cargo: corpo.cargo || null,
         senhaHash,
         ativo: true,
         primeiroAcesso: true,
       },
-      select: { cpf: true, nome: true, cargo: true },
+      select: { id: true, cpf: true, login: true, tipoConta: true, nome: true, cargo: true },
     });
 
     // Gravação dos vínculos na sequência. Se falhar, a conta é desfeita para
@@ -160,7 +166,7 @@ export async function POST(request) {
           motivo: "Cadastro de usuário com acessos",
         });
       } catch (erroAcessos) {
-        await prisma.user.delete({ where: { cpf: cpfLimpo } }).catch(() => {});
+        await prisma.user.delete({ where: { id: cpfLimpo } }).catch(() => {});
         const status = erroAcessos instanceof AcessoErro ? erroAcessos.status : 500;
         const texto =
           erroAcessos instanceof AcessoErro

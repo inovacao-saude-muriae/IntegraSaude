@@ -26,7 +26,7 @@ export async function PUT(request) {
       });
 
       await tx.user.update({
-        where: { cpf },
+        where: { id: cpf },
         data: { ativo: false },
       });
 

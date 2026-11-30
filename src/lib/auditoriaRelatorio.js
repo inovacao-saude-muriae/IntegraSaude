@@ -148,8 +148,8 @@ export async function consultarAuditoriaUsuario({
   page,
   limit,
 }) {
-  const cpfLimpo = String(cpf || "").replace(/\D/g, "");
-  if (!cpfLimpo) throw erro400("Informe o CPF do usuário.");
+  const identificador = String(cpf || "").trim();
+  if (!identificador) throw erro400("Informe o identificador do usuário.");
   if (modulo && !AUDIT_MODULOS.includes(modulo)) throw erro400("Módulo inválido.");
   if (dataInicio && !dataValida(dataInicio)) throw erro400("Data inicial inválida.");
   if (dataFim && !dataValida(dataFim)) throw erro400("Data final inválida.");
@@ -157,10 +157,17 @@ export async function consultarAuditoriaUsuario({
   const pagina = Math.max(1, parseInt(page, 10) || 1);
   const tamanho = Math.min(100, Math.max(1, parseInt(limit, 10) || 25));
 
-  const usuario = await prisma.user.findUnique({
-    where: { cpf: cpfLimpo },
+  // O identificador é o interno (`users.id`): CPF nas contas pessoais, login
+  // institucional na conta técnica. Aceita também o CPF puro, por compatibilidade.
+  const usuario = await prisma.user.findFirst({
+    where: {
+      OR: [{ id: identificador }, { cpf: identificador.replace(/\D/g, "") }],
+    },
     select: {
+      id: true,
       cpf: true,
+      login: true,
+      tipoConta: true,
       nome: true,
       username: true,
       cargo: true,
@@ -171,7 +178,7 @@ export async function consultarAuditoriaUsuario({
     throw Object.assign(new Error("Usuário não encontrado."), { status: 404 });
   }
 
-  const eventos = montarEventos(usuario.cpf, usuario.nome);
+  const eventos = montarEventos(usuario.id, usuario.nome);
   const partesPeriodo = filtroPeriodo(dataInicio, dataFim);
   const wherePeriodo = montarWhere(partesPeriodo);
   const whereLista = montarWhere(

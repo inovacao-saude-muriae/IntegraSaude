@@ -91,14 +91,14 @@ export async function DELETE(request, context) {
     }
 
     const atuais = await prisma.userAcesso.findMany({
-      where: { userCpf: String(cpf).replace(/\D/g, "") },
+      where: { userCpf: String(cpf).trim() },
       select: { modulo: true },
     });
     const restantes = atuais.map((a) => a.modulo).filter((m) => m !== modulo);
 
     // Reaproveita a gravação completa: ela remove o que não veio.
     const existentes = await prisma.userAcesso.findMany({
-      where: { userCpf: String(cpf).replace(/\D/g, ""), modulo: { in: restantes } },
+      where: { userCpf: String(cpf).trim(), modulo: { in: restantes } },
       select: {
         modulo: true,
         perfil: true,

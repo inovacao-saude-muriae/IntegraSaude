@@ -131,21 +131,27 @@ export async function loginAction(formData) {
       return { error: "Informe a sua senha de acesso." };
     }
 
-    // Verifica se é um CPF (somente números) ou username
+    // Verifica se é um CPF (somente números) ou login institucional
     const cpfLimpo = loginInput.replace(/\D/g, "");
     const isCpf = cpfLimpo.length === 11 && /^\d+$/.test(cpfLimpo);
 
-    // 1. Busca o usuário por CPF ou username
+    // 1. Busca o usuário pelo identificador de autenticação (`users.login`).
+    //    CPF para as contas pessoais; login institucional `nome.sobrenome`
+    //    para a conta técnica. `username` é mantido como compatibilidade.
     let user;
     if (isCpf) {
       user = await prisma.user.findUnique({
-        where: { cpf: cpfLimpo },
+        where: { login: cpfLimpo },
       });
     } else {
-      // Busca por username
       user = await prisma.user.findUnique({
-        where: { username: loginInput },
+        where: { login: loginInput.toLowerCase() },
       });
+      if (!user) {
+        user = await prisma.user.findUnique({
+          where: { username: loginInput },
+        });
+      }
     }
 
     if (!user || !user.ativo) {
@@ -171,7 +177,7 @@ export async function loginAction(formData) {
     // Autorização é lida do banco a cada requisição (lib/permissions), então
     // revogar um vínculo vale imediatamente, sem esperar o token expirar.
     const token = await new SignJWT({
-      userId: user.cpf,
+      userId: user.id,
       nome: user.nome,
       cargo: user.cargo,
       primeiroAcesso: user.primeiroAcesso,
@@ -184,7 +190,7 @@ export async function loginAction(formData) {
     // 4. Salva a sessão no banco
     await prisma.session.create({
       data: {
-        userId: user.cpf,
+        userId: user.id,
         token,
         expiresAt,
       },
@@ -192,7 +198,7 @@ export async function loginAction(formData) {
 
     // 5. Atualiza o registro do último acesso
     await prisma.user.update({
-      where: { cpf: user.cpf },
+      where: { id: user.id },
       data: { ultimoAcesso: new Date() },
     });
 
@@ -205,7 +211,7 @@ export async function loginAction(formData) {
       acao: "LOGIN",
       modulo: "AUTH",
       entidade: "Sessão",
-      entidadeId: user.cpf,
+      entidadeId: user.id,
       descricao: "Login realizado",
       ip,
     });
@@ -213,7 +219,7 @@ export async function loginAction(formData) {
     // Módulos com vínculo ativo — a tela de login usa isto para escolher o
     // destino, sem conhecer perfil nenhum.
     const vinculos = await prisma.userAcesso.findMany({
-      where: { userCpf: user.cpf, ativo: true },
+      where: { userCpf: user.id, ativo: true },
       select: { modulo: true },
     });
 
@@ -247,7 +253,7 @@ export async function logoutAction() {
         acao: "ENCERRAR",
         modulo: "AUTH",
         entidade: "Sessão",
-        entidadeId: ctx.user.cpf,
+        entidadeId: ctx.user.id,
         descricao: "Logout: sessão encerrada",
       });
     }

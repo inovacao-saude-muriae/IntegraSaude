@@ -1186,6 +1186,13 @@
   white-space: nowrap;
   font-size: 0.8125rem;
 }
+/* Conta técnica: o identificador exibido é o login institucional. */
+.loginTecnico {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8125rem;
+  color: #334155;
+  letter-spacing: 0.01em;
+}
 .cargoCell {
   color: #475467;
   font-size: 0.8125rem;

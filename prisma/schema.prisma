@@ -8,7 +8,19 @@ datasource db {
 }
 
 model User {
-  cpf                  String                @id @db.VarChar(11)
+  // `id` é o identificador INTERNO do usuário (chave primária e alvo das FKs).
+  // Para contas pessoais vale o CPF; para a conta técnica vale o login
+  // institucional. Nunca é exibido como CPF.
+  id                   String                @id @db.VarChar(50)
+  // CPF pessoal. Obrigatório para contas PESSOA (garantido por CHECK no banco),
+  // NULL para a conta TECNICA — que não possui CPF e não é vinculada à Pessoa.
+  cpf                  String?               @unique @db.VarChar(11)
+  // Identificador de autenticação: CPF (contas pessoais) ou login
+  // institucional `nome.sobrenome` (conta técnica). Único.
+  login                String                @unique @db.VarChar(50)
+  // PESSOA = usuário pessoal/profissional; TECNICA = administrador do sistema.
+  // Definido apenas pelo provisionamento; nunca editável pela interface.
+  tipoConta            TipoConta             @default(PESSOA) @map("tipo_conta")
   username             String?               @unique @db.VarChar(50)
   nome                 String                @db.VarChar(150)
   senhaHash            String                @map("senha_hash") @db.VarChar(255)
@@ -28,11 +40,11 @@ model User {
 
 model Session {
   id        String   @id @default(uuid())
-  userId    String   @map("user_id") @db.VarChar(11)
+  userId    String   @map("user_id") @db.VarChar(50)
   token     String   @unique
   expiresAt DateTime @map("expires_at") @db.Timestamptz(6)
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  user      User     @relation(fields: [userId], references: [cpf], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("user_sessions")
 }
@@ -43,6 +55,13 @@ enum SituacaoCadastral {
   ATIVO
   INATIVO
   FALECIDO
+}
+
+// Tipo de conta de acesso. PESSOA = usuário pessoal/profissional (CPF + Pessoa
+// Central); TECNICA = administrador do sistema (login institucional, sem CPF).
+enum TipoConta {
+  PESSOA
+  TECNICA
 }
 
 model Pessoa {
@@ -72,10 +91,10 @@ model Pessoa {
   ativo                 Boolean           @default(true)
   unificadoEmCpf        String?           @map("unificado_em_cpf") @db.VarChar(11)
   dataUnificacao        DateTime?         @map("data_unificacao") @db.Timestamptz(6)
-  unificadoPorUsuarioId String?           @map("unificado_por_usuario_id") @db.VarChar(11)
+  unificadoPorUsuarioId String?           @map("unificado_por_usuario_id") @db.VarChar(50)
   unificadoEm           Pessoa?           @relation("PessoaUnificacao", fields: [unificadoEmCpf], references: [cpf], onDelete: Restrict, onUpdate: Cascade, map: "fk_pessoa_unificado_em")
   absorvidas            Pessoa[]          @relation("PessoaUnificacao")
-  unificadoPor          User?             @relation("PessoaUnificadaPor", fields: [unificadoPorUsuarioId], references: [cpf], onDelete: SetNull, onUpdate: Cascade, map: "fk_pessoa_unificado_por")
+  unificadoPor          User?             @relation("PessoaUnificadaPor", fields: [unificadoPorUsuarioId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "fk_pessoa_unificado_por")
 
   @@index([ativo], map: "idx_pessoa_ativo")
   @@index([situacao], map: "idx_pessoa_situacao")
@@ -613,11 +632,11 @@ model Leishmaniose {
   desfecho                  String?   @map("desfecho") @db.VarChar(20)
   dataEncerramento          DateTime? @map("data_encerramento") @db.Date
   justificativaEncerramento String?   @map("justificativa_encerramento")
-  encerradoPorCpf           String?   @map("encerrado_por_cpf") @db.VarChar(11)
+  encerradoPorCpf           String?   @map("encerrado_por_cpf") @db.VarChar(50)
   encerradoPorNome          String?   @map("encerrado_por_nome") @db.VarChar(150)
   encerradoEm               DateTime? @map("encerrado_em") @db.Timestamptz(6)
 
-  criadoPor String?  @map("criado_por") @db.VarChar(11)
+  criadoPor String?  @map("criado_por") @db.VarChar(50)
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -638,7 +657,7 @@ model LeishmanioseEquipe {
   ordem          Int          @default(0)
   nome           String       @db.VarChar(150)
   cargo          String?      @db.VarChar(150)
-  usuarioCpf     String?      @map("usuario_cpf") @db.VarChar(11)
+  usuarioCpf     String?      @map("usuario_cpf") @db.VarChar(50)
   naoRemovivel   Boolean      @default(false) @map("nao_removivel")
   leishmaniose   Leishmaniose @relation(fields: [leishmanioseId], references: [id], onDelete: Cascade)
 
@@ -749,11 +768,11 @@ model FiscalizacaoCcz {
   desfecho                  String?   @map("desfecho") @db.VarChar(20)
   dataEncerramento          DateTime? @map("data_encerramento") @db.Date
   justificativaEncerramento String?   @map("justificativa_encerramento")
-  encerradoPorCpf           String?   @map("encerrado_por_cpf") @db.VarChar(11)
+  encerradoPorCpf           String?   @map("encerrado_por_cpf") @db.VarChar(50)
   encerradoPorNome          String?   @map("encerrado_por_nome") @db.VarChar(150)
   encerradoEm               DateTime? @map("encerrado_em") @db.Timestamptz(6)
 
-  criadoPor String?  @map("criado_por") @db.VarChar(11)
+  criadoPor String?  @map("criado_por") @db.VarChar(50)
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -773,7 +792,7 @@ model FiscalizacaoCczEquipe {
   ordem          Int             @default(0)
   nome           String          @db.VarChar(150)
   cargo          String?         @db.VarChar(150)
-  usuarioCpf     String?         @map("usuario_cpf") @db.VarChar(11)
+  usuarioCpf     String?         @map("usuario_cpf") @db.VarChar(50)
   naoRemovivel   Boolean         @default(false) @map("nao_removivel")
   fiscalizacao   FiscalizacaoCcz @relation(fields: [fiscalizacaoId], references: [id], onDelete: Cascade)
 
@@ -837,7 +856,7 @@ model Esporotricose {
   // Encerramento do acompanhamento (desfecho informado pelo profissional).
   desfecho                  String?               @db.VarChar(40)
   justificativaEncerramento String?               @map("justificativa_encerramento")
-  encerradoPorCpf           String?               @map("encerrado_por_cpf") @db.VarChar(11)
+  encerradoPorCpf           String?               @map("encerrado_por_cpf") @db.VarChar(50)
   encerradoEm               DateTime?             @map("encerrado_em") @db.Timestamptz(6)
   incinerado                String?               @default("") @map("incinerado") @db.VarChar(20)
   dataIncineracao           DateTime?             @map("data_incineracao") @db.Timestamptz(6)
@@ -935,8 +954,8 @@ model ProcessoJudicial {
   // da última inativação após a reativação.
   status                  String?  @default("ATIVO") @db.VarChar(20)
   justificativaInativacao String?  @map("justificativa_inativacao") @db.VarChar(500)
-  criadoPor               String?  @map("criado_por") @db.VarChar(11)
-  atualizadoPor           String?  @map("atualizado_por") @db.VarChar(11)
+  criadoPor               String?  @map("criado_por") @db.VarChar(50)
+  atualizadoPor           String?  @map("atualizado_por") @db.VarChar(50)
   createdAt               DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt               DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -1022,7 +1041,7 @@ model ProcessoBloqueio {
   dataBloqueio DateTime @map("data_bloqueio") @db.Date
   valor        Decimal  @db.Decimal(14, 2)
   observacao   String?  @db.VarChar(255)
-  criadoPor    String?  @map("criado_por") @db.VarChar(11)
+  criadoPor    String?  @map("criado_por") @db.VarChar(50)
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
   processo ProcessoJudicial @relation(fields: [processoId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "fk_processo_bloqueio_processo")
@@ -1034,12 +1053,12 @@ model ProcessoBloqueio {
 
 model UserAcesso {
   id           Int           @id @default(autoincrement())
-  userCpf      String        @map("user_cpf") @db.VarChar(11)
+  userCpf      String        @map("user_cpf") @db.VarChar(50)
   modulo       ModuloAcesso
   nivel        NivelAcesso
   servicoJunta ServicoJunta? @map("servico_junta")
   createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
-  user         User          @relation(fields: [userCpf], references: [cpf], onDelete: Cascade, map: "fk_user_acesso_user")
+  user         User          @relation(fields: [userCpf], references: [id], onDelete: Cascade, map: "fk_user_acesso_user")
 
   // ── Modelo por módulo (evolução aditiva; ver PROPOSTA-CONTROLE-DE-ACESSO) ──
   // perfil: conjunto nomeado de permissões daquele módulo. NULL = vínculo
@@ -1065,7 +1084,7 @@ model UserAcesso {
   // ativo: desliga o vínculo sem apagar o histórico.
   ativo         Boolean       @default(true)
   // Rastreabilidade de quem concedeu/alterou o vínculo.
-  atualizadoPor String?       @map("atualizado_por") @db.VarChar(11)
+  atualizadoPor String?       @map("atualizado_por") @db.VarChar(50)
   atualizadoEm  DateTime?     @map("atualizado_em") @db.Timestamptz(6)
 
   @@unique([userCpf, modulo, nivel, servicoJunta], map: "idx_user_acesso_unico")
@@ -1118,7 +1137,7 @@ enum ServicoJunta {
 model PedidoExameHistorico {
   id            Int      @id @default(autoincrement())
   pedidoId      Int      @map("pedido_id")
-  usuarioCpf    String   @map("usuario_cpf") @db.VarChar(11)
+  usuarioCpf    String   @map("usuario_cpf") @db.VarChar(50)
   usuarioNome   String   @map("usuario_nome") @db.VarChar(150)
   acao          String   @db.VarChar(50)
   campoAlterado String?  @map("campo_alterado") @db.VarChar(100)
@@ -1134,7 +1153,10 @@ model PedidoExameHistorico {
 
 model AuditLog {
   id         Int      @id @default(autoincrement())
-  userCpf    String   @map("user_cpf") @db.VarChar(11)
+  userCpf    String   @map("user_cpf") @db.VarChar(50)
+  // Login institucional da conta técnica, registrado junto do identificador
+  // interno para rastreabilidade. NULL para contas pessoais.
+  userLogin  String?  @map("user_login") @db.VarChar(50)
   userNome   String   @map("user_nome") @db.VarChar(150)
   acao       String   @db.VarChar(30)
   modulo     String   @db.VarChar(40)
@@ -1156,11 +1178,11 @@ model AuditoriaUnificacao {
   pessoaPrincipalCpf    String   @map("pessoa_principal_cpf") @db.VarChar(11)
   pessoasAbsorvidasCpfs Json     @map("pessoas_absorvidas_cpfs")
   motivo                String?
-  usuarioId             String?  @map("usuario_id") @db.VarChar(11)
+  usuarioId             String?  @map("usuario_id") @db.VarChar(50)
   snapshotAnterior      Json     @map("snapshot_anterior")
   createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   pessoaPrincipal       Pessoa   @relation(fields: [pessoaPrincipalCpf], references: [cpf], onDelete: Restrict, onUpdate: Cascade, map: "fk_auditoria_unif_principal")
-  usuario               User?    @relation(fields: [usuarioId], references: [cpf], onDelete: SetNull, onUpdate: Cascade, map: "fk_auditoria_unif_usuario")
+  usuario               User?    @relation(fields: [usuarioId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "fk_auditoria_unif_usuario")
 
   @@index([pessoaPrincipalCpf], map: "idx_auditoria_unif_principal")
   @@index([createdAt], map: "idx_auditoria_unif_data")
@@ -1277,7 +1299,7 @@ model FichaGrs {
   responsavelCpf  String? @map("responsavel_cpf") @db.VarChar(11)
   responsavelNome String? @map("responsavel_nome") @db.VarChar(150)
 
-  criadoPor String?  @map("criado_por") @db.VarChar(11)
+  criadoPor String?  @map("criado_por") @db.VarChar(50)
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -1310,8 +1332,8 @@ model RotaProcesso {
   // Bairro do paciente (snapshot) ou preenchimento específico do registro.
   bairro         String  @db.VarChar(120)
 
-  criadoPor     String?  @map("criado_por") @db.VarChar(11)
-  atualizadoPor String?  @map("atualizado_por") @db.VarChar(11)
+  criadoPor     String?  @map("criado_por") @db.VarChar(50)
+  atualizadoPor String?  @map("atualizado_por") @db.VarChar(50)
   createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt     DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 

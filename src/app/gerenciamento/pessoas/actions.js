@@ -242,7 +242,7 @@ export async function confirmarUnificacaoPessoas({
       pessoaOrigemCpf,
       motivo,
       dadosFormulario,
-      usuarioCpf: user.cpf,
+      usuarioCpf: user.id,
     });
     if (!res.success) return res;
 

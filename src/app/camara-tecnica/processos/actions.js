@@ -470,8 +470,8 @@ export async function criarProcesso(dados) {
         procedimentoNome: procedimento?.nome ?? null,
         status,
         justificativaInativacao: justificativaDb,
-        criadoPor: user.cpf,
-        atualizadoPor: user.cpf,
+        criadoPor: user.id,
+        atualizadoPor: user.id,
       },
       include: { pessoa: { select: { nomeCompleto: true, numeroPasta: true, situacao: true } } },
     });
@@ -589,7 +589,7 @@ export async function editarProcesso(id, dados) {
         procedimentoNome: procedimento?.nome ?? null,
         status,
         justificativaInativacao: justificativaDb,
-        atualizadoPor: user.cpf,
+        atualizadoPor: user.id,
       },
       include: { pessoa: { select: { nomeCompleto: true, numeroPasta: true, situacao: true } } },
     });
@@ -946,7 +946,7 @@ export async function criarBloqueio(dados) {
         dataBloqueio,
         valor,
         observacao,
-        criadoPor: user.cpf,
+        criadoPor: user.id,
       },
       include: {
         processo: {

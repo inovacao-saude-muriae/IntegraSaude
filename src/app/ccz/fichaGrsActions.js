@@ -121,14 +121,14 @@ export async function obterDadosFormularioFichaGrs() {
       "visualizar",
     );
     const registro = await prisma.user.findUnique({
-      where: { cpf: user.cpf },
+      where: { id: user.id },
       select: { cpf: true, nome: true, cargo: true },
     });
 
     return {
       success: true,
       responsavel: {
-        cpf: registro?.cpf || user.cpf,
+        cpf: registro?.cpf || user.cpf || user.id,
         nome: registro?.nome || user.nome || "",
         // Cargo só quando realmente cadastrado — nunca presumido.
         cargo: registro?.cargo || "",
@@ -288,7 +288,7 @@ export async function salvarFichaGrs(dados = {}) {
     const pessoa = animal.tutor?.pessoa || null;
     const endereco = pessoa?.enderecos?.[0] || null;
     const usuario = await prisma.user.findUnique({
-      where: { cpf: user.cpf },
+      where: { id: user.id },
       select: { cpf: true, nome: true },
     });
 
@@ -432,9 +432,9 @@ export async function salvarFichaGrs(dados = {}) {
       testemunha2Rg: opcional(dados.testemunha2Rg),
       testemunha2Endereco: opcional(dados.testemunha2Endereco),
 
-      responsavelCpf: usuario?.cpf || user.cpf,
+      responsavelCpf: usuario?.cpf || user.cpf || user.id,
       responsavelNome: usuario?.nome || user.nome || "",
-      criadoPor: user.cpf,
+      criadoPor: user.id,
     };
 
     const salvo = await prisma.$transaction(async (tx) => {

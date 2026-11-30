@@ -174,7 +174,7 @@ export async function salvarRota(dados) {
             entregaDias: info.entregaDias,
             rota: info.rota,
             bairro: info.bairro,
-            atualizadoPor: user.cpf,
+            atualizadoPor: user.id,
           },
         });
 
@@ -196,8 +196,8 @@ export async function salvarRota(dados) {
           entregaDias: info.entregaDias,
           rota: info.rota,
           bairro: info.bairro,
-          criadoPor: user.cpf,
-          atualizadoPor: user.cpf,
+          criadoPor: user.id,
+          atualizadoPor: user.id,
         },
       });
       await tx.rotaInsumo.createMany({

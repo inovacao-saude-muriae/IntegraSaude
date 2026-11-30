@@ -1049,7 +1049,7 @@ export async function cancelarPedidoExame(idStr, motivo) {
       prisma.pedidoExameHistorico.create({
         data: {
           pedidoId: numericId,
-          usuarioCpf: user.cpf,
+          usuarioCpf: user.id,
           usuarioNome: user.nome,
           acao: "CANCELAR",
           campoAlterado: "status",

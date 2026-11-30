@@ -86,16 +86,16 @@ export function ehRotaDeTrocaDeSenha(pathname) {
 }
 
 /**
- * O usuário do CPF informado ainda precisa trocar a senha?
- * Fail-closed: CPF ausente, usuário inexistente ou erro de leitura → `true`
- * (nunca libera o sistema por "otimismo").
- * @param {string} cpf
+ * O usuário do identificador interno informado ainda precisa trocar a senha?
+ * Fail-closed: identificador ausente, usuário inexistente ou erro de leitura →
+ * `true` (nunca libera o sistema por "otimismo").
+ * @param {string} userId identificador interno (`users.id`)
  * @returns {Promise<boolean>}
  */
-export async function precisaTrocarSenha(cpf) {
-  if (!cpf) return true;
+export async function precisaTrocarSenha(userId) {
+  if (!userId) return true;
   const user = await prisma.user.findUnique({
-    where: { cpf },
+    where: { id: userId },
     select: { primeiroAcesso: true, ativo: true },
   });
   if (!user || user.ativo === false) return true;
@@ -104,8 +104,8 @@ export async function precisaTrocarSenha(cpf) {
 
 /** Estado da obrigação para o usuário da sessão informada. */
 export async function primeiroAcessoPendente(ctx) {
-  if (!ctx?.user?.cpf) return true;
-  return precisaTrocarSenha(ctx.user.cpf);
+  if (!ctx?.user?.id) return true;
+  return precisaTrocarSenha(ctx.user.id);
 }
 
 // Igual a carregarSessao, mas lança {status:401} quando não há sessão válida.
@@ -122,7 +122,7 @@ async function carregarUsuarioSessao() {
   if (!ctx) {
     throw Object.assign(new Error("Sessão inválida ou expirada."), { status: 401 });
   }
-  if (await precisaTrocarSenha(ctx.user.cpf)) {
+  if (await precisaTrocarSenha(ctx.user.id)) {
     throw Object.assign(
       new Error(
         "É necessário alterar a senha inicial antes de usar o sistema.",
@@ -383,12 +383,12 @@ const JANELA_NEGAR_MS = 5000;
 const negacoesEmVoo = new Map(); // chave → { id, em }
 
 function chaveNegacao(user, recurso) {
-  return `${user.cpf}|AUTH|NEGAR|${recurso || "Autorizacao"}`;
+  return `${user.id}|AUTH|NEGAR|${recurso || "Autorizacao"}`;
 }
 
 async function registrarAcessoNegado(user, { recurso, descricao } = {}) {
   try {
-    if (!user?.cpf) return;
+    if (!user?.id) return;
     const { registrarAuditoria } = await import("@/lib/audit");
     const { prisma } = await import("@/lib/prisma");
 
@@ -402,7 +402,7 @@ async function registrarAcessoNegado(user, { recurso, descricao } = {}) {
     // Já gravado por outra guarda/processo nesta janela? Consolida e sai.
     const recente = await prisma.auditLog.findFirst({
       where: {
-        userCpf: user.cpf,
+        userCpf: user.id,
         acao: "NEGAR",
         entidade,
         createdAt: { gte: new Date(agora - JANELA_NEGAR_MS) },
@@ -428,7 +428,7 @@ async function registrarAcessoNegado(user, { recurso, descricao } = {}) {
       acao: "NEGAR",
       modulo: "AUTH",
       entidade,
-      entidadeId: user.cpf,
+      entidadeId: user.id,
       descricao: descricao || "Tentativa de acesso não autorizado",
     });
   } catch {

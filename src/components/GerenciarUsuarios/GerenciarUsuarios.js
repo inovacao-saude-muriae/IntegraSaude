@@ -116,7 +116,7 @@ export default function GerenciarUsuarios() {
         if (resCat.ok) setCatalogo(await resCat.json());
         if (resMe.ok) {
           const me = await resMe.json();
-          setMeuCpf(me?.user?.cpf ?? null);
+          setMeuCpf(me?.user?.id ?? null);
         }
       } catch {
         /* a lista já mostra o erro de conexão */
@@ -488,7 +488,9 @@ export default function GerenciarUsuarios() {
       const cpfMatch = somenteDigitos
         ? (user.cpf || "").replace(/\D/g, "").includes(somenteDigitos)
         : false;
-      if (!nomeMatch && !cpfMatch) return false;
+      // Conta técnica não tem CPF: o login institucional também é pesquisável.
+      const loginMatch = (user.login || "").toLowerCase().includes(termo);
+      if (!nomeMatch && !cpfMatch && !loginMatch) return false;
     }
     if (filtroModulo && !(user.ativos || []).includes(filtroModulo)) return false;
     if (filtroStatus === "ativo" && !user.ativo) return false;
@@ -874,13 +876,17 @@ export default function GerenciarUsuarios() {
                 </thead>
                 <tbody>
                   {usuariosPaginados.map((user) => {
-                    const menuAberto = menuAcoes === user.cpf;
+                    const menuAberto = menuAcoes === user.id;
                     return (
-                      <tr key={user.cpf} className={!user.ativo ? styles.inactiveRow : ""}>
+                      <tr key={user.id} className={!user.ativo ? styles.inactiveRow : ""}>
                         <td className={styles.nameCell} data-rotulo="Nome">
                           <span className={styles.userName}>{user.nome}</span>
                         </td>
-                        <td className={styles.cpfCell} data-rotulo="CPF">{formataCpf(user.cpf)}</td>
+                        <td className={styles.cpfCell} data-rotulo="CPF">
+                          {user.cpf ? formataCpf(user.cpf) : (
+                            <span className={styles.loginTecnico}>{user.login}</span>
+                          )}
+                        </td>
                         <td className={styles.cargoCell} data-rotulo="Cargo">{user.cargo || "—"}</td>
                         <td data-rotulo="Situação">
                           <div className={styles.situacaoCell}>
@@ -917,7 +923,7 @@ export default function GerenciarUsuarios() {
                                 type="button"
                                 className={styles.btnMaisAcoes}
                                 onClick={() =>
-                                  setMenuAcoes((atual) => (atual === user.cpf ? null : user.cpf))
+                                  setMenuAcoes((atual) => (atual === user.id ? null : user.id))
                                 }
                                 aria-haspopup="menu"
                                 aria-expanded={menuAberto}
@@ -937,7 +943,7 @@ export default function GerenciarUsuarios() {
                                     type="button"
                                     role="menuitem"
                                     className={styles.menuItem}
-                                    disabled={!user.ativo || redefinindo === user.cpf}
+                                    disabled={!user.ativo || redefinindo === user.id}
                                     title={
                                       user.ativo
                                         ? "Gerar senha temporária e exigir troca no próximo acesso"
@@ -945,10 +951,10 @@ export default function GerenciarUsuarios() {
                                     }
                                     onClick={() => {
                                       fecharMenuAcoes();
-                                      redefinirSenha(user.cpf, user.nome);
+                                      redefinirSenha(user.id, user.nome);
                                     }}
                                   >
-                                    {redefinindo === user.cpf ? (
+                                    {redefinindo === user.id ? (
                                       <span className={styles.spinner} aria-hidden="true" />
                                     ) : (
                                       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -966,15 +972,15 @@ export default function GerenciarUsuarios() {
                                       type="button"
                                       role="menuitem"
                                       className={`${styles.menuItem} ${styles.menuItemPerigo}`}
-                                      disabled={user.cpf === meuCpf}
+                                      disabled={user.id === meuCpf}
                                       title={
-                                        user.cpf === meuCpf
+                                        user.id === meuCpf
                                           ? "Você não pode desativar a sua própria conta"
                                           : "Desativar acesso"
                                       }
                                       onClick={() => {
                                         fecharMenuAcoes();
-                                        desativarUsuario(user.cpf, user.nome);
+                                        desativarUsuario(user.id, user.nome);
                                       }}
                                     >
                                       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -990,7 +996,7 @@ export default function GerenciarUsuarios() {
                                       className={styles.menuItem}
                                       onClick={() => {
                                         fecharMenuAcoes();
-                                        reativarUsuario(user.cpf, user.nome);
+                                        reativarUsuario(user.id, user.nome);
                                       }}
                                     >
                                       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">

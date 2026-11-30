@@ -115,17 +115,17 @@ export default function AuditoriaUsuario() {
     setMostrarSugestoes(false);
     setSugestoes([]);
     setFiltros(FILTROS_VAZIOS);
-    consultar(u.cpf, FILTROS_VAZIOS, 1);
+    consultar(u.id, FILTROS_VAZIOS, 1);
   }
 
   function aplicarFiltros(evento) {
     evento.preventDefault();
-    if (usuario) consultar(usuario.cpf, filtros, 1);
+    if (usuario) consultar(usuario.id, filtros, 1);
   }
 
   function limparFiltros() {
     setFiltros(FILTROS_VAZIOS);
-    if (usuario) consultar(usuario.cpf, FILTROS_VAZIOS, 1);
+    if (usuario) consultar(usuario.id, FILTROS_VAZIOS, 1);
   }
 
   const resumo = dados?.resumo;
@@ -165,7 +165,7 @@ export default function AuditoriaUsuario() {
               <li className={styles.sugestaoVazia}>Nenhum usuário encontrado.</li>
             ) : (
               sugestoes.map((u) => (
-                <li key={u.cpf} role="option" aria-selected={usuario?.cpf === u.cpf}>
+                <li key={u.id} role="option" aria-selected={usuario?.id === u.id}>
                   <button
                     type="button"
                     className={styles.sugestaoBtn}
@@ -173,7 +173,7 @@ export default function AuditoriaUsuario() {
                   >
                     <strong>{u.nome}</strong>
                     <span>
-                      {u.username ? `@${u.username} · ` : ""}CPF {u.cpf}
+                      {u.username ? `@${u.username} · ` : ""}{u.cpf ? `CPF ${u.cpf}` : u.login}
                       {u.ativo === false ? " · inativo" : ""}
                     </span>
                   </button>
@@ -199,7 +199,7 @@ export default function AuditoriaUsuario() {
             <strong>{dados.usuario.nome}</strong>
             <span>
               {dados.usuario.username ? `@${dados.usuario.username} · ` : ""}
-              CPF {dados.usuario.cpf}
+              {dados.usuario.cpf ? `CPF ${dados.usuario.cpf}` : dados.usuario.login}
               {dados.usuario.cargo ? ` · ${dados.usuario.cargo}` : ""}
               {dados.usuario.ativo === false ? " · inativo" : ""}
             </span>
@@ -351,7 +351,7 @@ export default function AuditoriaUsuario() {
                   <button
                     type="button"
                     className={styles.btnPage}
-                    onClick={() => consultar(usuario.cpf, filtros, paginacao.page - 1)}
+                    onClick={() => consultar(usuario.id, filtros, paginacao.page - 1)}
                     disabled={carregando || paginacao.page <= 1}
                   >
                     ‹ Anterior
@@ -359,7 +359,7 @@ export default function AuditoriaUsuario() {
                   <button
                     type="button"
                     className={styles.btnPage}
-                    onClick={() => consultar(usuario.cpf, filtros, paginacao.page + 1)}
+                    onClick={() => consultar(usuario.id, filtros, paginacao.page + 1)}
                     disabled={carregando || paginacao.page >= paginacao.totalPaginas}
                   >
                     Próxima ›

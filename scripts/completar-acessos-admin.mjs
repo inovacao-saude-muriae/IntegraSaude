@@ -1,7 +1,7 @@
 // Completa os vínculos administrativos AUSENTES do administrador inicial já
 // cadastrado, sem tocar no que existe.
 //
-// Uso: node scripts/completar-acessos-admin.mjs [--gravar] [--cpf 00000000000]
+// Uso: node scripts/completar-acessos-admin.mjs [--gravar] [--login admin.sistema]
 //
 // Regras:
 //   • só ADICIONA vínculo de módulo que o usuário ainda não tem;
@@ -24,8 +24,8 @@ config({ quiet: true });
 
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
 const GRAVAR = process.argv.includes("--gravar");
-const iCpf = process.argv.indexOf("--cpf");
-const CPF = iCpf > -1 ? process.argv[iCpf + 1] : "00000000000";
+const iLogin = process.argv.indexOf("--login");
+const LOGIN = iLogin > -1 ? process.argv[iLogin + 1] : "admin.sistema";
 
 const bancoDeclarado = (() => {
   try { return new URL(process.env.DATABASE_URL).pathname.replace(/^\//, ""); } catch { return ""; }
@@ -38,23 +38,23 @@ if (!bancoDeclarado || bancoDeclarado !== bancoConectado) {
 }
 
 const user = (await prisma.$queryRawUnsafe(
-  `SELECT cpf, nome, username, ativo FROM users WHERE cpf = $1`,
-  CPF,
+  `SELECT id, login, cpf, nome, username, ativo FROM users WHERE login = $1`,
+  LOGIN,
 ))[0];
 if (!user) {
-  console.error(`ABORTADO: usuário ${CPF} não existe. Use o provisionamento inicial (npm run db:admin).`);
+  console.error(`ABORTADO: usuário ${LOGIN} não existe. Use o provisionamento inicial (npm run db:admin).`);
   await prisma.$disconnect();
   process.exit(1);
 }
 
 const atuais = await prisma.$queryRawUnsafe(
   `SELECT modulo FROM user_acessos WHERE user_cpf = $1`,
-  CPF,
+  user.id,
 );
 const temModulo = new Set(atuais.map((a) => a.modulo));
 const faltantes = MODULOS_DO_ADMIN_INICIAL.filter((m) => !temModulo.has(m));
 
-console.log(`Conta: ${user.cpf} (${user.username}) — ${user.ativo ? "ativa" : "INATIVA"}`);
+console.log(`Conta: ${user.login} (${user.username}) — ${user.ativo ? "ativa" : "INATIVA"}`);
 console.log(`Vínculos atuais: ${atuais.length ? [...temModulo].join(", ") : "nenhum"}`);
 console.log(`Vínculos a adicionar: ${faltantes.length ? faltantes.join(", ") : "nenhum"}`);
 
@@ -75,7 +75,7 @@ try {
     for (const modulo of faltantes) {
       await tx.userAcesso.create({
         data: {
-          userCpf: CPF,
+          userCpf: user.id,
           modulo,
           nivel: NIVEL_ADMIN,
           perfil: PERFIL_ADMIN,

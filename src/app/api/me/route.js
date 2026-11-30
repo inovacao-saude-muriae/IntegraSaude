@@ -46,9 +46,11 @@ export async function GET() {
     return NextResponse.json(
       {
         user: {
-          id: user.cpf, // CPF como identificador (compatibilidade com o frontend)
+          id: user.id, // identificador interno (compatibilidade com o frontend)
           nomeCompleto: user.nome,
           cpf: user.cpf,
+          login: user.login,
+          tipoConta: user.tipoConta,
           cargo: user.cargo || null,
           primeiroAcesso,
 

@@ -44,7 +44,7 @@ export async function PUT(request) {
       return NextResponse.json({ error: "CPF é obrigatório" }, { status: 400 });
     }
 
-    if (cpf === gestor.cpf) {
+    if (cpf === gestor.id) {
       return NextResponse.json(
         {
           error:
@@ -62,7 +62,7 @@ export async function PUT(request) {
       // Mesma guarda das outras operações administrativas (trava os vínculos
       // da Gestão Geral e valida o alvo sob a trava).
       const alvo = await validarAlteracaoGestor(tx, {
-        executorCpf: gestor.cpf,
+        executorCpf: gestor.id,
         alvoCpf: cpf,
       });
 
@@ -74,7 +74,7 @@ export async function PUT(request) {
 
       // Só senha + marca de troca obrigatória.
       await tx.user.update({
-        where: { cpf },
+        where: { id: cpf },
         data: {
           senhaHash,
           primeiroAcesso: true,

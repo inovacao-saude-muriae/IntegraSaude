@@ -41,7 +41,7 @@ async function main() {
 
   if (resultado.acao === "existente") {
     console.log("ℹ️  Administrador inicial já existe. Nada foi criado ou alterado.");
-    console.log(`👤 CPF: ${resultado.detalhes.cpf}`);
+    console.log(`👤 Login: ${resultado.detalhes.login}`);
     console.log(`🆔 Username/Login: ${resultado.detalhes.username}`);
     console.log(`✅ Conta ativa: ${resultado.detalhes.ativo ? "sim" : "não"}`);
     console.log("🎉 Seed concluído — nenhuma credencial foi redefinida.");
@@ -51,7 +51,7 @@ async function main() {
   const d = resultado.detalhes;
   console.log("✅ Administrador inicial criado com sucesso!");
   console.log(`👤 Nome: ${d.nome}`);
-  console.log(`🆔 CPF: ${d.cpf}`);
+  console.log(`🆔 Login: ${d.login}`);
   console.log(`🆔 Username/Login: ${d.username}`);
   console.log(`🔐 Senha: definida por GESTOR_SENHA no ambiente (não é exibida nem gravada em log)`);
   console.log(

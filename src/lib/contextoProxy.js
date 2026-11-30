@@ -19,14 +19,14 @@ import { prisma } from "@/lib/prisma";
 import { MODULOS } from "@/lib/permissoesCatalogo";
 
 /**
- * @param {string} cpf
+ * @param {string} userId identificador interno (`users.id`)
  * @returns {Promise<{ativo: boolean, modulos: string[], primeiroAcesso: boolean}>}
  */
-export async function contextoDeModulos(cpf) {
-  if (!cpf) return { ativo: false, modulos: [], primeiroAcesso: false };
+export async function contextoDeModulos(userId) {
+  if (!userId) return { ativo: false, modulos: [], primeiroAcesso: false };
 
   const user = await prisma.user.findUnique({
-    where: { cpf },
+    where: { id: userId },
     select: { ativo: true, primeiroAcesso: true },
   });
   // Conta desativada perde tudo na hora, mesmo com token ainda válido.
@@ -40,7 +40,7 @@ export async function contextoDeModulos(cpf) {
   const primeiroAcesso = user.primeiroAcesso === true;
 
   const vinculos = await prisma.userAcesso.findMany({
-    where: { userCpf: cpf, ativo: true },
+    where: { userCpf: userId, ativo: true },
     select: { modulo: true, perfil: true },
   });
 

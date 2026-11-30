@@ -205,12 +205,14 @@ export function exigirPoderDeConcessao(efetivoDoExecutor, entrada) {
  * Devolve { vinculos: [...] } com o estado persistido (relido do banco).
  */
 export async function salvarAcessosUsuario({ cpf, vinculos, executor, motivo }) {
-  const cpfLimpo = String(cpf || "").replace(/\D/g, "");
-  if (cpfLimpo.length !== 11) throw new AcessoErro("CPF inválido.", 400);
+  const cpfLimpo = String(cpf || "").trim();
+  if (!cpfLimpo || cpfLimpo.length > 50) {
+    throw new AcessoErro("Identificador de usuário inválido.", 400);
+  }
 
   const usuario = await prisma.user.findUnique({
-    where: { cpf: cpfLimpo },
-    select: { cpf: true, nome: true, ativo: true },
+    where: { id: cpfLimpo },
+    select: { id: true, cpf: true, login: true, tipoConta: true, nome: true, ativo: true },
   });
   if (!usuario) throw new AcessoErro("Usuário não encontrado.", 404);
 
@@ -249,11 +251,11 @@ export async function salvarAcessosUsuario({ cpf, vinculos, executor, motivo }) 
   }
 
   // 2. Poder de concessão do executor.
-  const efetivoExecutor = await obterContextoEfetivo({ cpf: executor.cpf });
+  const efetivoExecutor = await obterContextoEfetivo({ id: executor.id });
   for (const v of desejados) exigirPoderDeConcessao(efetivoExecutor, v);
 
   // 3. Autoelevação: quem grava não pode ficar com mais poder do que já tem.
-  const ehProprioUsuario = cpfLimpo === String(executor.cpf).replace(/\D/g, "");
+  const ehProprioUsuario = cpfLimpo === String(executor.id);
   const efetivasAntes = ehProprioUsuario ? efetivoExecutor : null;
   if (ehProprioUsuario) {
     for (const v of desejados) {
@@ -339,7 +341,7 @@ export async function salvarAcessosUsuario({ cpf, vinculos, executor, motivo }) 
             permissoes: dado.permissoes,
             removidas: dado.removidas,
             ativo: dado.ativo,
-            atualizadoPor: executor.cpf,
+            atualizadoPor: executor.id,
             atualizadoEm: new Date(),
           },
         });
@@ -348,7 +350,7 @@ export async function salvarAcessosUsuario({ cpf, vinculos, executor, motivo }) 
           data: {
             userCpf: cpfLimpo,
             ...dado,
-            atualizadoPor: executor.cpf,
+            atualizadoPor: executor.id,
             atualizadoEm: new Date(),
           },
         });
@@ -408,12 +410,16 @@ export async function salvarAcessosUsuario({ cpf, vinculos, executor, motivo }) 
  * permissões EFETIVAS já calculadas.
  */
 export async function listarAcessosUsuario(cpf) {
-  const cpfLimpo = String(cpf || "").replace(/\D/g, "");
+  // Identificador interno (`users.id`) — ver salvarAcessosUsuario.
+  const cpfLimpo = String(cpf || "").trim();
   const [usuario, vinculos] = await Promise.all([
     prisma.user.findUnique({
-      where: { cpf: cpfLimpo },
+      where: { id: cpfLimpo },
       select: {
+        id: true,
         cpf: true,
+        login: true,
+        tipoConta: true,
         nome: true,
         cargo: true,
         ativo: true,
@@ -442,7 +448,7 @@ export async function listarAcessosUsuario(cpf) {
   if (!usuario) throw new AcessoErro("Usuário não encontrado.", 404);
 
   const { detalharPermissoes } = await import("@/lib/permissoesCatalogo");
-  const efetivo = await obterContextoEfetivo({ cpf: cpfLimpo });
+  const efetivo = await obterContextoEfetivo({ id: cpfLimpo });
 
   return {
     usuario,

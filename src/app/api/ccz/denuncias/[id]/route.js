@@ -42,7 +42,7 @@ export async function PATCH(request, context) {
         situacao: "Arquivada",
         motivoArquivamento: motivo,
         arquivadaEm: new Date(),
-        arquivadaPor: user.nome || user.cpf,
+        arquivadaPor: user.nome || user.login || user.id,
       },
     });
 

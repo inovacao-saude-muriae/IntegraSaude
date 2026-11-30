@@ -1,6 +1,6 @@
 // Provisiona o administrador inicial usando a regra ÚNICA do sistema
 // (prisma/bootstrapAdmin.js) — a mesma consumida por `npm run db:seed`.
-// Não cria variáveis novas: lê GESTOR_CPF / GESTOR_NOME / GESTOR_SENHA.
+// Não cria variáveis novas: lê GESTOR_LOGIN / GESTOR_NOME / GESTOR_SENHA.
 // Idempotente: conta existente nunca é recriada, tem a senha redefinida nem
 // tem permissões alteradas.
 //
@@ -53,7 +53,7 @@ if (resultado.acao === "abortado") {
 
 if (resultado.acao === "existente") {
   console.log(resultado.motivo);
-  console.log(`CPF: ${resultado.detalhes.cpf}`);
+  console.log(`Login: ${resultado.detalhes.login}`);
   console.log(`Username: ${resultado.detalhes.username}`);
   console.log(`Ativo: ${resultado.detalhes.ativo ? "sim" : "não"}`);
   console.log(`Primeiro acesso: ${resultado.detalhes.primeiroAcesso ? "pendente" : "concluído"}`);
@@ -62,7 +62,7 @@ if (resultado.acao === "existente") {
 }
 
 const d = resultado.detalhes;
-console.log(`CPF: ${d.cpf}`);
+console.log(`Login: ${d.login}`);
 console.log(`Username: ${d.username}`);
 console.log(`Nome: ${d.nome}`);
 console.log(`Cargo: ${d.cargo}`);
