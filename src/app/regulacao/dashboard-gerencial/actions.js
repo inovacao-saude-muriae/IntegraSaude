@@ -190,7 +190,8 @@ export async function obterDashboardGerencial(filtros = {}) {
       SELECT p.id, p.status, p.pessoa_cpf, p.data_solicitacao, p.data_liberacao,
              p.medico_responsavel_id, p.tipo_cota, p.classificacao_risco,
              p.procedimento_id, pr.nome AS procedimento_nome, pr.tipo_exame_id,
-             te.nome AS tipo_exame_nome, pr.valor AS valor
+             te.nome AS tipo_exame_nome,
+             COALESCE(p.valor, pr.valor) AS valor
       FROM public.regula_pedidos_exames p
       JOIN public.regula_procedimentos pr ON pr.id = p.procedimento_id
       LEFT JOIN public.regula_tipo_exame te ON te.id = pr.tipo_exame_id
@@ -200,7 +201,8 @@ export async function obterDashboardGerencial(filtros = {}) {
     const filaSql = Prisma.sql`
       SELECT p.id, p.classificacao_risco, p.procedimento_id, p.tipo_cota,
              p.data_solicitacao, p.medico_responsavel_id, p.pessoa_cpf,
-             pr.nome AS procedimento_nome, pr.tipo_exame_id, pr.valor AS valor,
+             pr.nome AS procedimento_nome, pr.tipo_exame_id,
+             COALESCE(p.valor, pr.valor) AS valor,
              te.nome AS tipo_exame_nome
       FROM public.regula_pedidos_exames p
       JOIN public.regula_procedimentos pr ON pr.id = p.procedimento_id
@@ -359,7 +361,7 @@ export async function obterDashboardGerencial(filtros = {}) {
       prisma.$queryRaw(Prisma.sql`
         SELECT c.tipo_cota AS nome, c.mes, c.ano, c.valor_teto::text AS teto,
                COALESCE((
-                 SELECT SUM(pr.valor)
+                 SELECT SUM(COALESCE(p.valor, pr.valor))
                  FROM public.regula_pedidos_exames p
                  JOIN public.regula_procedimentos pr ON pr.id = p.procedimento_id
                  WHERE p.status = 'Liberado'

@@ -65,6 +65,8 @@ export function useRegulacaoData(setActiveTab) {
     String(_hoje.getMonth() + 1).padStart(2, "0")
   );
   const [finYear, setFinYear] = useState(String(_hoje.getFullYear()));
+  // Categoria financeira selecionada no Financeiro (regula_tipo_exame.id).
+  const [finTipoExameId, setFinTipoExameId] = useState("");
 
   const [editCotaModal, setEditCotaModal] = useState(null);
 
@@ -206,10 +208,10 @@ export function useRegulacaoData(setActiveTab) {
   }, []);
 
   // Função manual para recarregar o planejamento por cidade
-  const reloadPlanejamento = useCallback(async (ano = finYear) => {
-    const dados = await getPlanejamentoCidades(ano);
+  const reloadPlanejamento = useCallback(async (ano = finYear, categoria = finTipoExameId) => {
+    const dados = await getPlanejamentoCidades(ano, categoria);
     setPlanejamentoCidades(dados || []);
-  }, [finYear]);
+  }, [finYear, finTipoExameId]);
 
   // 2. RECARREGA PLANEJAMENTO QUANDO O ANO MUDA (ISOLADO NO EFFECT)
   useEffect(() => {
@@ -217,9 +219,13 @@ export function useRegulacaoData(setActiveTab) {
 
     async function fetchPlanejamento() {
       try {
-        const dados = await getPlanejamentoCidades(finYear);
+        const [dados, cotas] = await Promise.all([
+          getPlanejamentoCidades(finYear, finTipoExameId),
+          getCotasFinanceiras(finTipoExameId),
+        ]);
         if (isMounted) {
           setPlanejamentoCidades(dados || []);
+          setCotasFinanceiras(cotas || []);
         }
       } catch (error) {
         console.error("Erro ao carregar planejamento:", error);
@@ -231,11 +237,17 @@ export function useRegulacaoData(setActiveTab) {
     return () => {
       isMounted = false;
     };
-  }, [finYear]);
+  }, [finYear, finTipoExameId]);
 
   // Salva uma célula do planejamento (cidade/ano/mês) e atualiza o estado local.
   const handleSavePlanejamentoCidade = async (cidade, mes, valor) => {
-    const res = await savePlanejamentoCidade({ cidade, ano: finYear, mes, valor });
+    const res = await savePlanejamentoCidade({
+      cidade,
+      ano: finYear,
+      mes,
+      valor,
+      tipoExameId: finTipoExameId || null,
+    });
     if (res.success) {
       setPlanejamentoCidades((prev) => {
         const outros = prev.filter(
@@ -526,6 +538,7 @@ export function useRegulacaoData(setActiveTab) {
       mes: finMonth,
       ano: finYear,
       valorTeto: editCotaModal.valor,
+      tipoExameId: finTipoExameId || null,
     });
     if (res.success) {
       setEditCotaModal(null);
@@ -534,13 +547,35 @@ export function useRegulacaoData(setActiveTab) {
   };
 
   // 🎯 REGRA DE CÁLCULO MENSAL: SUS DEBITA PEDIDOS "SUS" E "PPI"
+  // Consumo da competência por categoria financeira (Tipo de Exame).
+  // Só pedidos Liberados; o valor é o efetivo do pedido (histórico quando há).
+  const calcularConsumoCategoria = (tipoExameId, year, monthValue) => {
+    if (!tipoExameId) return { totalUsed: 0, liberados: 0 };
+    const alvo = String(tipoExameId);
+    const filtrados = requests.filter(
+      (r) =>
+        r.status === "Liberado" &&
+        r.quotaCompetenceMonth === monthValue &&
+        r.quotaCompetenceYear === year &&
+        String(r.examTypeId) === alvo,
+    );
+    return {
+      totalUsed: filtrados.reduce((sum, r) => sum + (Number(r.estimatedCost) || 0), 0),
+      liberados: filtrados.length,
+    };
+  };
+
   const calculateMonthQuotaDetails = (quotaType, year, monthValue) => {
     const norm = (v) => String(v || "").trim().toUpperCase();
     const tipoAlvo = norm(quotaType);
+    const categoriaId = finTipoExameId || null;
 
     const record = cotasFinanceiras.find(
       (c) =>
-        norm(c.tipoCota) === tipoAlvo && c.mes === monthValue && c.ano === year
+        norm(c.tipoCota) === tipoAlvo &&
+        c.mes === monthValue &&
+        c.ano === year &&
+        String(c.tipoExameId ?? "") === String(categoriaId ?? "")
     );
     const totalLimit = record ? record.valorTeto : 0;
 
@@ -548,6 +583,8 @@ export function useRegulacaoData(setActiveTab) {
       .filter((r) => {
         if (r.status !== "Liberado") return false;
         if (r.quotaCompetenceMonth !== monthValue || r.quotaCompetenceYear !== year) return false;
+        // Categoria financeira: o procedimento do pedido define a categoria.
+        if (categoriaId && String(r.examTypeId) !== String(categoriaId)) return false;
 
         const cotaPedido = norm(r.quota);
 
@@ -557,7 +594,7 @@ export function useRegulacaoData(setActiveTab) {
 
         return cotaPedido === tipoAlvo;
       })
-      .reduce((sum, r) => sum + (r.estimatedCost || 0), 0);
+      .reduce((sum, r) => sum + (Number(r.estimatedCost) || 0), 0);
 
     return { totalLimit, totalUsed, available: totalLimit - totalUsed };
   };
@@ -775,6 +812,9 @@ export function useRegulacaoData(setActiveTab) {
     autocompleteRef,
     finMonth,
     setFinMonth,
+    finTipoExameId,
+    setFinTipoExameId,
+    calcularConsumoCategoria,
     finYear,
     setFinYear,
     editCotaModal,

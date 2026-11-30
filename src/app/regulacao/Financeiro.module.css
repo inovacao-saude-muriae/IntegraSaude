@@ -49,6 +49,39 @@
   color: #64748b;
 }
 
+.examFilter {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #475569;
+}
+
+.examFilter select {
+  min-width: 200px;
+  max-width: 260px;
+}
+
+.avisoCategoria {
+  background: #ffffff;
+  border: 1px dashed #cbd5e1;
+  border-radius: 14px;
+  padding: 1.5rem;
+  text-align: center;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.tableEmpty {
+  margin: 0;
+  padding: 1rem 0.25rem 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #64748b;
+}
+
 .periodNav {
   display: flex;
   align-items: center;

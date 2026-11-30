@@ -1,0 +1,10 @@
+DROP INDEX IF EXISTS public.idx_cota_competencia_unica;
+DROP INDEX IF EXISTS public.idx_planejamento_cidade_competencia;
+CREATE UNIQUE INDEX idx_cota_competencia_unica ON public.regula_cotas_financeiras (tipo_cota, mes, ano);
+CREATE UNIQUE INDEX idx_planejamento_cidade_competencia ON public.regula_planejamento_cidade (cidade, ano, mes);
+DROP INDEX IF EXISTS public.idx_cotas_tipo_exame;
+DROP INDEX IF EXISTS public.idx_planejamento_tipo_exame;
+ALTER TABLE public.regula_cotas_financeiras DROP CONSTRAINT IF EXISTS fk_cotas_tipo_exame;
+ALTER TABLE public.regula_planejamento_cidade DROP CONSTRAINT IF EXISTS fk_planejamento_tipo_exame;
+ALTER TABLE public.regula_cotas_financeiras DROP COLUMN IF EXISTS tipo_exame_id;
+ALTER TABLE public.regula_planejamento_cidade DROP COLUMN IF EXISTS tipo_exame_id;

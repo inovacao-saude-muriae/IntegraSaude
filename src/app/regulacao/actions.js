@@ -163,7 +163,13 @@ async function buscarPedidosMapeados(where) {
         examTypeId: item.procedimento?.tipoExameId || null,
         procedure: item.procedimento?.nome || "",
         procedureId: item.procedimentoId,
-        estimatedCost: item.procedimento ? Number(item.procedimento.valor) : 0,
+        // Valor efetivo do pedido: o histórico gravado em `valor` prevalece;
+        // sem ele, o preço do procedimento (regra anterior).
+        estimatedCost: item.valor != null
+          ? Number(item.valor)
+          : item.procedimento
+            ? Number(item.procedimento.valor)
+            : 0,
         patientName: item.pessoa?.nomeCompleto || "",
         motherName: item.pessoa?.nomeMae || "",
         birthDate: item.pessoa?.dataNascimento
@@ -502,10 +508,17 @@ export async function releasePaciente(idStr, releaseData) {
   try {
     const user = await requireAcessoModulo(MODULOS.REGULACAO);
     const numericId = Number(String(idStr).replace(/\D/g, ""));
+    const pedidoAtual = await prisma.pedidoExame.findUnique({
+      where: { id: numericId },
+      select: { valor: true, procedimento: { select: { valor: true } } },
+    });
     await prisma.pedidoExame.update({
       where: { id: numericId },
       data: {
         status: "Liberado",
+        // Congela o valor efetivo na liberação (histórico), sem tocar no preço
+        // do procedimento.
+        valor: pedidoAtual?.valor ?? pedidoAtual?.procedimento?.valor ?? null,
         tipoCota: releaseData.quota,
         dataLiberacao: new Date(releaseData.releaseDate),
         competenciaCota: montarCompetenciaCota(releaseData),
@@ -710,13 +723,21 @@ export async function deleteProcedimento(id) {
 }
 
 // 13. Buscar Tetos de Cotas Financeiras
-export async function getCotasFinanceiras() {
+export async function getCotasFinanceiras(tipoExameId = null) {
   try {
     // Leitura: OPERADOR também visualiza (Financeiro somente-leitura, FR-8).
     await requireAcessoModulo(MODULOS.REGULACAO);
-    const data = await prisma.cotaFinanceira.findMany();
+    // Sem categoria: devolve todas (usos legados). Com categoria: só as dela.
+    const filtro = tipoExameId === null || tipoExameId === undefined || tipoExameId === ""
+      ? {}
+      : { tipoExameId: Number(tipoExameId) };
+    const data = await prisma.cotaFinanceira.findMany({
+      where: filtro,
+      orderBy: [{ tipoExameId: "asc" }, { tipoCota: "asc" }],
+    });
     return data.map((c) => ({
       id: c.id,
+      tipoExameId: c.tipoExameId,
       tipoCota: c.tipoCota,
       mes: c.mes,
       ano: c.ano,
@@ -729,7 +750,7 @@ export async function getCotasFinanceiras() {
 }
 
 // 13. Salvar Teto de Cota
-export async function saveCotaFinanceira({ tipoCota, mes, ano, valorTeto }) {
+export async function saveCotaFinanceira({ tipoCota, mes, ano, valorTeto, tipoExameId = null }) {
   try {
     const user = await requireAdminModulo(MODULOS.REGULACAO);
 
@@ -756,14 +777,26 @@ export async function saveCotaFinanceira({ tipoCota, mes, ano, valorTeto }) {
       return { success: false, error: "Competência (mês/ano) ou tipo de cota inválidos." };
     }
 
+    // A categoria faz parte da chave: salvar um Tipo de Exame nunca altera
+    // o teto de outro.
+    const categoriaId = tipoExameId === null || tipoExameId === undefined || tipoExameId === ""
+      ? null
+      : Number(tipoExameId);
+
     const record = await prisma.cotaFinanceira.upsert({
       where: {
-        tipoCota_mes_ano: { tipoCota, mes: mesStr, ano: anoStr },
+        tipoExameId_tipoCota_mes_ano: {
+          tipoExameId: categoriaId,
+          tipoCota,
+          mes: mesStr,
+          ano: anoStr,
+        },
       },
       update: {
         valorTeto: valorNum,
       },
       create: {
+        tipoExameId: categoriaId,
         tipoCota,
         mes: mesStr,
         ano: anoStr,
@@ -778,7 +811,7 @@ export async function saveCotaFinanceira({ tipoCota, mes, ano, valorTeto }) {
       entidade: "CotaFinanceira",
       entidadeId: String(record.id),
       descricao: `Teto de cota '${tipoCota}' salvo para ${mesStr}/${anoStr}`,
-      detalhes: { tipoCota, mes: mesStr, ano: anoStr, valorTeto: valorNum },
+      detalhes: { tipoCota, tipoExameId: categoriaId, mes: mesStr, ano: anoStr, valorTeto: valorNum },
     });
 
     revalidatePath("/regulacao");
@@ -787,6 +820,7 @@ export async function saveCotaFinanceira({ tipoCota, mes, ano, valorTeto }) {
       success: true,
       data: {
         id: record.id,
+        tipoExameId: record.tipoExameId,
         tipoCota: record.tipoCota,
         mes: record.mes,
         ano: record.ano,
@@ -801,15 +835,18 @@ export async function saveCotaFinanceira({ tipoCota, mes, ano, valorTeto }) {
 }
 
 // 13c. Buscar Planejamento Mensal por Cidade (de um ano)
-export async function getPlanejamentoCidades(ano) {
+export async function getPlanejamentoCidades(ano, tipoExameId = null) {
   try {
     // Leitura: OPERADOR também visualiza (Financeiro somente-leitura, FR-8).
     await requireAcessoModulo(MODULOS.REGULACAO);
     const anoStr = String(ano ?? "").slice(0, 4);
-    const registros = await prisma.planejamentoCidade.findMany({
-      where: { ano: anoStr },
-    });
+    // Planejamento independente por categoria. Sem categoria, devolve tudo.
+    const filtro = tipoExameId === null || tipoExameId === undefined || tipoExameId === ""
+      ? { ano: anoStr }
+      : { ano: anoStr, tipoExameId: Number(tipoExameId) };
+    const registros = await prisma.planejamentoCidade.findMany({ where: filtro });
     return registros.map((r) => ({
+      tipoExameId: r.tipoExameId,
       cidade: r.cidade,
       ano: r.ano,
       mes: r.mes,
@@ -824,7 +861,7 @@ export async function getPlanejamentoCidades(ano) {
 }
 
 // 13d. Salvar uma célula do Planejamento (cidade + ano + mês)
-export async function savePlanejamentoCidade({ cidade, ano, mes, valor }) {
+export async function savePlanejamentoCidade({ cidade, ano, mes, valor, tipoExameId = null }) {
   try {
     const user = await requireAdminModulo(MODULOS.REGULACAO);
 
@@ -848,12 +885,23 @@ export async function savePlanejamentoCidade({ cidade, ano, mes, valor }) {
       return { success: false, error: "Cidade ou competência inválidas." };
     }
 
+    // A categoria faz parte da chave: salvar uma nunca sobrescreve outra.
+    const categoriaId = tipoExameId === null || tipoExameId === undefined || tipoExameId === ""
+      ? null
+      : Number(tipoExameId);
+
     const record = await prisma.planejamentoCidade.upsert({
       where: {
-        cidade_ano_mes: { cidade: cidadeStr, ano: anoStr, mes: mesStr },
+        tipoExameId_cidade_ano_mes: {
+          tipoExameId: categoriaId,
+          cidade: cidadeStr,
+          ano: anoStr,
+          mes: mesStr,
+        },
       },
       update: { valor: valorNum, updatedBy: user?.nome || null },
       create: {
+        tipoExameId: categoriaId,
         cidade: cidadeStr,
         ano: anoStr,
         mes: mesStr,
@@ -867,9 +915,9 @@ export async function savePlanejamentoCidade({ cidade, ano, mes, valor }) {
       acao: "SALVAR",
       modulo: "REGULACAO",
       entidade: "PlanejamentoCidade",
-      entidadeId: `${cidadeStr}/${anoStr}/${mesStr}`,
+      entidadeId: `${categoriaId ?? "geral"}/${cidadeStr}/${anoStr}/${mesStr}`,
       descricao: `Planejamento de '${cidadeStr}' salvo para ${mesStr}/${anoStr}`,
-      detalhes: { cidade: cidadeStr, ano: anoStr, mes: mesStr, valor: valorNum },
+      detalhes: { cidade: cidadeStr, tipoExameId: categoriaId, ano: anoStr, mes: mesStr, valor: valorNum },
     });
 
     revalidatePath("/regulacao");

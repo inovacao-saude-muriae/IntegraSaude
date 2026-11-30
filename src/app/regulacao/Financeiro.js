@@ -98,6 +98,10 @@ export default function Financeiro({
   setFinMonth = () => {},
   finYear,
   setFinYear = () => {},
+  finTipoExameId = '',
+  setFinTipoExameId = () => {},
+  tiposExame = [],
+  calcularConsumoCategoria = () => ({ totalUsed: 0, liberados: 0 }),
   MONTHS_LIST = DEFAULT_MONTHS_LIST,
   calculateMonthQuotaDetails = () => ({ totalLimit: 0, totalUsed: 0, available: 0 }),
   handleOpenDefineTetoModal = () => {},
@@ -165,7 +169,7 @@ export default function Financeiro({
     String(Number(currentYearStr) + 2),
   ];
 
-  // ── Detalhes por cota + consolidado ────────────────────────────────────
+  // ── Detalhes por cota da categoria selecionada ─────────────────────────
   const detalhesPorCota = LISTA_COTAS_OFICIAIS.map((tipoCota) => {
     const d = calculateMonthQuotaDetails(tipoCota, activeYear, activeMonth) || {
       totalLimit: 0, totalUsed: 0, available: 0,
@@ -174,18 +178,22 @@ export default function Financeiro({
     return { tipoCota, ...d, pct };
   });
 
-  const consolidado = detalhesPorCota.reduce(
-    (acc, d) => ({
-      totalLimit: acc.totalLimit + (d.totalLimit || 0),
-      totalUsed: acc.totalUsed + (d.totalUsed || 0),
-      available: acc.available + (d.available || 0),
-    }),
-    { totalLimit: 0, totalUsed: 0, available: 0 },
+  // Categoria selecionada: orçamento e consumo próprios, nunca misturados.
+  const categoriaSelecionada = (tiposExame || []).find(
+    (t) => String(t.id) === String(finTipoExameId),
+  ) || null;
+  const consumoCategoria = categoriaSelecionada
+    ? calcularConsumoCategoria(categoriaSelecionada.id, activeYear, activeMonth) || {
+        totalUsed: 0, liberados: 0,
+      }
+    : { totalUsed: 0, liberados: 0 };
+  const orcamentoCategoria = detalhesPorCota.reduce(
+    (sum, d) => sum + (d.totalLimit || 0), 0,
   );
-  const consolidadoPct = consolidado.totalLimit > 0
-    ? (consolidado.totalUsed / consolidado.totalLimit) * 100
+  const categoriaPct = orcamentoCategoria > 0
+    ? (consumoCategoria.totalUsed / orcamentoCategoria) * 100
     : 0;
-  const consolidadoNivel = nivelConsumo(consolidadoPct);
+  const categoriaNivel = nivelConsumo(categoriaPct);
 
   // Navegação de mês/ano
   const irMes = (delta) => {
@@ -207,6 +215,19 @@ export default function Financeiro({
         </div>
 
         <div className={styles.periodNav}>
+          <label className={styles.examFilter}>
+            <span>Tipo de Exame</span>
+            <select
+              className={styles.periodSelect}
+              value={finTipoExameId}
+              onChange={(e) => setFinTipoExameId(e.target.value)}
+            >
+              <option value="">Selecione o tipo de exame</option>
+              {tiposExame.map((t) => (
+                <option key={t.id} value={t.id}>{t.nome}</option>
+              ))}
+            </select>
+          </label>
           <button type="button" className={styles.navArrow} onClick={() => irMes(-1)} title="Mês anterior">‹</button>
           <select className={styles.periodSelect} value={activeMonth} onChange={(e) => setFinMonth(e.target.value)}>
             {MONTHS_LIST.map((m) => (
@@ -222,25 +243,35 @@ export default function Financeiro({
         </div>
       </div>
 
+      {!categoriaSelecionada ? (
+        <div className={styles.avisoCategoria}>
+          Selecione o tipo de exame para visualizar orçamento, consumo e saldo da categoria.
+        </div>
+      ) : (
+      <>
       {/* FAIXA DE RESUMO (CONSOLIDADO) */}
-      <div className={`${styles.summaryBar} ${styles[`summary_${consolidadoNivel}`]}`}>
+      <div className={`${styles.summaryBar} ${styles[`summary_${categoriaNivel}`]}`}>
         <div className={styles.summaryDonut}>
-          <Donut pct={consolidadoPct} cor={CORES_NIVEL[consolidadoNivel]} tamanho={96} espessura={11} />
+          <Donut pct={categoriaPct} cor={CORES_NIVEL[categoriaNivel]} tamanho={96} espessura={11} />
         </div>
         <div className={styles.summaryStats}>
           <div className={styles.summaryStat}>
-            <span className={styles.summaryLabel}>Total Orçado</span>
-            <strong className={styles.summaryTotal}>{brl(consolidado.totalLimit)}</strong>
+            <span className={styles.summaryLabel}>{categoriaSelecionada?.nome} · Orçamento</span>
+            <strong className={styles.summaryTotal}>{brl(orcamentoCategoria)}</strong>
           </div>
           <div className={styles.summaryStat}>
-            <span className={styles.summaryLabel}>Total Gasto</span>
-            <strong className={styles.summarySpent}>{brl(consolidado.totalUsed)}</strong>
+            <span className={styles.summaryLabel}>Valor Utilizado</span>
+            <strong className={styles.summarySpent}>{brl(consumoCategoria.totalUsed)}</strong>
           </div>
           <div className={styles.summaryStat}>
             <span className={styles.summaryLabel}>Saldo Disponível</span>
-            <strong className={consolidado.available >= 0 ? styles.summaryPositive : styles.summaryNegative}>
-              {brl(consolidado.available)}
+            <strong className={(orcamentoCategoria - consumoCategoria.totalUsed) >= 0 ? styles.summaryPositive : styles.summaryNegative}>
+              {brl(orcamentoCategoria - consumoCategoria.totalUsed)}
             </strong>
+          </div>
+          <div className={styles.summaryStat}>
+            <span className={styles.summaryLabel}>Pedidos Liberados</span>
+            <strong className={styles.summaryTotal}>{consumoCategoria.liberados}</strong>
           </div>
         </div>
       </div>
@@ -301,6 +332,9 @@ export default function Financeiro({
         })}
       </div>
 
+      </>
+      )}
+
       {/* PLANEJAMENTO MENSAL POR CIDADE */}
       <div className={`${styles.card} ${styles.tableCard}`}>
         <div className={styles.tableHead}>
@@ -314,6 +348,16 @@ export default function Financeiro({
             Total do ano: <strong>{brl(totalGeralAno)}</strong>
           </div>
         </div>
+
+        {!categoriaSelecionada ? (
+          <p className={styles.tableEmpty}>
+            Selecione o tipo de exame para visualizar e editar o planejamento da categoria.
+          </p>
+        ) : totalGeralAno === 0 ? (
+          <p className={styles.tableEmpty}>
+            Nenhum planejamento cadastrado para {categoriaSelecionada.nome} em {activeYear}.
+          </p>
+        ) : null}
 
         <div className={styles.tableResponsive}>
           <table className={styles.cotasTable}>
