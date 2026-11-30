@@ -30,6 +30,10 @@ export default async function RegulacaoLayout({ children }) {
   const podeInativarProcedimentos = await usuarioTemPermissao(
     ctx.user, MODULOS.REGULACAO, "procedimentos", "inativar",
   );
+  // Importação de PEDIDOS por planilha (Regulação › Pedidos).
+  const podeImportarPedidos = await usuarioTemPermissao(
+    ctx.user, MODULOS.REGULACAO, "lista_espera", "importar",
+  );
   // Importação por planilha do catálogo de Exames e Procedimentos.
   const podeImportarProcedimentos = await usuarioTemPermissao(
     ctx.user, MODULOS.REGULACAO, "procedimentos", "importar",
@@ -66,6 +70,7 @@ export default async function RegulacaoLayout({ children }) {
       podeVerAuditoria={podeVerAuditoria}
       podeExcluirPedido={podeExcluirPedido}
       podeImportarProcedimentos={podeImportarProcedimentos}
+      podeImportarPedidos={podeImportarPedidos}
       podeInativarProcedimentos={podeInativarProcedimentos}
     >
       {children}

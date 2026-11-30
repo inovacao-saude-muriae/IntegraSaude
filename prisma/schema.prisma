@@ -66,11 +66,12 @@ enum TipoConta {
 
 model Pessoa {
   cpf                  String                    @id @db.VarChar(11)
-  nomeCompleto         String                    @map("nome_completo") @db.VarChar(150)
-  sexo                 String                    @db.VarChar(20)
-  dataNascimento       DateTime                  @map("data_nascimento") @db.Date
-  nomeMae              String                    @map("nome_mae") @db.VarChar(150)
-  telefone             String                    @db.VarChar(20)
+  // Somente o CPF é obrigatório. NULL = campo não informado (importação).
+  nomeCompleto         String?                   @map("nome_completo") @db.VarChar(150)
+  sexo                 String?                   @db.VarChar(20)
+  dataNascimento       DateTime?                 @map("data_nascimento") @db.Date
+  nomeMae              String?                   @map("nome_mae") @db.VarChar(150)
+  telefone             String?                   @db.VarChar(20)
   cns                  String?                   @unique @db.VarChar(15)
   // Número da pasta do paciente nos Processos Judiciais: um por PESSOA (o
   // mesmo paciente pode ter vários processos na mesma pasta).
@@ -122,13 +123,15 @@ model Endereco {
 }
 
 model TipoExame {
-  id            Int            @id @default(autoincrement())
-  nome          String         @db.VarChar(50)
+  id            Int                  @id @default(autoincrement())
+  nome          String               @db.VarChar(50)
   // Situação do tipo de exame (categoria superior). Inativar o tipo não altera
   // o `ativo` dos procedimentos: eles ficam indisponíveis enquanto o tipo
   // estiver inativo e voltam ao estado anterior quando ele é reativado.
-  ativo         Boolean        @default(true)
+  ativo         Boolean              @default(true)
   procedimentos Procedimento[]
+  cotas         CotaFinanceira[]
+  planejamentos PlanejamentoCidade[]
 
   @@index([ativo], map: "idx_regula_tipo_exame_ativo")
   @@map("regula_tipo_exame")
@@ -194,6 +197,9 @@ model PedidoExame {
   dataComunicacao     DateTime?    @map("data_comunicacao") @db.Timestamptz(6)
   dataLiberacao       DateTime?    @map("data_liberacao") @db.Timestamptz(6)
   competenciaCota     String?      @map("competencia_cota") @db.VarChar(7)
+  // Valor financeiro EFETIVO do pedido (histórico importado ou congelado na
+  // liberação). NULL = usa regula_procedimentos.valor, como antes.
+  valor               Decimal?     @db.Decimal(12, 2)
   localRealizacao     String?      @map("local_realizacao") @db.VarChar(20)
   medicoResponsavel   Medico?      @relation("medico_responsavel", fields: [medicoResponsavelId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_pedidos_med_resp")
   medicoSolicitante   Medico?      @relation("medico_solicitante", fields: [medicoSolicitanteId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_pedidos_med_solic")
@@ -212,29 +218,39 @@ model PedidoExame {
 }
 
 model CotaFinanceira {
-  id        Int      @id @default(autoincrement())
-  tipoCota  String   @map("tipo_cota") @db.VarChar(50)
-  mes       String   @db.VarChar(2)
-  ano       String   @db.VarChar(4)
-  valorTeto Decimal  @map("valor_teto") @db.Decimal(12, 2)
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  id          Int      @id @default(autoincrement())
+  // Categoria financeira. NULL = registro legado sem categoria.
+  tipoExameId Int?     @map("tipo_exame_id")
+  tipoCota    String   @map("tipo_cota") @db.VarChar(50)
+  mes         String   @db.VarChar(2)
+  ano         String   @db.VarChar(4)
+  valorTeto   Decimal  @map("valor_teto") @db.Decimal(12, 2)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  @@unique([tipoCota, mes, ano], map: "idx_cota_competencia_unica")
+  tipoExame TipoExame? @relation(fields: [tipoExameId], references: [id], onUpdate: Cascade)
+
+  @@unique([tipoExameId, tipoCota, mes, ano], map: "idx_cota_competencia_unica")
+  @@index([tipoExameId], map: "idx_cotas_tipo_exame")
   @@map("regula_cotas_financeiras")
 }
 
 model PlanejamentoCidade {
-  id        Int      @id @default(autoincrement())
-  cidade    String   @db.VarChar(120)
-  ano       String   @db.VarChar(4)
-  mes       String   @db.VarChar(2)
-  valor     Decimal  @default(0) @db.Decimal(12, 2)
-  updatedBy String?  @map("updated_by") @db.VarChar(150)
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id          Int      @id @default(autoincrement())
+  // Categoria financeira. NULL = registro legado sem categoria.
+  tipoExameId Int?     @map("tipo_exame_id")
+  cidade      String   @db.VarChar(120)
+  ano         String   @db.VarChar(4)
+  mes         String   @db.VarChar(2)
+  valor       Decimal  @default(0) @db.Decimal(12, 2)
+  updatedBy   String?  @map("updated_by") @db.VarChar(150)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  @@unique([cidade, ano, mes], map: "idx_planejamento_cidade_competencia")
+  tipoExame TipoExame? @relation(fields: [tipoExameId], references: [id], onUpdate: Cascade)
+
+  @@unique([tipoExameId, cidade, ano, mes], map: "idx_planejamento_cidade_competencia")
   @@index([ano], map: "idx_planejamento_ano")
+  @@index([tipoExameId], map: "idx_planejamento_tipo_exame")
   @@map("regula_planejamento_cidade")
 }
 
@@ -286,18 +302,18 @@ model PacienteFarmaciaJudicial {
 }
 
 model Medicamento {
-  id          Int                  @id @default(autoincrement())
-  nome        String               @db.VarChar(150)
-  tipo        String               @db.VarChar(50)
-  dosagem     String               @db.VarChar(50)
+  id             Int                  @id @default(autoincrement())
+  nome           String               @db.VarChar(150)
+  tipo           String               @db.VarChar(50)
+  dosagem        String               @db.VarChar(50)
   // Volume do frasco em mL — só para o tipo "Frasco". NULL = pendente de
   // complementação. Nunca substitui a concentração (`dosagem`).
-  volumeFrascoMl Int?              @map("volume_frasco_ml")
-  ativo       Boolean              @default(true)
-  createdAt   DateTime?            @default(now()) @map("created_at") @db.Timestamptz(6)
-  ajustes     AjusteEstoque[]
-  lotes       LoteMedicamento[]
-  tratamentos TratamentoPaciente[]
+  volumeFrascoMl Int?                 @map("volume_frasco_ml")
+  ativo          Boolean              @default(true)
+  createdAt      DateTime?            @default(now()) @map("created_at") @db.Timestamptz(6)
+  ajustes        AjusteEstoque[]
+  lotes          LoteMedicamento[]
+  tratamentos    TratamentoPaciente[]
 
   @@map("farmacia_medicamentos")
 }
@@ -1319,25 +1335,25 @@ model FichaGrs {
 model RotaProcesso {
   id Int @id @default(autoincrement())
 
-  pessoaCpf      String  @map("pessoa_cpf") @db.VarChar(11)
-  numeroProcesso String  @map("numero_processo") @db.VarChar(100)
-  numeroPasta    String  @map("numero_pasta") @db.VarChar(50)
+  pessoaCpf      String @map("pessoa_cpf") @db.VarChar(11)
+  numeroProcesso String @map("numero_processo") @db.VarChar(100)
+  numeroPasta    String @map("numero_pasta") @db.VarChar(50)
   // ADMINISTRATIVO | JUDICIAL
-  demanda        String  @db.VarChar(20)
-  diagnostico    String  @db.VarChar(500)
+  demanda        String @db.VarChar(20)
+  diagnostico    String @db.VarChar(500)
   // 1 a 20 dias úteis (inteiro; a descrição é derivada na interface).
-  entregaDias    Int     @map("entrega_dias")
+  entregaDias    Int    @map("entrega_dias")
   // Letra de A a Z.
-  rota           String  @db.VarChar(1)
+  rota           String @db.VarChar(1)
   // Bairro do paciente (snapshot) ou preenchimento específico do registro.
-  bairro         String  @db.VarChar(120)
+  bairro         String @db.VarChar(120)
 
   criadoPor     String?  @map("criado_por") @db.VarChar(50)
   atualizadoPor String?  @map("atualizado_por") @db.VarChar(50)
   createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt     DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  pessoa  Pessoa            @relation(fields: [pessoaCpf], references: [cpf], onDelete: Restrict, onUpdate: Cascade, map: "fk_rota_pessoa")
+  pessoa  Pessoa       @relation(fields: [pessoaCpf], references: [cpf], onDelete: Restrict, onUpdate: Cascade, map: "fk_rota_pessoa")
   insumos RotaInsumo[]
 
   @@index([pessoaCpf], map: "idx_rota_pessoa")
@@ -1349,11 +1365,11 @@ model RotaProcesso {
 // Insumos vinculados a um registro de Rota (lista própria, sem vínculo com o
 // estoque ou as dispensações da Farmácia Judicial).
 model RotaInsumo {
-  id           Int    @id @default(autoincrement())
-  rotaId       Int    @map("rota_id")
-  nome         String @db.VarChar(150)
-  quantidade   Int
-  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  id         Int      @id @default(autoincrement())
+  rotaId     Int      @map("rota_id")
+  nome       String   @db.VarChar(150)
+  quantidade Int
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
   rota RotaProcesso @relation(fields: [rotaId], references: [id], onDelete: Cascade, map: "fk_rota_insumo_rota")
 

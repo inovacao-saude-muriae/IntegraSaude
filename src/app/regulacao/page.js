@@ -20,6 +20,7 @@ import ModalTetoFinanceiro from "./Modals/ModalTetoFinanceiro";
 import ModalSeletorCotas from "./Modals/ModalSeletorCotas";
 
 import ProcedimentosTab from "./ProcedimentosTab";
+import ImportarPedidosModal from "./ImportarPedidosModal";
 import PacientesTab from "./PacientesTab";
 import AuditoriaTab from "./AuditoriaTab";
 
@@ -48,7 +49,10 @@ function RegulacaoPageContent() {
     podeExcluirPedido,
     podeInativarProcedimentos,
     podeImportarProcedimentos,
+    podeImportarPedidos,
   } = usePermissoesRegulacao();
+
+  const [importarPedidosAberto, setImportarPedidosAberto] = useState(false);
 
   const activeTab = searchParams.get("tab") || "DASHBOARD";
 
@@ -121,6 +125,17 @@ function RegulacaoPageContent() {
 
       {activeTab === "LISTA_ESPERA" && (
         <div className={styles.unifiedPanel}>
+        {podeImportarPedidos && (
+          <div className={styles.importarBarra}>
+            <button
+              type="button"
+              className={styles.importarBtn}
+              onClick={() => setImportarPedidosAberto(true)}
+            >
+              Importar Excel
+            </button>
+          </div>
+        )}
         <FiltersBar
           filters={filters}
           handleFilterChange={handleFilterChange}
@@ -299,6 +314,13 @@ function RegulacaoPageContent() {
         </div>
       )}
 
+      {importarPedidosAberto && (
+        <ImportarPedidosModal
+          onFechar={() => setImportarPedidosAberto(false)}
+          onImportado={() => data.reloadData?.()}
+        />
+      )}
+
       {activeTab === "PROCEDIMENTOS" && (
         <ProcedimentosTab
           podeInativar={podeInativarProcedimentos}
@@ -326,6 +348,10 @@ function RegulacaoPageContent() {
           setFinMonth={data.setFinMonth}
           finYear={data.finYear}
           setFinYear={data.setFinYear}
+          finTipoExameId={data.finTipoExameId}
+          setFinTipoExameId={data.setFinTipoExameId}
+          tiposExame={data.auxData.tiposExame}
+          calcularConsumoCategoria={data.calcularConsumoCategoria}
           calculateMonthQuotaDetails={data.calculateMonthQuotaDetails}
           handleOpenDefineTetoModal={data.handleOpenDefineTetoModal}
           planejamentoCidades={data.planejamentoCidades}

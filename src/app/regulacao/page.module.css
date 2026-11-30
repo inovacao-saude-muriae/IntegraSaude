@@ -19,6 +19,29 @@
   gap: 1.25rem;
 }
 
+.importarBarra {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.importarBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 40px;
+  padding: 0 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #ffffff;
+  background-color: #2563eb;
+  border: 1px solid #2563eb;
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.importarBtn:hover { background-color: #1d4ed8; }
+
 .header {
   margin-bottom: 2rem;
   padding-bottom: 1.25rem;

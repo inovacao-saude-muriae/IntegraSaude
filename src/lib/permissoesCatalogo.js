@@ -291,7 +291,7 @@ const PACOTES = {
     // planejamento, gerencia médicos, UBS e procedimentos.
     [PERFIS.ADMINISTRADOR]: {
       novo_pedido: [V, C, E, X],
-      lista_espera: [V, E, L, EXP],
+      lista_espera: [V, E, L, EXP, "importar"],
       liberados: [V, E, L],
       financeiro: [V, E, EXP],
       procedimentos: [V, C, E, X, "inativar", "importar"],
