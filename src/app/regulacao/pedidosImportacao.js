@@ -34,6 +34,8 @@ import {
   centavosParaTexto,
   competenciaDe,
   chaveDuplicidade,
+  cotaAdministrativa,
+  tipoExameEquivalente,
 } from "@/lib/pedidosImportacao";
 
 const FUNCIONALIDADE = "lista_espera";
@@ -68,16 +70,25 @@ function indexarPorNome(lista) {
   return mapa;
 }
 
-function resolverNome(mapa, valor, rotulo, erros, pendencias) {
+/**
+ * Resolve um nome contra um índice. Quando não há correspondência segura, o
+ * motivo vai para `advertencias` (não impede a importação) ou para `pendencias`
+ * (exige decisão do usuário), conforme `opcoes.impeditivo`.
+ */
+function resolverNome(mapa, valor, rotulo, advertencias, pendencias, opcoes = {}) {
   const texto = String(valor ?? "").trim();
   if (!texto) return null;
   const achados = mapa.get(chaveNome(texto)) || [];
   if (achados.length === 1) return achados[0];
   if (achados.length > 1) {
-    pendencias.push(`${rotulo} "${texto}" é ambíguo (${achados.length} cadastros)`);
+    const msg = `${rotulo} "${texto}" é ambíguo (${achados.length} cadastros)`;
+    if (opcoes.impeditivo) pendencias.push(msg);
+    else advertencias.push(msg);
     return null;
   }
-  pendencias.push(`${rotulo} "${texto}" não localizado`);
+  const msg = `${rotulo} "${texto}" não localizado no cadastro`;
+  if (opcoes.impeditivo) pendencias.push(msg);
+  else advertencias.push(msg);
   return null;
 }
 
@@ -89,6 +100,8 @@ function normalizarLinha(linha, indice) {
     dataSolicitacao: normalizarData(linha?.dataSolicitacao),
     paciente: texto(linha?.paciente),
     cns: apenasDigitos(linha?.cns),
+    // Associação manual feita na prévia (CNS não localizado): CPF de uma pessoa
+    // existente escolhida pelo usuário. Nunca vem do arquivo.
     procedimento: texto(linha?.procedimento),
     nomeExame: texto(linha?.nomeExame),
     classificacaoRisco: texto(linha?.classificacaoRisco),
@@ -108,6 +121,7 @@ function normalizarLinha(linha, indice) {
     dataFaturado: normalizarData(linha?.dataFaturado),
     mes: linha?.mes,
     ano: linha?.ano,
+    pessoaCpfManual: apenasDigitos(linha?.pessoaCpfManual) || null,
   };
 }
 
@@ -122,7 +136,14 @@ async function classificar(linhas) {
   const [pessoas, procedimentos, ubs, medicos, cotas] = await Promise.all([
     prisma.pessoa.findMany({
       where: { cns: { not: null } },
-      select: { cpf: true, nomeCompleto: true, cns: true, situacao: true },
+      select: {
+        cpf: true,
+        nomeCompleto: true,
+        cns: true,
+        situacao: true,
+        ubsReferenciaId: true,
+        ubsReferencia: { select: { id: true, nome: true } },
+      },
     }),
     prisma.procedimento.findMany({
       select: {
@@ -191,6 +212,7 @@ async function classificar(linhas) {
     pendentes: 0,
     duplicados: 0,
     repetidos: 0,
+    comAdvertencia: 0,
     pacientesNaoIdentificados: 0,
     procedimentosNaoLocalizados: 0,
     ubsNaoLocalizadas: 0,
@@ -199,7 +221,6 @@ async function classificar(linhas) {
     divergenciaExame: 0,
     divergenciaCota: 0,
     valorDivergente: 0,
-    valorDivergente: 0,
     pedidosQueConsomemCota: 0,
   };
   const consumo = new Map();
@@ -207,6 +228,7 @@ async function classificar(linhas) {
   const classificados = registros.map((r) => {
     const erros = [];
     const pendencias = [];
+    const advertencias = [];
 
     // ── Situação do pedido (fonte: constants.STATUS_PEDIDO) ──────────────
     const status = STATUS_POR_CHAVE.get(chaveNome(r.status)) || null;
@@ -222,35 +244,47 @@ async function classificar(linhas) {
     if (!r.dataSolicitacao) erros.push("Data da solicitação ausente ou inválida");
 
     // ── Competência da cota: SEMPRE das colunas Mes/Ano ─────────────────
+    // Pedido que não consome cota (Aguardando, Cancelado, Devolvido) é aceito
+    // sem competência: sem competência não há débito, liberação nem movimento.
     const competencia = competenciaDe(r.mes, r.ano);
     const consomeCota = status === STATUS_QUE_CONSOMEM;
-    let tipoCotaEfetivo = r.tipoCota || null;
+    const cotaAdmin = cotaAdministrativa(r.tipoCota);
+    const tipoCotaEfetivo = cotaAdmin || r.tipoCota || null;
     let tipoExameVinculado = null;
     if (!competencia) {
       if (consomeCota) erros.push("Competência da cota ausente ou inválida (Mes/Ano)");
-      else pendencias.push("Competência da cota ausente ou inválida (Mes/Ano)");
-    } else if (!r.tipoCota) {
+      else advertencias.push("Sem competência financeira (Mes/Ano): pedido não consome cota");
+    } else if (!tipoCotaEfetivo) {
       if (consomeCota) erros.push("Tipo de cota ausente para pedido que consome cota");
-    } else if (!cotaPorChave.has(`${competencia}|${chaveNome(r.tipoCota)}`)) {
-      const msg = `Cota ${r.tipoCota} não cadastrada na competência ${competencia.slice(5)}/${competencia.slice(0, 4)}`;
+    } else if (!cotaPorChave.has(`${competencia}|${chaveNome(tipoCotaEfetivo)}`)) {
+      const msg = `Cota ${tipoCotaEfetivo} sem teto cadastrado na competência ${competencia.slice(5)}/${competencia.slice(0, 4)}`;
       if (consomeCota) erros.push(msg);
-      else pendencias.push(msg);
+      else advertencias.push(msg);
       resumo.competenciaInconsistente += 1;
     }
 
     // ── Paciente: Pessoa Central por CNS inequívoco ─────────────────────
+    // Nunca por nome igual: sem CNS resolvido o pedido fica pendente para
+    // associação manual na prévia (CPF de pessoa existente escolhida).
     let pessoa = null;
-    if (!r.cns) {
+    if (r.cns) pessoa = pessoaPorCns.get(r.cns) || null;
+    if (!pessoa && r.pessoaCpfManual) {
+      const manual = pessoas.find((p) => p.cpf === r.pessoaCpfManual) || null;
+      if (manual) pessoa = manual;
+      else pendencias.push(`CPF ${r.pessoaCpfManual} da associação manual não localizado`);
+    }
+    if (!r.cns && !r.pessoaCpfManual) {
       pendencias.push("CNS ausente: paciente não identificado");
       resumo.pacientesNaoIdentificados += 1;
-    } else {
-      pessoa = pessoaPorCns.get(r.cns) || null;
-      if (!pessoa) {
-        pendencias.push(`CNS ${r.cns} não localizado na Pessoa Central`);
-        resumo.pacientesNaoIdentificados += 1;
-      } else if (pessoa.situacao && pessoa.situacao !== "ATIVO") {
-        pendencias.push(`Paciente com situação cadastral ${pessoa.situacao}`);
+    } else if (!pessoa) {
+      if (r.cns) {
+        pendencias.push(
+          `CNS ${r.cns} não localizado na Pessoa Central: associe manualmente a um paciente existente`,
+        );
       }
+      resumo.pacientesNaoIdentificados += 1;
+    } else if (pessoa.situacao && pessoa.situacao !== "ATIVO") {
+      pendencias.push(`Paciente com situação cadastral ${pessoa.situacao}`);
     }
 
     // ── Procedimento (disponibilidade operacional validada) ─────────────
@@ -258,12 +292,14 @@ async function classificar(linhas) {
     if (!r.procedimento) {
       erros.push("Procedimento não informado");
     } else {
-      procedimento = resolverNome(procPorNome, r.procedimento, "Procedimento", erros, pendencias);
+      procedimento = resolverNome(procPorNome, r.procedimento, "Procedimento", advertencias, pendencias, { impeditivo: true });
       if (procedimento) {
         // Categoria (Tipo de Exame) vinculada ao procedimento no cadastro.
+        // A comparação é por equivalência: "Ressonância Magnética" equivale a
+        // "RESSONÂNCIA". Divergência real é advertência, não bloqueio.
         tipoExameVinculado = procedimento.tipoExame?.nome || null;
-        if (r.nomeExame && tipoExameVinculado && chaveNome(r.nomeExame) !== chaveNome(tipoExameVinculado)) {
-          pendencias.push(
+        if (r.nomeExame && tipoExameVinculado && !tipoExameEquivalente(r.nomeExame, tipoExameVinculado)) {
+          advertencias.push(
             `Nome do Exame "${r.nomeExame}" diverge da categoria do procedimento ("${tipoExameVinculado}")`,
           );
           resumo.divergenciaExame += 1;
@@ -285,14 +321,24 @@ async function classificar(linhas) {
       }
     }
 
-    const ubsResp = resolverNome(ubsPorNome, r.ubs, "UBS", erros, pendencias);
-    if (r.ubs && !ubsResp) resumo.ubsNaoLocalizadas += 1;
+    // ── UBS: vem do cadastro do paciente na Pessoa Central ──────────────
+    // A coluna "UBS Responsável" da planilha é ignorada para definir o vínculo:
+    // a unidade é a de referência do paciente. Sem unidade cadastrada o pedido
+    // fica sem vínculo (coluna anulável no modelo) e sem bloquear a importação.
+    const ubsResp = pessoa?.ubsReferencia || null;
+    if (!ubsResp) {
+      advertencias.push("Paciente sem UBS de referência no cadastro: pedido sem UBS vinculada");
+    }
+    if (r.ubs && !ubsPorNome.get(chaveNome(r.ubs))) {
+      resumo.ubsNaoLocalizadas += 1;
+    }
 
+    // ── Médicos: opcionais, só vinculam com correspondência segura ──────
     const medSolic = resolverNome(
-      medicoPorNome, r.medicoSolicitante, "Médico solicitante", erros, pendencias,
+      medicoPorNome, r.medicoSolicitante, "Médico solicitante", advertencias, pendencias,
     );
     const medResp = resolverNome(
-      medicoPorNome, r.medicoResponsavel, "Médico responsável", erros, pendencias,
+      medicoPorNome, r.medicoResponsavel, "Médico responsável", advertencias, pendencias,
     );
     if ((r.medicoSolicitante && !medSolic) || (r.medicoResponsavel && !medResp)) {
       resumo.medicosNaoLocalizados += 1;
@@ -313,13 +359,13 @@ async function classificar(linhas) {
           ? BigInt(Math.round(Number(procedimento.valor) * 100))
           : null;
 
-    // Tipo Cota precisa ser a própria categoria do procedimento: sem categoria
-    // alternativa automática quando os campos conflitam.
-    if (r.tipoCota && tipoExameVinculado && chaveNome(r.tipoCota) !== chaveNome(tipoExameVinculado)) {
-      erros.push(
-        `Tipo Cota "${r.tipoCota}" diverge da categoria do procedimento ("${tipoExameVinculado}")`,
+    // Tipo Cota é classificação administrativa (SUS/OCI/PPI/Credenciamento) e
+    // convive com a categoria do exame: não é comparado com ela. Um valor que
+    // não seja do catálogo oficial é gravado como veio, com advertência.
+    if (r.tipoCota && !cotaAdmin) {
+      advertencias.push(
+        `Tipo Cota "${r.tipoCota}" fora do catálogo administrativo (SUS, OCI, PPI, Credenciamento): gravado como informado`,
       );
-      resumo.divergenciaCota += 1;
     }
 
     const risco = r.classificacaoRisco
@@ -351,8 +397,10 @@ async function classificar(linhas) {
       }
     }
 
-    if (situacao === "NOVO") resumo.validos += 1;
-    else if (situacao === "INVALIDO") resumo.invalidos += 1;
+    if (situacao === "NOVO") {
+      resumo.validos += 1;
+      if (advertencias.length) resumo.comAdvertencia += 1;
+    } else if (situacao === "INVALIDO") resumo.invalidos += 1;
     else if (situacao === "PENDENTE") resumo.pendentes += 1;
     else if (situacao === "DUPLICADO") resumo.duplicados += 1;
     else resumo.repetidos += 1;
@@ -376,14 +424,17 @@ async function classificar(linhas) {
       situacao,
       erros,
       pendencias,
+      advertencias,
       paciente: pessoa?.nomeCompleto || r.paciente,
       pessoaCpf: pessoa?.cpf || null,
+      pessoaCpfManual: r.pessoaCpfManual,
       cns: r.cns || null,
+      ubsPlanilha: r.ubs || null,
       procedimento: procedimento?.nome || r.procedimento,
       nomeExame: r.nomeExame || null,
       tipoExameVinculado,
       procedimentoId: procedimento?.id || null,
-      ubs: ubsResp?.nome || r.ubs || null,
+      ubs: ubsResp?.nome || null,
       ubsResponsavelId: ubsResp?.id || null,
       medicoSolicitante: medSolic?.nome || r.medicoSolicitante || null,
       medicoSolicitanteId: medSolic?.id || null,

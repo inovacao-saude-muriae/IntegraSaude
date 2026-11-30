@@ -21,9 +21,29 @@ export function apenasDigitos(valor) {
 }
 
 /**
+ * Serial do Excel → "AAAA-MM-DD" (ou null), sem deslocamento de fuso.
+ * A parte fracionária é o horário do dia: 45978.5 = 17/11/2025 12:00. O dia é
+ * tomado pelo inteiro (Math.floor), em UTC, para nunca virar o dia anterior.
+ */
+function dataDeSerial(valor) {
+  if (!Number.isFinite(valor)) return null;
+  const dias = Math.floor(valor);
+  // Serial do Excel (1899-12-30 = 0).
+  const ms = (dias - 25569) * 86400000;
+  const d = new Date(ms);
+  if (Number.isNaN(d.getTime())) return null;
+  const y = d.getUTCFullYear();
+  if (y < 1900 || y > 2999) return null;
+  const m = String(d.getUTCMonth() + 1).padStart(2, "0");
+  const dia = String(d.getUTCDate()).padStart(2, "0");
+  return `${y}-${m}-${dia}`;
+}
+
+/**
  * Data → "AAAA-MM-DD" (ou null).
- * Aceita Date do Excel, número de série do Excel, "DD/MM/AAAA", "AAAA-MM-DD",
- * "DD-MM-AAAA" e "DD/MM/AA". Nunca inventa data para campo vazio.
+ * Aceita Date do Excel, serial do Excel (inclusive fracionário, com horário),
+ * "DD/MM/AAAA", "AAAA-MM-DD", "DD-MM-AAAA", "DD/MM/AA" e serial em texto.
+ * Nunca inventa data para campo vazio nem substitui data válida pela atual.
  */
 export function normalizarData(valor) {
   if (valor === null || valor === undefined || valor === "") return null;
@@ -36,19 +56,13 @@ export function normalizarData(valor) {
     return `${y}-${m}-${d}`;
   }
 
-  if (typeof valor === "number" && Number.isFinite(valor)) {
-    // Serial do Excel (1899-12-30 = 0).
-    const ms = Math.round((valor - 25569) * 86400000);
-    const d = new Date(ms);
-    if (Number.isNaN(d.getTime())) return null;
-    const y = d.getUTCFullYear();
-    const m = String(d.getUTCMonth() + 1).padStart(2, "0");
-    const dia = String(d.getUTCDate()).padStart(2, "0");
-    return `${y}-${m}-${dia}`;
-  }
+  if (typeof valor === "number") return dataDeSerial(valor);
 
   const s = String(valor).trim();
   if (!s) return null;
+
+  // Serial numérico em texto ("45978.5"), inclusive com vírgula decimal.
+  if (/^\d{5}([.,]\d+)?$/.test(s)) return dataDeSerial(Number(s.replace(",", ".")));
 
   let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
   if (m) return `${m[1]}-${m[2]}-${m[3]}`;
@@ -170,6 +184,80 @@ export function competenciaDe(mes, ano) {
   const m = mesParaNumero(mes);
   const a = anoParaTexto(ano);
   return m && a ? `${a}-${m}` : null;
+}
+
+/**
+ * Classificações administrativas da coluna "Tipo Cota". NÃO são a categoria do
+ * exame (Ressonância, Tomografia…): convivem com ela e são gravadas como estão
+ * em `regula_pedidos_exames.tipo_cota`, que é o que o Financeiro e o dashboard
+ * usam como cota. A categoria vem do vínculo do procedimento com o Tipo de
+ * Exame, nunca deste campo.
+ */
+export const COTAS_ADMINISTRATIVAS = ["SUS", "OCI", "PPI", "Credenciamento"];
+
+/** Rótulo canônico da cota administrativa (ou null quando não é uma delas). */
+export function cotaAdministrativa(valor) {
+  const k = chaveNome(valor);
+  if (!k) return null;
+  return COTAS_ADMINISTRATIVAS.find((c) => chaveNome(c) === k) || null;
+}
+
+/**
+ * Palavras que qualificam o exame sem mudar a categoria. Removidas antes da
+ * comparação para que "Ressonância Magnética" equivalha a "RESSONÂNCIA".
+ */
+const QUALIFICADORES_TIPO_EXAME = [
+  "MAGNETICA",
+  "MAGNETICO",
+  "COMPUTADORIZADA",
+  "COMPUTADORIZADO",
+  "CONVENCIONAL",
+  "DIGITAL",
+  "SIMPLES",
+  "COM",
+  "SEM",
+  "CONTRASTE",
+  "DE",
+  "DA",
+  "DO",
+];
+
+/** Abreviações explicitamente equivalentes a uma categoria cadastrada. */
+const SINONIMOS_TIPO_EXAME = {
+  RM: "RESSONANCIA",
+  RNM: "RESSONANCIA",
+  RESSONANCIAMAGNETICA: "RESSONANCIA",
+  TC: "TOMOGRAFIA",
+  TOMOGRAFIACOMPUTADORIZADA: "TOMOGRAFIA",
+  CINTILOGRAFIA: "CINTILOGRAFIA",
+};
+
+/**
+ * Chave de comparação de categoria de exame. Remove acento, caixa, pontuação e
+ * os qualificadores (Magnética, Computadorizada…) e aplica os sinônimos
+ * explícitos. Só serve para EQUIVALÊNCIA: a categoria gravada continua sendo a
+ * do cadastro do procedimento.
+ */
+export function chaveTipoExame(valor) {
+  const bruta = chaveNome(valor);
+  if (!bruta) return "";
+  if (SINONIMOS_TIPO_EXAME[bruta]) return SINONIMOS_TIPO_EXAME[bruta];
+  const palavras = String(valor ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toUpperCase()
+    .split(/[^A-Z0-9]+/)
+    .filter(Boolean)
+    .filter((p) => !QUALIFICADORES_TIPO_EXAME.includes(p));
+  const chave = palavras.join("");
+  return SINONIMOS_TIPO_EXAME[chave] || chave;
+}
+
+/** Duas nomenclaturas apontam para a mesma categoria de exame. */
+export function tipoExameEquivalente(a, b) {
+  const ka = chaveTipoExame(a);
+  const kb = chaveTipoExame(b);
+  return !!ka && ka === kb;
 }
 
 /**

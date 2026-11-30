@@ -13,8 +13,12 @@ import { createPortal } from "react-dom";
 import { FileDown, Upload, X } from "lucide-react";
 import * as XLSX from "xlsx";
 import { analisarImportacaoPedidos, importarPedidos } from "./pedidosImportacao";
+import { searchPessoasAutocomplete } from "./actions";
 import styles from "./ImportarPedidosModal.module.css";
 
+// Colunas reconhecidas pelo CABEÇALHO (nunca pela posição): a planilha pode
+// trazer colunas extras (ID, Protocolo…) sem deslocar os dados. Campos que não
+// devem ser importados simplesmente não estão nesta lista.
 const COLUNAS = [
   { campo: "dataSolicitacao", titulo: "Data Solicitação", apelidos: ["datasolicitacao", "datadopedido", "datapedido"] },
   { campo: "paciente", titulo: "Paciente", apelidos: ["paciente", "nomedopaciente", "nomepaciente"] },
@@ -23,6 +27,8 @@ const COLUNAS = [
   { campo: "procedimento", titulo: "Procedimento", apelidos: ["procedimento", "procedimentos"] },
   { campo: "classificacaoRisco", titulo: "Classificação Risco", apelidos: ["classificacaorisco", "classificacaoderisco", "risco"] },
   { campo: "tipoCota", titulo: "Tipo Cota", apelidos: ["tipocota", "cotatipo", "cota"] },
+  // UBS Responsável é lida apenas para conferência: o vínculo do pedido vem da
+  // UBS de referência do paciente na Pessoa Central.
   { campo: "ubs", titulo: "UBS Responsável", apelidos: ["ubsresponsavel", "ubs"] },
   { campo: "medicoSolicitante", titulo: "Médico Solicitante", apelidos: ["medicosolicitante"] },
   { campo: "localEncaminhamento", titulo: "Local Encaminhamento", apelidos: ["localencaminhamento", "localrealizacao", "local"] },
@@ -79,6 +85,10 @@ export default function ImportarPedidosModal({ onFechar, onImportado }) {
   const [erro, setErro] = useState("");
   const [processando, setProcessando] = useState(false);
   const [resultado, setResultado] = useState(null);
+  // Associação manual de paciente (CNS não localizado): linha → CPF escolhido.
+  const [associacoes, setAssociacoes] = useState({});
+  const [buscaPessoa, setBuscaPessoa] = useState({});
+  const [opcoesPessoa, setOpcoesPessoa] = useState({});
 
   useEffect(() => {
     const overflowAnterior = document.body.style.overflow;
@@ -134,12 +144,14 @@ export default function ImportarPedidosModal({ onFechar, onImportado }) {
     setNomeArquivo(arquivo.name);
     try {
       const buffer = await arquivo.arrayBuffer();
-      const livro = XLSX.read(buffer, { type: "array", cellDates: true });
+      const livro = XLSX.read(buffer, { type: "array", cellDates: false });
       const folha = livro.Sheets[livro.SheetNames[0]];
+      // raw: true preserva o serial numérico do Excel (45978.5) e o valor
+      // numérico da coluna Valor: converter para texto antes perderia a data.
       const matriz = XLSX.utils.sheet_to_json(folha, {
         header: 1,
         blankrows: false,
-        raw: false,
+        raw: true,
         defval: "",
       });
       if (!matriz.length) {
@@ -157,9 +169,10 @@ export default function ImportarPedidosModal({ onFechar, onImportado }) {
         const registro = { linha: i + 1 };
         let algum = false;
         for (const { campo } of COLUNAS) {
-          const valor = String(linha[mapa[campo]] ?? "").trim();
-          registro[campo] = valor;
-          if (valor) algum = true;
+          const bruto = linha[mapa[campo]];
+          const valor = bruto === null || bruto === undefined ? "" : bruto;
+          registro[campo] = typeof valor === "string" ? valor.trim() : valor;
+          if (String(valor).trim()) algum = true;
         }
         if (algum) registros.push(registro);
       }
@@ -186,7 +199,7 @@ export default function ImportarPedidosModal({ onFechar, onImportado }) {
     if (!linhas) return;
     setProcessando(true);
     setErro("");
-    const r = await importarPedidos(linhas, { arquivo: nomeArquivo });
+    const r = await importarPedidos(linhasComAssociacoes(), { arquivo: nomeArquivo });
     setProcessando(false);
     if (!r?.success) {
       setErro(r?.error || "Não foi possível concluir a importação.");
@@ -197,9 +210,45 @@ export default function ImportarPedidosModal({ onFechar, onImportado }) {
     onImportado?.();
   };
 
+  /** Linhas do arquivo com as associações manuais já aplicadas. */
+  const linhasComAssociacoes = () =>
+    (linhas || []).map((l) =>
+      associacoes[l.linha] ? { ...l, pessoaCpfManual: associacoes[l.linha].cpf } : l,
+    );
+
+  /** Reanalisa a prévia depois de uma associação manual. */
+  const reanalisar = async (novasAssociacoes) => {
+    const base = (linhas || []).map((l) =>
+      novasAssociacoes[l.linha] ? { ...l, pessoaCpfManual: novasAssociacoes[l.linha].cpf } : l,
+    );
+    setProcessando(true);
+    const r = await analisarImportacaoPedidos(base);
+    setProcessando(false);
+    if (r?.success) setPrevia(r);
+    else setErro(r?.error || "Não foi possível reanalisar a planilha.");
+  };
+
+  const associarPaciente = async (linha, pessoa) => {
+    const novas = { ...associacoes, [linha]: pessoa };
+    setAssociacoes(novas);
+    setBuscaPessoa((b) => ({ ...b, [linha]: "" }));
+    setOpcoesPessoa((o) => ({ ...o, [linha]: [] }));
+    await reanalisar(novas);
+  };
+
+  const buscarPessoa = async (linha, termo) => {
+    setBuscaPessoa((b) => ({ ...b, [linha]: termo }));
+    if (String(termo).trim().length < 3) {
+      setOpcoesPessoa((o) => ({ ...o, [linha]: [] }));
+      return;
+    }
+    const achados = await searchPessoasAutocomplete(termo);
+    setOpcoesPessoa((o) => ({ ...o, [linha]: Array.isArray(achados) ? achados : [] }));
+  };
+
   const baixarInconsistencias = () => {
     const problemas = (previa?.registros || []).filter(
-      (r) => r.situacao !== "NOVO",
+      (r) => r.situacao !== "NOVO" || (r.advertencias || []).length > 0,
     );
     const dados = problemas.map((r) => ({
       Linha: r.linha,
@@ -208,10 +257,15 @@ export default function ImportarPedidosModal({ onFechar, onImportado }) {
       CNS: r.cns || "—",
       Procedimento: r.procedimento || "—",
       Competência: r.competencia || "—",
-      Motivo: [...(r.erros || []), ...(r.pendencias || [])].join(" | ") || "—",
+      Erros: (r.erros || []).join(" | ") || "—",
+      Pendências: (r.pendencias || []).join(" | ") || "—",
+      Advertências: (r.advertencias || []).join(" | ") || "—",
     }));
     const planilha = XLSX.utils.json_to_sheet(dados);
-    planilha["!cols"] = [{ wch: 8 }, { wch: 12 }, { wch: 30 }, { wch: 18 }, { wch: 32 }, { wch: 12 }, { wch: 60 }];
+    planilha["!cols"] = [
+      { wch: 8 }, { wch: 12 }, { wch: 30 }, { wch: 18 }, { wch: 32 },
+      { wch: 12 }, { wch: 45 }, { wch: 45 }, { wch: 45 },
+    ];
     const livro = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(livro, planilha, "Inconsistencias");
     XLSX.writeFile(livro, `Inconsistencias_Pedidos_${new Date().toISOString().slice(0, 10)}.xlsx`);
@@ -263,17 +317,17 @@ export default function ImportarPedidosModal({ onFechar, onImportado }) {
               <div className={styles.resumoGrid}>
                 <div><span>Total de linhas</span><strong>{resumo.totalLinhas}</strong></div>
                 <div className={styles.ok}><span>Válidos</span><strong>{resumo.validos}</strong></div>
+                <div className={styles.warn}><span>Válidos com advertência</span><strong>{resumo.comAdvertencia}</strong></div>
                 <div className={styles.err}><span>Inválidos</span><strong>{resumo.invalidos}</strong></div>
                 <div className={styles.warn}><span>Pendentes</span><strong>{resumo.pendentes}</strong></div>
                 <div className={styles.warn}><span>Duplicados</span><strong>{resumo.duplicados}</strong></div>
                 <div className={styles.warn}><span>Repetidos no arquivo</span><strong>{resumo.repetidos}</strong></div>
                 <div><span>Pacientes não identificados</span><strong>{resumo.pacientesNaoIdentificados}</strong></div>
                 <div><span>Procedimentos não localizados</span><strong>{resumo.procedimentosNaoLocalizados}</strong></div>
-                <div><span>UBS não localizadas</span><strong>{resumo.ubsNaoLocalizadas}</strong></div>
+                <div><span>UBS da planilha não localizada</span><strong>{resumo.ubsNaoLocalizadas}</strong></div>
                 <div><span>Médicos não localizados</span><strong>{resumo.medicosNaoLocalizados}</strong></div>
                 <div><span>Competência inconsistente</span><strong>{resumo.competenciaInconsistente}</strong></div>
                 <div><span>Divergência de exame</span><strong>{resumo.divergenciaExame}</strong></div>
-                <div><span>Divergência de cota</span><strong>{resumo.divergenciaCota}</strong></div>
                 <div className={styles.warn}><span>Valor divergente do cadastro</span><strong>{resumo.valorDivergente}</strong></div>
                 <div><span>Consomem cota</span><strong>{resumo.pedidosQueConsomemCota}</strong></div>
               </div>
@@ -306,7 +360,7 @@ export default function ImportarPedidosModal({ onFechar, onImportado }) {
                       <th>Linha</th><th>Situação</th><th>Paciente</th><th>Nome do Exame</th>
                       <th>Procedimento</th><th>Tipo Cota</th><th>Cota vinculada</th>
                       <th>Competência</th><th>Valor planilha</th><th>Valor cadastro</th>
-                      <th>Diferença</th><th>Status</th><th>Motivo</th>
+                      <th>Diferença</th><th>Status</th><th>UBS vinculada</th><th>Motivo</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -324,8 +378,35 @@ export default function ImportarPedidosModal({ onFechar, onImportado }) {
                         <td>{r.valorCadastro === null ? "—" : brl(r.valorCadastro)}</td>
                         <td>{r.valorDiferenca === null ? "—" : brl(r.valorDiferenca)}</td>
                         <td>{r.status || "—"}</td>
+                        <td>{r.ubs || "—"}</td>
                         <td className={styles.motivo}>
                           {[...(r.erros || []), ...(r.pendencias || [])].join(" · ") || "—"}
+                          {(r.advertencias || []).length > 0 && (
+                            <div className={styles.advertencia}>
+                              Aviso: {(r.advertencias || []).join(" · ")}
+                            </div>
+                          )}
+                          {r.situacao === "PENDENTE" && !r.pessoaCpf && (
+                            <div className={styles.associacao}>
+                              <input
+                                type="text"
+                                value={buscaPessoa[r.linha] || ""}
+                                placeholder="Associar paciente: nome ou CPF"
+                                onChange={(e) => buscarPessoa(r.linha, e.target.value)}
+                              />
+                              {(opcoesPessoa[r.linha] || []).map((p) => (
+                                <button
+                                  key={p.cpf}
+                                  type="button"
+                                  className={styles.opcaoPessoa}
+                                  onClick={() => associarPaciente(r.linha, p)}
+                                >
+                                  {p.nomeCompleto || p.cpf} · CPF {p.cpf}
+                                  {p.cns ? ` · CNS ${p.cns}` : ""}
+                                </button>
+                              ))}
+                            </div>
+                          )}
                         </td>
                       </tr>
                     ))}

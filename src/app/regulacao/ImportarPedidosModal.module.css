@@ -280,6 +280,41 @@
 
 .preview .motivo { color: #64748b; }
 
+.preview .advertencia {
+  margin-top: 0.25rem;
+  color: #b45309;
+  font-size: 0.72rem;
+}
+
+.preview .associacao {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-top: 0.4rem;
+}
+
+.preview .associacao input {
+  width: 100%;
+  min-width: 180px;
+  padding: 0.3rem 0.45rem;
+  font-size: 0.75rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+}
+
+.preview .opcaoPessoa {
+  padding: 0.3rem 0.45rem;
+  font-size: 0.72rem;
+  text-align: left;
+  color: #0f172a;
+  background-color: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.preview .opcaoPessoa:hover { background-color: #e2e8f0; }
+
 .preview .ok td:nth-child(2) { color: #15803d; font-weight: 600; }
 .preview .warn td:nth-child(2) { color: #b45309; font-weight: 600; }
 .preview .err td:nth-child(2) { color: #b91c1c; font-weight: 600; }
