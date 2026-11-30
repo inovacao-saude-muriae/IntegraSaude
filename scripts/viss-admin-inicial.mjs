@@ -31,11 +31,20 @@ const acessos = await prisma.$queryRawUnsafe(
   `SELECT modulo, nivel, perfil, escopo, array_length(permissoes,1) p FROM user_acessos WHERE user_cpf=$1 AND ativo`,
   users[0].cpf,
 );
-check("vínculo GESTAO/ADMIN/ADMINISTRADOR/TODOS", acessos.length === 1 &&
-  acessos[0].modulo === "GESTAO" && acessos[0].nivel === "ADMIN" &&
-  acessos[0].perfil === "ADMINISTRADOR" && acessos[0].escopo === "TODOS",
-  JSON.stringify(acessos[0]));
-check("pacote de 26 permissões", acessos[0]?.p === 26, `${acessos[0]?.p}`);
+const MODULOS_ESPERADOS = ["GESTAO", "REGULACAO", "FARMACIA", "PROCESSOS", "JUNTA", "CCZ"];
+const porModulo = Object.fromEntries(acessos.map((a) => [a.modulo, a]));
+check(
+  "um vínculo explícito por módulo",
+  acessos.length === MODULOS_ESPERADOS.length && MODULOS_ESPERADOS.every((m) => porModulo[m]),
+  acessos.map((a) => a.modulo).sort().join(","),
+);
+check(
+  "todos ADMINISTRADOR/TODOS com pacote do módulo",
+  MODULOS_ESPERADOS.every((m) => porModulo[m]?.nivel === "ADMIN" && porModulo[m]?.perfil === "ADMINISTRADOR" &&
+    porModulo[m]?.escopo === "TODOS" && porModulo[m]?.p > 0),
+  MODULOS_ESPERADOS.map((m) => `${m}:${porModulo[m]?.p}`).join(" "),
+);
+check("pacote da Gestão Geral com 26 permissões", porModulo.GESTAO?.p === 26, `${porModulo.GESTAO?.p}`);
 
 const nav = await chromium.launch();
 const ctx = await nav.newContext({ viewport: { width: 1366, height: 768 } });
@@ -57,7 +66,9 @@ await page.screenshot({ path: `${dir}/1-inicio.png` });
 for (const [nome, rota, esperado] of [
   ["Gerenciar Usuários", "/gerenciamento/usuarios", 200],
   ["Relatório Geral", "/gerenciamento/relatorios", 200],
-  ["Regulação sem vínculo", "/regulacao", 403],
+  ["Regulação", "/regulacao", 200],
+  ["CCZ", "/ccz", 200],
+  ["Farmácia Judicial", "/camara-tecnica/farmacia-judicial", 200],
 ]) {
   const r = await page.goto(`http://localhost:3000${rota}`, { waitUntil: "domcontentloaded", timeout: 45000 });
   await page.waitForTimeout(900);

@@ -1,5 +1,5 @@
-// Valida a instalação do administrador inicial em banco NOVO (simulação de VPS),
-// com a aplicação apontada para esse banco.
+// Valida o provisionamento do administrador inicial em banco NOVO (simulação de VPS),
+// com a aplicação apontada para esse banco. Não revela credenciais.
 // Uso: node scripts/viss-bootstrap-admin.mjs <baseUrl> <cpf> <senha>
 import { chromium } from "playwright";
 import fs from "node:fs";
@@ -26,16 +26,30 @@ check("login inicial autentica", !page.url().includes("/login"), page.url().repl
 check("abre direto o Início (sem troca obrigatória)", !page.url().includes("trocar-senha"), page.url().replace(BASE, ""));
 await page.screenshot({ path: `${dir}/1-inicio.png` });
 
-for (const [nome, rota, esperado] of [
-  ["Gerenciar Usuários", "/gerenciamento/usuarios", 200],
-  ["Relatório Geral", "/gerenciamento/relatorios", 200],
-  ["Módulo operacional sem vínculo", "/regulacao", 403],
+// Todos os módulos do sistema precisam abrir para o administrador inicial.
+for (const [nome, rota] of [
+  ["Regulação", "/regulacao"],
+  ["Farmácia Judicial", "/camara-tecnica/farmacia-judicial"],
+  ["Processos Judiciais", "/camara-tecnica/processos"],
+  ["Processos Administrativos > Rota", "/camara-tecnica/processos-administrativos/rota"],
+  ["Junta Reguladora", "/junta-reguladora"],
+  ["CCZ", "/ccz"],
+  ["Gerenciar Usuários", "/gerenciamento/usuarios"],
+  ["Relatório Geral", "/gerenciamento/relatorios"],
+  ["Pessoas", "/gerenciamento/pessoas"],
+  ["Médicos", "/gerenciamento/medicos"],
+  ["UBS", "/gerenciamento/ubs"],
+  ["Medicamentos", "/gerenciamento/medicamentos"],
+  ["Serviços e Especialidades", "/gerenciamento/servicos-especialidades"],
+  ["Tutores", "/gerenciamento/tutores"],
+  ["Animais", "/gerenciamento/animais"],
+  ["Termos", "/gerenciamento/termos"],
 ]) {
   const r = await page.goto(`${BASE}${rota}`, { waitUntil: "domcontentloaded", timeout: 60000 });
-  await page.waitForTimeout(800);
-  check(`${nome} → ${esperado}`, r?.status() === esperado, `status ${r?.status()}`);
+  await page.waitForTimeout(700);
+  check(`${nome} → 200`, r?.status() === 200, `status ${r?.status()}`);
 }
-await page.screenshot({ path: `${dir}/2-admin.png` });
+await page.screenshot({ path: `${dir}/2-modulos.png` });
 
 // Logout e novo login.
 await ctx.clearCookies();

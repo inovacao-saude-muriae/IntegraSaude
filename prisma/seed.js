@@ -60,8 +60,11 @@ async function main() {
       : "➡️  Primeiro acesso: concluído — o login abre direto a página Início."
   );
   console.log(
-    `🎯 Acessos: ${d.vinculo.modulo}/${d.vinculo.nivel}/${d.vinculo.perfil}/${d.vinculo.escopo} — ${d.permissoes} permissões.`
+    `🎯 Acessos: ${d.vinculos.length} vínculos explícitos (Administrador de cada módulo):`
   );
+  for (const v of d.vinculos) {
+    console.log(`   • ${v.modulo}/${v.nivel}/${v.perfil}/${v.escopo} — ${v.permissoes} permissões`);
+  }
   console.log("🎉 Seed concluído com sucesso!");
 }
 

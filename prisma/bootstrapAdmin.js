@@ -41,6 +41,25 @@ export const NIVEL_ADMIN = "ADMIN";
 export const PERFIL_ADMIN = "ADMINISTRADOR";
 export const ESCOPO_ADMIN = "TODOS";
 
+/**
+ * Módulos que o administrador INICIAL recebe, cada um com vínculo próprio e
+ * explícito (perfil ADMINISTRADOR + pacote do catálogo).
+ *
+ * Não é elevação implícita: cada vínculo é uma linha em `user_acessos`, com
+ * escopo TODOS e o pacote do próprio módulo, e pode ser revogado
+ * individualmente na tela Gerenciamento > Usuários > Acessos. A Gestão Geral
+ * continua sendo um módulo como qualquer outro — quem não tem o vínculo do
+ * módulo operacional não entra nele. A ordem importa apenas para leitura.
+ */
+export const MODULOS_DO_ADMIN_INICIAL = Object.freeze([
+  "GESTAO",
+  "REGULACAO",
+  "FARMACIA",
+  "PROCESSOS",
+  "JUNTA",
+  "CCZ",
+]);
+
 /** Valores públicos que JAMAIS podem ser usados como senha de bootstrap. */
 const SENHAS_PUBLICAS = new Set(["admin@123", "integr@123", "admin123", "12345678", "senha123"]);
 
@@ -162,15 +181,28 @@ export async function provisionarAdministradorInicial({ prisma, cfg, simular = f
     };
   }
 
-  const permissoes = permissoesPadrao(MODULO_ADMIN, PERFIL_ADMIN);
+  // Um vínculo por módulo, com o pacote de permissões do próprio módulo.
+  const vinculos = MODULOS_DO_ADMIN_INICIAL.map((modulo) => ({
+    modulo,
+    nivel: NIVEL_ADMIN,
+    perfil: PERFIL_ADMIN,
+    escopo: ESCOPO_ADMIN,
+    permissoes: permissoesPadrao(modulo, PERFIL_ADMIN),
+  }));
+
   const plano = {
     cpf: cfg.cpf,
     username: cfg.username,
     nome: cfg.nome,
     cargo: CARGO_PADRAO,
     primeiroAcesso: !cfg.senhaSegura, // senha individual e segura → entra direto no Início
-    vinculo: { modulo: MODULO_ADMIN, nivel: NIVEL_ADMIN, perfil: PERFIL_ADMIN, escopo: ESCOPO_ADMIN },
-    permissoes: permissoes.length,
+    vinculos: vinculos.map((v) => ({
+      modulo: v.modulo,
+      nivel: v.nivel,
+      perfil: v.perfil,
+      escopo: v.escopo,
+      permissoes: v.permissoes.length,
+    })),
   };
 
   if (simular) return { acao: "simulado", detalhes: plano };
@@ -191,19 +223,21 @@ export async function provisionarAdministradorInicial({ prisma, cfg, simular = f
         primeiroAcesso: plano.primeiroAcesso,
       },
     });
-    await tx.userAcesso.create({
-      data: {
-        userCpf: cfg.cpf,
-        modulo: MODULO_ADMIN,
-        nivel: NIVEL_ADMIN,
-        perfil: PERFIL_ADMIN,
-        escopo: ESCOPO_ADMIN,
-        servicos: [],
-        permissoes,
-        removidas: [],
-        ativo: true,
-      },
-    });
+    for (const v of vinculos) {
+      await tx.userAcesso.create({
+        data: {
+          userCpf: cfg.cpf,
+          modulo: v.modulo,
+          nivel: v.nivel,
+          perfil: v.perfil,
+          escopo: v.escopo,
+          servicos: [],
+          permissoes: v.permissoes,
+          removidas: [],
+          ativo: true,
+        },
+      });
+    }
   }, { timeout: 60000 });
 
   return { acao: "criado", detalhes: plano };
