@@ -11,6 +11,7 @@
 
 import { useState } from "react";
 import { Filter, SearchX, FileDown, Eye, Pencil } from "lucide-react";
+import BotaoAcao from "@/components/BotaoAcao";
 import { listarRotas, obterRota, dadosExportacaoRota } from "./actions";
 import { DEMANDAS_ROTA, ENTREGAS_ROTA, LETRAS_ROTA } from "./constantes";
 import { gerarExcelRota } from "./rotaExcel";
@@ -251,15 +252,10 @@ export default function ConsultarRotas({
                   Limpar filtros
                 </button>
                 {podeExportar && (
-                  <button
-                    type="button"
-                    className={styles.btnGhost}
-                    onClick={exportar}
-                    disabled={exportando}
-                  >
+                  <BotaoAcao variante="export" onClick={exportar} disabled={exportando}>
                     <FileDown size={16} />{" "}
                     {exportando ? "Exportando..." : "Exportar Excel"}
-                  </button>
+                  </BotaoAcao>
                 )}
               </div>
             </div>

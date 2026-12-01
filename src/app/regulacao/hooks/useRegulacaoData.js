@@ -213,6 +213,27 @@ export function useRegulacaoData(setActiveTab) {
     setPlanejamentoCidades(dados || []);
   }, [finYear, finTipoExameId]);
 
+  // Categoria inicial do Financeiro: ao abrir a tela, o dashboard já vem na
+  // Cintilografia. Só preenche quando o usuário ainda não escolheu nada, para
+  // nunca sobrepor uma seleção feita na própria tela.
+  useEffect(() => {
+    if (finTipoExameId) return;
+    const tipos = auxData?.tiposExame || [];
+    if (!tipos.length) return;
+    const alvo = tipos.find((t) =>
+      String(t.nome ?? "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toUpperCase()
+        .includes("CINTILOGRAFIA"),
+    );
+    if (!alvo) return;
+    const id = String(alvo.id);
+    // Fora do corpo do effect: a seleção inicial é um efeito colateral do
+    // carregamento assíncrono, não uma cascata de renderização.
+    queueMicrotask(() => setFinTipoExameId(id));
+  }, [auxData, finTipoExameId]);
+
   // 2. RECARREGA PLANEJAMENTO QUANDO O ANO MUDA (ISOLADO NO EFFECT)
   useEffect(() => {
     let isMounted = true;

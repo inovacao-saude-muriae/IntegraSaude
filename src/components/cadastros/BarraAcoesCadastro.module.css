@@ -1,0 +1,19 @@
+/* Barra de ações dos cadastros — botões à esquerda e separador abaixo.
+   Padrão único para Estoque, Bloqueio, Pacientes, Médicos, UBS, Exames e
+   Procedimentos e Medicamentos. */
+.barra {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin: 0 0 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+@media (max-width: 640px) {
+  .barra {
+    gap: 0.4rem;
+  }
+}

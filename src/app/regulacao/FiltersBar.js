@@ -3,6 +3,8 @@ import { formatarCpfExibicao } from '@/lib/cpf';
 
 import { useState, useRef, useEffect } from 'react';
 import Image from 'next/image';
+import { Download } from 'lucide-react';
+import BotaoAcao from '@/components/BotaoAcao';
 import styles from './FiltersBar.module.css';
 import { STATUS_COMUNICACAO, STATUS_PEDIDO, documentoPaciente } from './constants';
 
@@ -20,6 +22,9 @@ export default function FiltersBar({
   selectedExame = "",
   onSelectExame = () => {},
   unificado = false, // quando true, remove o card próprio (fica dentro de um painel único)
+  // Exportar dos registros marcados na tabela: mora aqui, ao lado dos filtros.
+  onExportar = null,
+  exportarHabilitado = false,
 }) {
   const isLiberados = contexto === "LIBERADOS";
   const isListaEspera = contexto === "LISTA_ESPERA";
@@ -398,18 +403,27 @@ export default function FiltersBar({
           <div className={styles.bottomFilterActions}>
             <button
               type="button"
-              className={styles.clearFilterBtn}
-              onClick={handleClear}
-            >
-              Limpar
-            </button>
-            <button
-              type="button"
               className={styles.applyFilterBtn}
               onClick={handleApplyFilters}
             >
               Filtrar
             </button>
+            <button
+              type="button"
+              className={styles.clearFilterBtn}
+              onClick={handleClear}
+            >
+              Limpar filtros
+            </button>
+            {onExportar && (
+              <BotaoAcao
+                variante="export"
+                onClick={onExportar}
+                disabled={!exportarHabilitado}
+              >
+                <Download size={16} /> Exportar
+              </BotaoAcao>
+            )}
           </div>
         </div>
       )}

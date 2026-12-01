@@ -228,7 +228,10 @@ async function validarVinculosParaCadastro({ vinculos, executor }) {
     "@/lib/acessoService"
   );
   const { obterContextoEfetivo } = await import("@/lib/permissions");
-  const efetivoExecutor = await obterContextoEfetivo({ cpf: executor.cpf });
+  // O executor é identificado pelo id interno (users.id). Contas técnicas não
+  // têm CPF, então usar `cpf` aqui devolvia contexto vazio e bloqueava a
+  // concessão de qualquer módulo.
+  const efetivoExecutor = await obterContextoEfetivo({ id: executor.id });
   const vistos = new Set();
   for (const bruto of vinculos) {
     // Serviços válidos vêm do catálogo do banco (junta_servicos). No cadastro

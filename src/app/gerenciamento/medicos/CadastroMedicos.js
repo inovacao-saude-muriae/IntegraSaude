@@ -1,10 +1,13 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import { Upload } from "lucide-react";
 import styles from "./CadastroMedicos.module.css";
 import ModalConfirmacaoExclusao from "@/app/regulacao/Modals/ModalConfirmacaoExclusao";
 import { useConfirm, useNotify } from "@/components/ConfirmDialog";
 import BotaoEditar from "@/components/BotaoEditar";
+import BotaoAcao from "@/components/BotaoAcao";
+import BarraAcoesCadastro from "@/components/cadastros/BarraAcoesCadastro";
 import { normalizarNomeCaixaAlta } from "@/lib/nomeCaixaAlta";
 import ImportarMedicosModal from "./ImportarMedicosModal";
 import { createMedico, updateMedico, deleteMedico } from "@/app/regulacao/actions";
@@ -95,34 +98,20 @@ export default function CadastroMedicos({
         onCancel={() => setDeleteConfig(null)}
       />
 
-      <div className={styles.cardHeaderRow}>
-        <h3 className={styles.cardHeaderTitle}>
-          {formMedico.isEditing
-            ? "Editar médico"
-            : formMedico.isFormActive
-              ? "Novo médico"
-              : "Médicos"}
-        </h3>
-        <div className={styles.cardHeaderAcoes}>
-          <button
-            type="button"
-            className={styles.btnGhost}
-            onClick={() => setImportarAberto(true)}
-          >
-            Importar Excel
-          </button>
-          <button
-            type="button"
-            className={styles.btnAdicionar}
-            onClick={() => {
-              resetFormMedico();
-              setFormMedico((prev) => ({ ...prev, isFormActive: true }));
-            }}
-          >
-            Cadastrar novo
-          </button>
-        </div>
-      </div>
+      <BarraAcoesCadastro>
+        <BotaoAcao variante="import" onClick={() => setImportarAberto(true)}>
+          <Upload size={16} /> Importar Excel
+        </BotaoAcao>
+        <BotaoAcao
+          variante="create"
+          onClick={() => {
+            resetFormMedico();
+            setFormMedico((prev) => ({ ...prev, isFormActive: true }));
+          }}
+        >
+          Cadastrar novo
+        </BotaoAcao>
+      </BarraAcoesCadastro>
 
       {importarAberto && (
         <ImportarMedicosModal

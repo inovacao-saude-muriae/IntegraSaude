@@ -13,6 +13,7 @@ import {
 } from "./actions";
 import { compressImage } from "@/lib/imageCompression";
 import { Trash2 } from "lucide-react";
+import BotaoAcao from "@/components/BotaoAcao";
 import SituacaoPessoa, {
   pessoaAptaParaVinculo,
 } from "@/components/cadastros/SituacaoPessoa";
@@ -386,13 +387,9 @@ export default function CadastroAnimal({
                 : "Buscar ou cadastrar animal"}
           </h2>
           {!editando && (
-            <button
-              type="button"
-              className={styles.btnAdicionar}
-              onClick={iniciarNovo}
-            >
+            <BotaoAcao variante="create" onClick={iniciarNovo}>
               Novo cadastro
-            </button>
+            </BotaoAcao>
           )}
         </div>
 

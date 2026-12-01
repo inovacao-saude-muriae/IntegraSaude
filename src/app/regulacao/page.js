@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useState } from "react";
+import { Upload } from "lucide-react";
 import { useSearchParams, useRouter } from "next/navigation";
 import * as XLSX from "xlsx";
 
@@ -25,6 +26,7 @@ import PacientesTab from "./PacientesTab";
 import AuditoriaTab from "./AuditoriaTab";
 
 import AcessoNegadoModulo from "@/components/AcessoNegadoModulo";
+import BotaoAcao from "@/components/BotaoAcao";
 import { usePermissoesRegulacao } from "./PermissoesRegulacaoContext";
 
 import styles from "./page.module.css";
@@ -53,6 +55,10 @@ function RegulacaoPageContent() {
   } = usePermissoesRegulacao();
 
   const [importarPedidosAberto, setImportarPedidosAberto] = useState(false);
+  // Seleção das tabelas de Lista de Espera e Liberados: o botão Exportar fica
+  // na barra de filtros e precisa saber o que está marcado.
+  const [selecionadosFila, setSelecionadosFila] = useState([]);
+  const [selecionadosLiberados, setSelecionadosLiberados] = useState([]);
 
   const activeTab = searchParams.get("tab") || "DASHBOARD";
 
@@ -98,6 +104,69 @@ function RegulacaoPageContent() {
     })
     .map((p) => p.nome);
 
+  // ── Exportação dos registros marcados (botão na barra de filtros) ───────
+  const exportarFila = (selectedIds) => {
+    if (!selectedIds || selectedIds.length === 0)
+      return alert("Selecione pelo menos um paciente da fila.");
+    const selectedItems = data.requests.filter((r) => selectedIds.includes(r.id));
+    const exportData = selectedItems.map((item) => ({
+      "Código Regulação": item.id,
+      "Nome do Paciente": item.patientName,
+      CPF: item.cpf,
+      "Cartão SUS": item.susCard || "Não informado",
+      "Nome da Mãe": item.motherName || "Não informada",
+      "Tipo de Exame": item.examType,
+      Procedimento: item.procedure,
+      "Classificação de Risco": item.classification || "Verde",
+      "Data do Pedido": item.requestDate || "Não informada",
+      "Médico Solicitante": item.requestDoctor || "Não informado",
+      "UBS Solicitante": item.requestUbs || "Não informada",
+      "Data Comunicação": item.communicationDate || "Não informada",
+      "Status Comunicação": item.communicationStatus || "Sem info",
+    }));
+    const worksheet = XLSX.utils.json_to_sheet(exportData);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Fila de Espera");
+    XLSX.writeFile(
+      workbook,
+      `ListaEspera_${String(data.selectedQueueExam || "Todos").replace(/\s+/g, "_")}_${new Date().toISOString().split("T")[0]}.xlsx`,
+    );
+  };
+
+  const exportarLiberados = (selectedIds) => {
+    if (!selectedIds || selectedIds.length === 0)
+      return alert("Selecione pelo menos um paciente liberado.");
+    const selectedItems = data.requests.filter((r) => selectedIds.includes(r.id));
+    const exportData = selectedItems.map((item) => ({
+      "Código Regulação": item.id,
+      "Nome do Paciente": item.patientName,
+      CPF: item.cpf,
+      "Cartão SUS": item.susCard || "Não informado",
+      "Tipo de Exame": item.examType,
+      Procedimento: item.procedure,
+      "Data da Liberação": item.releaseDate || "Não informada",
+      "Tipo de Cota": item.quota || "N/A",
+      "Competência Cota":
+        item.quotaCompetenceMonth && item.quotaCompetenceYear
+          ? `${item.quotaCompetenceMonth}/${item.quotaCompetenceYear}`
+          : "N/A",
+      "Data Faturado": item.billingDate || "Não informada",
+      "Médico Regulador": item.regulatorDoctor || "Não informado",
+      "Médico Solicitante": item.requestDoctor || "Não informado",
+      "UBS Solicitante": item.requestUbs || "Não informada",
+      "Valor do Exame (R$)": item.estimatedCost
+        ? item.estimatedCost.toFixed(2)
+        : "0.00",
+    }));
+    const worksheet = XLSX.utils.json_to_sheet(exportData);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Exames Liberados");
+    XLSX.writeFile(
+      workbook,
+      `Liberados_${String(data.selectedReleasedExam || "Todos").replace(/\s+/g, "_")}_${new Date().toISOString().split("T")[0]}.xlsx`,
+    );
+  };
+
   return (
     <div className={styles.container}>
 
@@ -127,13 +196,12 @@ function RegulacaoPageContent() {
         <div className={styles.unifiedPanel}>
         {podeImportarPedidos && (
           <div className={styles.importarBarra}>
-            <button
-              type="button"
-              className={styles.importarBtn}
+            <BotaoAcao
+              variante="import"
               onClick={() => setImportarPedidosAberto(true)}
             >
-              Importar Excel
-            </button>
+              <Upload size={16} /> Importar Excel
+            </BotaoAcao>
           </div>
         )}
         <FiltersBar
@@ -152,6 +220,8 @@ function RegulacaoPageContent() {
           pacientesFila={(data.requests || []).filter(
             (r) => r.status === "Aguardando",
           )}
+          onExportar={() => exportarFila(selecionadosFila)}
+          exportarHabilitado={selecionadosFila.length > 0}
         />
         <ListaEspera
           auxData={data.auxData}
@@ -168,35 +238,7 @@ function RegulacaoPageContent() {
           podeExcluir={podeExcluirPedido}
           reloadData={data.reloadData}
           loading={data.loading}
-          handleExportToExcelWaiting={(selectedIds) => {
-            if (!selectedIds || selectedIds.length === 0)
-              return alert("Selecione pelo menos um paciente da fila.");
-            const selectedItems = data.requests.filter((r) =>
-              selectedIds.includes(r.id),
-            );
-            const exportData = selectedItems.map((item) => ({
-              "Código Regulação": item.id,
-              "Nome do Paciente": item.patientName,
-              CPF: item.cpf,
-              "Cartão SUS": item.susCard || "Não informado",
-              "Nome da Mãe": item.motherName || "Não informada",
-              "Tipo de Exame": item.examType,
-              Procedimento: item.procedure,
-              "Classificação de Risco": item.classification || "Verde",
-              "Data do Pedido": item.requestDate || "Não informada",
-              "Médico Solicitante": item.requestDoctor || "Não informado",
-              "UBS Solicitante": item.requestUbs || "Não informada",
-              "Data Comunicação": item.communicationDate || "Não informada",
-              "Status Comunicação": item.communicationStatus || "Sem info",
-            }));
-            const worksheet = XLSX.utils.json_to_sheet(exportData);
-            const workbook = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(workbook, worksheet, "Fila de Espera");
-            XLSX.writeFile(
-              workbook,
-              `ListaEspera_${String(data.selectedQueueExam || "Todos").replace(/\s+/g, "_")}_${new Date().toISOString().split("T")[0]}.xlsx`,
-            );
-          }}
+          onSelecionadosChange={setSelecionadosFila}
         />
         </div>
       )}
@@ -261,6 +303,8 @@ function RegulacaoPageContent() {
           pacientesFila={(data.requests || []).filter(
             (r) => r.status === "Liberado",
           )}
+          onExportar={() => exportarLiberados(selecionadosLiberados)}
+          exportarHabilitado={selecionadosLiberados.length > 0}
         />
         <Liberados
           auxData={data.auxData}
@@ -271,45 +315,7 @@ function RegulacaoPageContent() {
           handleUpdateBillingDate={data.handleUpdateBillingDate}
           handleEditOrder={data.handleEditOrder}
           loading={data.loading}
-          handleExportToExcelReleased={(selectedIds) => {
-            if (!selectedIds || selectedIds.length === 0)
-              return alert("Selecione pelo menos um paciente liberado.");
-            const selectedItems = data.requests.filter((r) =>
-              selectedIds.includes(r.id),
-            );
-            const exportData = selectedItems.map((item) => ({
-              "Código Regulação": item.id,
-              "Nome do Paciente": item.patientName,
-              CPF: item.cpf,
-              "Cartão SUS": item.susCard || "Não informado",
-              "Tipo de Exame": item.examType,
-              Procedimento: item.procedure,
-              "Data da Liberação": item.releaseDate || "Não informada",
-              "Tipo de Cota": item.quota || "N/A",
-              "Competência Cota":
-                item.quotaCompetenceMonth && item.quotaCompetenceYear
-                  ? `${item.quotaCompetenceMonth}/${item.quotaCompetenceYear}`
-                  : "N/A",
-              "Data Faturado": item.billingDate || "Não informada",
-              "Médico Regulador": item.regulatorDoctor || "Não informado",
-              "Médico Solicitante": item.requestDoctor || "Não informado",
-              "UBS Solicitante": item.requestUbs || "Não informada",
-              "Valor do Exame (R$)": item.estimatedCost
-                ? item.estimatedCost.toFixed(2)
-                : "0.00",
-            }));
-            const worksheet = XLSX.utils.json_to_sheet(exportData);
-            const workbook = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(
-              workbook,
-              worksheet,
-              "Exames Liberados",
-            );
-            XLSX.writeFile(
-              workbook,
-              `Liberados_${data.selectedReleasedExam.replace(/\s+/g, "_")}_${new Date().toISOString().split("T")[0]}.xlsx`,
-            );
-          }}
+          onSelecionadosChange={setSelecionadosLiberados}
         />
         </div>
       )}

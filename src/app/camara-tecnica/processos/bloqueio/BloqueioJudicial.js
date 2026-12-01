@@ -34,6 +34,7 @@ import {
   excluirBloqueio,
   listarBloqueios,
 } from "../actions";
+import BarraAcoesCadastro from "@/components/cadastros/BarraAcoesCadastro";
 import styles from "../page.module.css";
 import consultaStyles from "../ConsultarProcessos.module.css";
 
@@ -518,7 +519,7 @@ export default function BloqueioJudicial({
                 )}
               </div>
 
-              <div className={styles.acoesForm}>
+              <BarraAcoesCadastro>
                 <button type="button" className={styles.botaoSecundario} onClick={limpar}>
                   Cancelar
                 </button>
@@ -535,7 +536,7 @@ export default function BloqueioJudicial({
                     {salvando ? "Salvando…" : "Registrar bloqueio"}
                   </button>
                 )}
-              </div>
+              </BarraAcoesCadastro>
 
               {!podeCriar && (
                 <span className={styles.dica}>

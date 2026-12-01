@@ -30,6 +30,21 @@ import { Prisma } from "@prisma/client";
 
 const FUSO_OFFSET_MS = 3 * 60 * 60 * 1000;
 
+// Rótulo longo da competência ("2026-07" → "Julho/2026"). Usado nos tetos de
+// cota do bloco financeiro; nunca deriva de Date para não sofrer fuso.
+const MESES_LONGOS = [
+  "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
+  "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro",
+];
+
+function rotuloMesLongo(competencia) {
+  const [ano, mes] = String(competencia ?? "").split("-");
+  const indice = Number(mes) - 1;
+  const nome = MESES_LONGOS[indice];
+  if (!nome || !ano) return String(competencia ?? "");
+  return `${nome}/${ano}`;
+}
+
 function responder(erro) {
   const status = erro?.status || 500;
   if (status >= 401) {

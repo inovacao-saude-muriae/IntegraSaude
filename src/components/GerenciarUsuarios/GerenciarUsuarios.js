@@ -6,6 +6,7 @@ import { useConfirm } from "@/components/ConfirmDialog";
 import { mascararTelefone } from "@/lib/telefone";
 import { usePagination } from "@/hooks/usePagination";
 import Pagination from "@/components/Pagination";
+import BotaoAcao from "@/components/BotaoAcao";
 import GerenciarAcessos, { formataCpf } from "./GerenciarAcessos";
 import PainelAcessos from "./PainelAcessos";
 
@@ -781,7 +782,7 @@ export default function GerenciarUsuarios() {
           <h2>Usuários do Sistema</h2>
           <div className={styles.sectionHeaderAcoes}>
             {!mostrarFormulario && (
-              <button onClick={abrirFormulario} className={styles.btnNovoUsuario} type="button">
+              <BotaoAcao variante="create" onClick={abrirFormulario}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
                   <circle cx="8.5" cy="7" r="4" />
@@ -789,7 +790,7 @@ export default function GerenciarUsuarios() {
                   <line x1="23" y1="11" x2="17" y2="11" />
                 </svg>
                 Novo Usuário
-              </button>
+              </BotaoAcao>
             )}
             <button
               onClick={carregarUsuarios}

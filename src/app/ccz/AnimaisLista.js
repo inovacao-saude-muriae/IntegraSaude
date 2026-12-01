@@ -6,6 +6,7 @@ import { listarAnimais, excluirAnimal } from "./actions";
 import FichaAnimal from "./FichaAnimal";
 import FichaCompletaAnimal from "./FichaCompletaAnimal";
 import { useNotify } from "@/components/ConfirmDialog";
+import BotaoAcao from "@/components/BotaoAcao";
 
 // Opções do dropdown de filtro por situação. O value é a chave enviada à
 // action (server-side); o label é o texto exibido. Critério ÚNICO por vez.
@@ -73,14 +74,13 @@ export default function AnimaisLista({
           </h2>
           <div className={styles.listaToolbar}>
             {podeCriar && onNovo && (
-              <button
-                type="button"
-                className={styles.btnCardVisualizar}
+              <BotaoAcao
+                variante="create"
                 onClick={onNovo}
                 title="Cadastrar um novo animal"
               >
                 + Novo animal
-              </button>
+              </BotaoAcao>
             )}
             <select
               className={styles.filtroSelect}

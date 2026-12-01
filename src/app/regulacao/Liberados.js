@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import styles from "./Liberados.module.css";
 import BotaoEditar from "@/components/BotaoEditar";
 
@@ -19,10 +19,15 @@ export default function Liberados({
   applyFilters,
   handleUpdateBillingDate,
   handleEditOrder,
-  handleExportToExcelReleased,
+  onSelecionadosChange = null,
   loading,
 }) {
   const [selectedIds, setSelectedIds] = useState([]);
+
+  // Exportar vive na barra de filtros: a seleção da tabela é elevada ao pai.
+  useEffect(() => {
+    if (typeof onSelecionadosChange === "function") onSelecionadosChange(selectedIds);
+  }, [selectedIds, onSelecionadosChange]);
 
   // Garante que a lista de tipos de exames nunca fique undefined
   const tiposExameLista =
@@ -107,15 +112,6 @@ export default function Liberados({
             Total de registros: <strong>{releasedList.length}</strong>
           </p>
         </div>
-
-        <button
-          type="button"
-          className={styles.exportBtn}
-          onClick={() => handleExportToExcelReleased(selectedIds)}
-          disabled={selectedIds.length === 0}
-        >
-          📊 Exportar Selecionados ({selectedIds.length}) para Excel
-        </button>
       </div>
 
       {/* TABELA DE DADOS */}

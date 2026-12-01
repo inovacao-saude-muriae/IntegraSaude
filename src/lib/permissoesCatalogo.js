@@ -50,12 +50,12 @@ export const SERVICOS = {
 
 // ── 3. Perfis por módulo ────────────────────────────────────────────────────
 // Sem hierarquia rígida: cada perfil recebe um pacote explícito de permissões.
-// ADMINISTRADOR não herda automaticamente SUPERVISOR, e assim por diante.
+// ADMINISTRADOR não herda automaticamente de outro perfil, e assim por diante.
+// São exatamente TRÊS perfis atribuíveis: Administrador, Operador e Auditor.
+// As funcionalidades e permissões de cada módulo continuam as mesmas.
 export const PERFIS = {
   ADMINISTRADOR: 'ADMINISTRADOR',
-  SUPERVISOR: 'SUPERVISOR',
   OPERADOR: 'OPERADOR',
-  CONSULTA: 'CONSULTA',
   AUDITOR: 'AUDITOR',
 };
 
@@ -65,19 +65,10 @@ export const PERFIS_INFO = {
     descricao:
       'Gerencia configurações e operações do módulo. Não recebe acesso aos outros módulos nem à administração global de segurança.',
   },
-  [PERFIS.SUPERVISOR]: {
-    nome: 'Supervisor',
-    descricao:
-      'Acompanha processos, analisa solicitações e executa as aprovações expressamente autorizadas.',
-  },
   [PERFIS.OPERADOR]: {
     nome: 'Operador',
     descricao:
       'Executa as atividades operacionais do dia a dia: cadastrar, atualizar e registrar atendimentos.',
-  },
-  [PERFIS.CONSULTA]: {
-    nome: 'Consulta',
-    descricao: 'Somente visualização das informações e telas autorizadas.',
   },
   [PERFIS.AUDITOR]: {
     nome: 'Auditor',
@@ -300,13 +291,6 @@ const PACOTES = {
       dashboard: [V, EXP],
       auditoria: [V, EXP],
     },
-    [PERFIS.SUPERVISOR]: {
-      novo_pedido: [V, C, E],
-      lista_espera: [V, E, L, EXP],
-      liberados: [V, E, L],
-      financeiro: [V],
-      dashboard: [V, EXP],
-    },
     // Exclusão definitiva de pedido NÃO é padrão do Operador: cancelar
     // preserva o registro (status Cancelado) e é a operação do dia a dia.
     [PERFIS.OPERADOR]: {
@@ -314,12 +298,6 @@ const PACOTES = {
       lista_espera: [V, E, L],
       liberados: [V, E, L],
       financeiro: [V],
-      dashboard: [V],
-    },
-    [PERFIS.CONSULTA]: {
-      novo_pedido: [V],
-      lista_espera: [V],
-      liberados: [V],
       dashboard: [V],
     },
     [PERFIS.AUDITOR]: {
@@ -342,25 +320,11 @@ const PACOTES = {
       relatorios: [V, EXP],
       dashboard: [V, EXP],
     },
-    [PERFIS.SUPERVISOR]: {
-      pacientes: [V, C, E],
-      medicamentos: [V],
-      estoque: [V, E],
-      dispensacao: [V, C, D, EXP],
-      relatorios: [V, EXP],
-      dashboard: [V, EXP],
-    },
     [PERFIS.OPERADOR]: {
       pacientes: [V],
       medicamentos: [V],
       estoque: [V],
       dispensacao: [V, C, D],
-      dashboard: [V],
-    },
-    [PERFIS.CONSULTA]: {
-      pacientes: [V],
-      medicamentos: [V],
-      estoque: [V],
       dashboard: [V],
     },
     [PERFIS.AUDITOR]: {
@@ -389,17 +353,6 @@ const PACOTES = {
       acompanhamento: [V, E, EXP],
       rota: [V, C, E, EXP],
     },
-    [PERFIS.SUPERVISOR]: {
-      consulta: [V, EXP],
-      // Supervisor edita, mas NÃO exclui.
-      processo_judicial: [V, C, E],
-      catalogo_especialidades: [V, C, E, "inativar"],
-      catalogo_procedimentos: [V, C, E, "inativar", "vincular"],
-      movimentacoes: [V, C, E],
-      documentos: [V, EXP],
-      acompanhamento: [V, E, EXP],
-      rota: [V, C, E, EXP],
-    },
     [PERFIS.OPERADOR]: {
       consulta: [V],
       // Operador cadastra e corrige; exclusão não é dele.
@@ -410,13 +363,6 @@ const PACOTES = {
       movimentacoes: [V, C, E],
       documentos: [V, C],
       rota: [V, C, E],
-    },
-    [PERFIS.CONSULTA]: {
-      consulta: [V],
-      processo_judicial: [V],
-      rota: [V],
-      catalogo_especialidades: [V],
-      catalogo_procedimentos: [V],
     },
     [PERFIS.AUDITOR]: {
       consulta: [V, EXP],
@@ -439,22 +385,10 @@ const PACOTES = {
       prontuario: [V, EXP],
       dashboard: [V, EXP],
     },
-    [PERFIS.SUPERVISOR]: {
-      novo_pedido: [V, C, E],
-      servicos: [V, E, EXP, "inativar"],
-      agendas: [V, C, E, X],
-      prontuario: [V, EXP],
-      dashboard: [V, EXP],
-    },
     [PERFIS.OPERADOR]: {
       novo_pedido: [V],
       servicos: [V],
       agendas: [V, C, E],
-      dashboard: [V],
-    },
-    [PERFIS.CONSULTA]: {
-      servicos: [V],
-      agendas: [V],
       dashboard: [V],
     },
     [PERFIS.AUDITOR]: {
@@ -483,16 +417,6 @@ const PACOTES = {
       tutores: [V, C, E, X],
       dashboard: [V, EXP],
     },
-    [PERFIS.SUPERVISOR]: {
-      procedimentos: [V, C, E],
-      zoonoses: [V, C, E],
-      denuncias: [V, C, E],
-      agenda: [V, C, E],
-      animais: [V, C, E],
-      termos: [V, C, EXP],
-      tutores: [V, C, E],
-      dashboard: [V, EXP],
-    },
     [PERFIS.OPERADOR]: {
       procedimentos: [V, C, E],
       zoonoses: [V, C, E],
@@ -501,16 +425,6 @@ const PACOTES = {
       animais: [V, C, E],
       termos: [V, C, EXP],
       tutores: [V, C, E],
-      dashboard: [V],
-    },
-    [PERFIS.CONSULTA]: {
-      procedimentos: [V],
-      zoonoses: [V],
-      denuncias: [V],
-      agenda: [V],
-      animais: [V],
-      termos: [V],
-      tutores: [V],
       dashboard: [V],
     },
     [PERFIS.AUDITOR]: {
@@ -541,23 +455,9 @@ const PACOTES = {
       auditoria: [V, EXP],
       unidades: [V, C, E, X],
     },
-    [PERFIS.SUPERVISOR]: {
-      painel: [V],
-      indicadores: [V, EXP],
-      usuarios: [V],
-      acessos: [V],
-      pessoas: [V],
-      relatorios: [V, EXP],
-      auditoria: [V, EXP],
-      unidades: [V, E],
-    },
     [PERFIS.OPERADOR]: {
       painel: [V],
       indicadores: [V],
-      relatorios: [V],
-    },
-    [PERFIS.CONSULTA]: {
-      painel: [V],
       relatorios: [V],
     },
     [PERFIS.AUDITOR]: {

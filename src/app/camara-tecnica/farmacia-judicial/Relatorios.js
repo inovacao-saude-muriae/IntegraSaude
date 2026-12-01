@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import * as XLSX from 'xlsx';
+import { FileDown } from 'lucide-react';
+import BotaoAcao from '@/components/BotaoAcao';
 import styles from './Relatorios.module.css';
 import {
   getRelatorioEntradas,
@@ -194,9 +196,9 @@ export default function TabRelatorios() {
               <small>{dados.length} {cfg.unidade} · {textoPeriodo}</small>
             </div>
             <div className={styles.actionsGroup}>
-              <button type="button" onClick={cfg.exportar} className={styles.excelBtn}>
-                Exportar Excel
-              </button>
+              <BotaoAcao variante="export" onClick={cfg.exportar}>
+                <FileDown size={16} /> Exportar Excel
+              </BotaoAcao>
             </div>
           </div>
 

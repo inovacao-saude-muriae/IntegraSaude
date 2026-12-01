@@ -460,6 +460,9 @@
   gap: 0.75rem;
   align-items: center;
   min-width: 0;
+  /* Respiro entre o separador do cabeçalho e a barra de busca. */
+  margin-top: 1rem;
+  margin-bottom: 1.25rem;
 }
 
 .searchBox {
@@ -585,6 +588,8 @@
   border: 1px solid #e2e8f0;
   border-radius: 10px;
   min-width: 0;
+  /* Espaçamento entre a barra de filtros e a tabela. */
+  margin-top: 0.25rem;
 }
 
 /* Larguras proporcionais das 6 colunas (fonte única do dimensionamento). */

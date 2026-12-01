@@ -8,6 +8,8 @@ import "@/components/cadastros/padraoCadastro.css";
 import { buscarCep } from "@/lib/viacep";
 import { useConfirm, useNotify } from "@/components/ConfirmDialog";
 import BotaoEditar from "@/components/BotaoEditar";
+import BotaoAcao from "@/components/BotaoAcao";
+import BarraAcoesCadastro from "@/components/cadastros/BarraAcoesCadastro";
 import { documentoPaciente } from "@/app/regulacao/constants";
 import { isCpfProvisorio, DATA_NASC_PLACEHOLDER } from "@/lib/cpf";
 import { mascararTelefone as maskTelefone } from "@/lib/telefone";
@@ -528,23 +530,19 @@ export default function CadastroPessoas({
 
       {/* CARD ÚNICO: BUSCA + DADOS DA PESSOA */}
       <form onSubmit={salvar} className={`${styles.card} ${styles.formCard}`}>
-        <div className={styles.cardHeaderRow}>
-          <h2 className={styles.cardHeaderTitle}>{tituloForm}</h2>
-          <div className={styles.headerAcoes}>
-            {podeImportar && (
-              <button
-                type="button"
-                className={styles.btnAdicionar}
-                onClick={() => setImportarAberto(true)}
-              >
-                <Upload size={16} /> Importar Excel
-              </button>
-            )}
-            <button type="button" className={styles.btnAdicionar} onClick={novoCadastro}>
-              Adicionar novo
-            </button>
-          </div>
-        </div>
+        <BarraAcoesCadastro>
+          {podeImportar && (
+            <BotaoAcao
+              variante="import"
+              onClick={() => setImportarAberto(true)}
+            >
+              <Upload size={16} /> Importar Excel
+            </BotaoAcao>
+          )}
+          <BotaoAcao variante="create" onClick={novoCadastro}>
+            Adicionar novo
+          </BotaoAcao>
+        </BarraAcoesCadastro>
 
         {/* Situação cadastral da pessoa carregada (fonte única entre módulos) */}
         {pessoaSelecionada && !editavel && (

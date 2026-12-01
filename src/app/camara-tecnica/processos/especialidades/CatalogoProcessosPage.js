@@ -21,6 +21,7 @@ import { useCallback, useEffect, useState } from "react";
 import "@/components/cadastros/padraoCadastro.css";
 import { useConfirm, useNotify } from "@/components/ConfirmDialog";
 import BotaoEditar from "@/components/BotaoEditar";
+import BotaoAcao from "@/components/BotaoAcao";
 import FiltroSituacao from "@/components/cadastros/FiltroSituacao";
 import StatusRegistro from "@/components/cadastros/StatusRegistro";
 import { situacaoRegistro, passaSituacaoOperacional } from "@/components/cadastros/situacaoCadastro";
@@ -322,13 +323,12 @@ export default function CatalogoProcessosPage({
 
         {/* AÇÃO PRINCIPAL — cadastro de um novo registro */}
         <div className="cadBarraAcoes">
-          <button
-            type="button"
-            className="cadBtnAdicionar"
+          <BotaoAcao
+            variante="create"
             onClick={() => setForm({ ...FORM_VAZIO, isFormActive: true })}
           >
             Adicionar novo
-          </button>
+          </BotaoAcao>
         </div>
 
         {/* FORMULÁRIO */}

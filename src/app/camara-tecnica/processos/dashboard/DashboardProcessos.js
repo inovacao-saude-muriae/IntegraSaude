@@ -10,7 +10,6 @@ import {
   obterDashboardProcessos,
   obterCatalogoDashboardProcessos,
 } from "./actions";
-import consultaStyles from "../ConsultarProcessos.module.css";
 import styles from "./DashboardProcessos.module.css";
 
 // O filtro por procedimento/especialidade usa o NOME: processos antigos podem
@@ -143,16 +142,10 @@ export default function DashboardProcessos() {
   const semDados = dados && ind && ind.totalProcessos === 0;
 
   return (
-    <div className={consultaStyles.container}>
-      <div className={consultaStyles.mainWrapper}>
-        <h2 className={styles.titulo}>Dashboard de Processos Judiciais</h2>
-        <p className={styles.subtitulo}>
-          Indicadores de Procedimentos Cirúrgicos e Bloqueios Judiciais calculados
-          diretamente no banco de dados.
-        </p>
-
+    <div className={styles.container}>
+      <div className={styles.mainWrapper}>
         {erro && (
-          <div className={consultaStyles.avisoErro} role="alert">
+          <div className={styles.avisoErro} role="alert">
             {erro}
             <button type="button" onClick={() => setErro("")} aria-label="Fechar">
               ×
@@ -161,32 +154,13 @@ export default function DashboardProcessos() {
         )}
 
         {/* ── 1. FILTROS GERAIS ───────────────────────────────────────────── */}
-        <form className={consultaStyles.cardFiltros} onSubmit={filtrar}>
-          <div className={consultaStyles.cardFiltrosHeader}>
-            <h4>Filtros do Dashboard</h4>
+        <form className={styles.cardFiltros} onSubmit={filtrar}>
+          <div className={styles.cardFiltrosHeader}>
+            <h2>FILTROS DO DASHBOARD</h2>
           </div>
 
-          <div className={`${consultaStyles.gridFiltros} ${styles.gridDashboard}`}>
-            <div className={`${consultaStyles.fieldGroup} ${styles.colPeriodo}`}>
-              <label>Período do cadastro</label>
-              <div className={consultaStyles.periodo}>
-                <input
-                  type="date"
-                  value={filtros.dataInicio}
-                  onChange={(e) => alterarFiltro("dataInicio", e.target.value)}
-                  aria-label="Data inicial do cadastro"
-                />
-                <span>até</span>
-                <input
-                  type="date"
-                  value={filtros.dataFim}
-                  onChange={(e) => alterarFiltro("dataFim", e.target.value)}
-                  aria-label="Data final do cadastro"
-                />
-              </div>
-            </div>
-
-            <div className={`${consultaStyles.fieldGroup} ${styles.colEspecialidade}`}>
+          <div className={styles.gridFiltros}>
+            <div className={`${styles.campoFiltro} ${styles.colEspecialidade}`}>
               <label>Especialidade</label>
               <select
                 value={filtros.especialidade}
@@ -201,7 +175,7 @@ export default function DashboardProcessos() {
               </select>
             </div>
 
-            <div className={`${consultaStyles.fieldGroup} ${styles.colProcedimento}`}>
+            <div className={`${styles.campoFiltro} ${styles.colProcedimento}`}>
               <label>Procedimento</label>
               <select
                 value={filtros.procedimento}
@@ -216,7 +190,7 @@ export default function DashboardProcessos() {
               </select>
             </div>
 
-            <div className={`${consultaStyles.fieldGroup} ${styles.colStatus}`}>
+            <div className={`${styles.campoFiltro} ${styles.colStatus}`}>
               <label>Status do Processo</label>
               <select
                 value={filtros.status}
@@ -228,7 +202,7 @@ export default function DashboardProcessos() {
               </select>
             </div>
 
-            <div className={`${consultaStyles.fieldGroup} ${styles.colBloqueio}`}>
+            <div className={`${styles.campoFiltro} ${styles.colBloqueio}`}>
               <label>Possui Bloqueio</label>
               <select
                 value={filtros.possuiBloqueio}
@@ -240,127 +214,213 @@ export default function DashboardProcessos() {
               </select>
             </div>
 
-            <div className={`${consultaStyles.filtrosAcoes} ${styles.acoesDashboard}`}>
-              <button type="submit" className={consultaStyles.btnPrimario} disabled={carregando}>
-                <Filter size={16} strokeWidth={2.5} aria-hidden="true" />
-                {carregando ? "Filtrando…" : "Filtrar"}
-              </button>
-              <button
-                type="button"
-                className={consultaStyles.btnGhost}
-                onClick={limpar}
-                disabled={carregando}
-              >
-                Limpar filtros
-              </button>
+            <div className={`${styles.campoPeriodo} ${styles.colPeriodo}`}>
+              <span className={styles.rotuloPeriodo}>Período do cadastro</span>
+              <div className={styles.periodo}>
+                <input
+                  type="date"
+                  value={filtros.dataInicio}
+                  onChange={(e) => alterarFiltro("dataInicio", e.target.value)}
+                  aria-label="Data inicial do cadastro"
+                />
+                <span className={styles.ate}>até</span>
+                <input
+                  type="date"
+                  value={filtros.dataFim}
+                  onChange={(e) => alterarFiltro("dataFim", e.target.value)}
+                  aria-label="Data final do cadastro"
+                />
+              </div>
             </div>
+          </div>
+
+          <div className={styles.acoesFiltros}>
+            <button type="submit" className={styles.btnPrimario} disabled={carregando}>
+              <Filter size={16} strokeWidth={2.5} aria-hidden="true" />
+              {carregando ? "Filtrando…" : "Filtrar"}
+            </button>
+            <button
+              type="button"
+              className={styles.btnGhost}
+              onClick={limpar}
+              disabled={carregando}
+            >
+              Limpar filtros
+            </button>
           </div>
         </form>
 
         {/* ── CARREGANDO ──────────────────────────────────────────────────── */}
         {carregando && !dados && (
-          <div className={consultaStyles.estadoInicial}>
+          <div className={styles.estadoInicial}>
             <div className={styles.spinner} aria-hidden="true" />
-            <h3>Carregando indicadores…</h3>
+            <p>Carregando indicadores…</p>
           </div>
         )}
 
         {/* ── SEM DADOS PARA OS FILTROS ───────────────────────────────────── */}
         {!carregando && semDados && (
-          <div className={consultaStyles.estadoInicial}>
+          <div className={styles.estadoInicial}>
             <SearchX size={44} strokeWidth={1.5} aria-hidden="true" />
             <h3>Nenhum processo encontrado</h3>
             <p>Nenhum processo corresponde aos filtros selecionados.</p>
           </div>
         )}
 
+        {/* Indicadores com o conjunto vazio: os cards continuam visíveis com 0
+            para o dashboard não desaparecer quando o filtro não acha nada. */}
+        {!carregando && semDados && (
+          <div className={styles.cardsGrid}>
+            <Card titulo="Total de processos" valor={0} />
+            <Card titulo="Processos ativos" valor={0} tom="ativo" />
+            <Card titulo="Processos inativos" valor={0} tom="inativo" />
+            <Card titulo="Processos com bloqueio" valor={0} />
+            <Card titulo="Percentual com bloqueio" valor="0%" />
+            <Card titulo="Valor total dos bloqueios" valor={formatarMoeda("0")} tom="financeiro" />
+            <Card titulo="Processos sem bloqueio" valor={0} />
+            <Card
+              titulo="Ticket médio de bloqueio por processo"
+              valor={formatarMoeda("0")}
+              tom="financeiro"
+            />
+          </div>
+        )}
+
         {/* ── 2. INDICADORES PRINCIPAIS ───────────────────────────────────── */}
         {dados && !semDados && (
           <>
-            <div className={styles.cardsGrid}>
-              <Card titulo="Total de processos" valor={ind.totalProcessos} />
-              <Card titulo="Processos ativos" valor={ind.ativos} tom="ativo" />
-              <Card titulo="Processos inativos" valor={ind.inativos} tom="inativo" />
-              <Card titulo="Processos com bloqueio" valor={ind.processosComBloqueio} />
-              <Card
-                titulo="Percentual com bloqueio"
-                valor={`${String(ind.percentualComBloqueio).replace(".", ",")}%`}
-              />
-              <Card titulo="Valor total dos bloqueios" valor={formatarMoeda(ind.valorTotalBloqueios)} tom="financeiro" />
-            </div>
+            {/* ── 2. INDICADORES PRINCIPAIS ───────────────────────────────── */}
+            <section className={styles.secao}>
+              <h2 className={styles.secaoTitulo}>Indicadores principais</h2>
+              <div className={styles.cardsGrid}>
+                <Card titulo="Total de processos" valor={ind.totalProcessos} nota="Processos cadastrados" />
+                <Card titulo="Processos ativos" valor={ind.ativos} nota="Em andamento" tom="ativo" />
+                <Card titulo="Processos inativos" valor={ind.inativos} nota="Encerrados" tom="inativo" />
+                <Card titulo="Processos com bloqueio" valor={ind.processosComBloqueio} nota="Com bloqueio judicial" />
+                <Card
+                  titulo="Percentual com bloqueio"
+                  valor={`${String(ind.percentualComBloqueio).replace(".", ",")}%`}
+                  nota="Sobre o total"
+                />
+                <Card
+                  titulo="Valor total dos bloqueios"
+                  valor={formatarMoeda(ind.valorTotalBloqueios)}
+                  nota="Soma dos bloqueios"
+                  tom="financeiro"
+                />
+                <Card titulo="Processos sem bloqueio" valor={ind.processosSemBloqueio} nota="Sem bloqueio judicial" />
+                <Card
+                  titulo="Ticket médio de bloqueio por processo"
+                  valor={formatarMoeda(ind.ticketMedioPorProcesso)}
+                  nota="Valor por processo"
+                  tom="financeiro"
+                />
+              </div>
+            </section>
 
-            {/* ── 3. EVOLUÇÃO MENSAL + PROCESSOS POR PROCEDIMENTO (lado a lado) ── */}
-            <div className={styles.graficosGrid}>
-              <section className={styles.painel}>
-                <h3 className={styles.painelTitulo}>Evolução mensal</h3>
-                <p className={styles.painelNota}>
-                  Processos pelo mês do <strong>cadastro</strong>; bloqueios pelo mês da{" "}
-                  <strong>data do bloqueio</strong>.
-                </p>
-                {dados.evolucao.length === 0 ? (
-                  <p className={styles.vazio}>Sem registros no período.</p>
-                ) : (
+            {/* ── 3. DEMANDA E EVOLUÇÃO MENSAL ────────────────────────────── */}
+            <section className={styles.secao}>
+              <h2 className={styles.secaoTitulo}>Demanda e evolução mensal</h2>
+              <div className={styles.graficosGrid}>
+                <Painel
+                  titulo="Evolução mensal"
+                  nota="Processos pelo mês do cadastro; bloqueios pelo mês da data do bloqueio"
+                  vazio={dados.evolucao.length === 0}
+                >
                   <GraficoLinhas dados={dados.evolucao} />
-                )}
-              </section>
+                </Painel>
+                <Painel
+                  titulo="Processos por procedimento"
+                  nota="10 procedimentos com mais processos"
+                  vazio={dados.porProcedimento.length === 0}
+                >
+                  <GraficoBarras
+                    dados={dados.porProcedimento}
+                    rotuloValor={(v) => String(v)}
+                    onClique={(nome) => {
+                      const novos = { ...filtros, procedimento: nome };
+                      setFiltros(novos);
+                      carregar(novos);
+                    }}
+                  />
+                </Painel>
+              </div>
+            </section>
 
-              <section className={styles.painel}>
-                <h3 className={styles.painelTitulo}>Processos por procedimento</h3>
-                <GraficoBarras
-                  dados={dados.porProcedimento}
-                  rotuloValor={(v) => String(v)}
-                  onClique={(nome) => {
-                    const novos = { ...filtros, procedimento: nome };
-                    setFiltros(novos);
-                    carregar(novos);
-                  }}
-                />
-              </section>
-            </div>
+            {/* ── 4. BLOQUEIOS ────────────────────────────────────────────── */}
+            <section className={styles.secao}>
+              <h2 className={styles.secaoTitulo}>Bloqueios judiciais</h2>
+              <div className={styles.graficosGrid}>
+                <Painel
+                  titulo="Bloqueios por procedimento"
+                  nota="Valor acumulado em R$ por procedimento"
+                  vazio={dados.bloqueiosPorProcedimento.length === 0}
+                >
+                  <GraficoBarras
+                    dados={dados.bloqueiosPorProcedimento.map((b) => ({
+                      nome: b.nome,
+                      quantidade: Number(b.valor),
+                    }))}
+                    rotuloValor={(v) => formatarMoeda(v)}
+                    onClique={(nome) => {
+                      const novos = { ...filtros, procedimento: nome };
+                      setFiltros(novos);
+                      carregar(novos);
+                    }}
+                  />
+                </Painel>
+                <Painel
+                  titulo="Bloqueios por faixa de valor"
+                  nota="Quantidade de bloqueios em cada faixa"
+                  vazio={(dados.faixasValor || []).length === 0}
+                >
+                  <GraficoBarras
+                    dados={(dados.faixasValor || []).map((f) => ({
+                      nome: f.nome,
+                      quantidade: f.quantidade,
+                    }))}
+                    rotuloValor={(v) => String(v)}
+                  />
+                </Painel>
+              </div>
+            </section>
 
-            {/* ── 4. GRÁFICOS POR PROCEDIMENTO E ESPECIALIDADE ─────────────── */}
-            <div className={styles.graficosGrid}>
-              <section className={styles.painel}>
-                <h3 className={styles.painelTitulo}>Processos por especialidade</h3>
-                <GraficoBarras
-                  dados={dados.porEspecialidade}
-                  rotuloValor={(v) => String(v)}
-                  onClique={(nome) => {
-                    const novos = { ...filtros, especialidade: nome, procedimento: "" };
-                    setFiltros(novos);
-                    carregar(novos);
-                  }}
-                />
-              </section>
+            {/* ── 5. DISTRIBUIÇÃO DOS PROCESSOS ───────────────────────────── */}
+            <section className={styles.secao}>
+              <h2 className={styles.secaoTitulo}>Distribuição dos processos</h2>
+              <div className={styles.graficosGrid}>
+                <Painel
+                  titulo="Processos por especialidade"
+                  nota="10 especialidades com mais processos"
+                  vazio={dados.porEspecialidade.length === 0}
+                >
+                  <GraficoBarras
+                    dados={dados.porEspecialidade}
+                    rotuloValor={(v) => String(v)}
+                    onClique={(nome) => {
+                      const novos = { ...filtros, especialidade: nome, procedimento: "" };
+                      setFiltros(novos);
+                      carregar(novos);
+                    }}
+                  />
+                </Painel>
+                <Painel
+                  titulo="Situação dos processos"
+                  nota="Status cadastrados"
+                  vazio={dados.porStatus.length === 0}
+                >
+                  <GraficoRosca dados={dados.porStatus} />
+                </Painel>
+              </div>
+            </section>
 
-              <section className={styles.painel}>
-                <h3 className={styles.painelTitulo}>Situação dos processos</h3>
-                <GraficoRosca dados={dados.porStatus} />
-              </section>
-
-              <section className={styles.painel}>
-                <h3 className={styles.painelTitulo}>Bloqueios por procedimento</h3>
-                <p className={styles.painelNota}>Valor acumulado em R$ por procedimento.</p>
-                <GraficoBarras
-                  dados={dados.bloqueiosPorProcedimento.map((b) => ({
-                    nome: b.nome,
-                    quantidade: Number(b.valor),
-                  }))}
-                  rotuloValor={(v) => formatarMoeda(v)}
-                  onClique={(nome) => {
-                    const novos = { ...filtros, procedimento: nome };
-                    setFiltros(novos);
-                    carregar(novos);
-                  }}
-                />
-              </section>
-            </div>
-
-            {/* ── 5. INDICADORES FINANCEIROS E COMPLEMENTARES ──────────────── */}
-            <section className={styles.painel}>
-              <h3 className={styles.painelTitulo}>Indicadores complementares</h3>
-              <div className={styles.complementares}>
+            {/* ── 6. INDICADORES COMPLEMENTARES ───────────────────────────── */}
+            <section className={styles.secao}>
+              <h2 className={styles.secaoTitulo}>Indicadores complementares</h2>
+              <div className={styles.painel}>
+                <div className={styles.complementares}>
                 <Linha rotulo="Quantidade total de bloqueios" valor={ind.totalBloqueios} />
+                <Linha rotulo="Maior bloqueio registrado" valor={formatarMoeda(ind.maiorBloqueio)} />
                 <Linha
                   rotulo="Média de bloqueios por processo com bloqueio"
                   valor={String(ind.mediaBloqueiosPorProcesso).replace(".", ",")}
@@ -378,6 +438,27 @@ export default function DashboardProcessos() {
                   valor={ind.procedimentoMaiorValorBloqueios || "—"}
                 />
                 <Linha rotulo="Pacientes distintos vinculados" valor={ind.pacientesDistintos} />
+                <Linha
+                  rotulo="Pacientes com mais de um processo"
+                  valor={ind.pacientesComMaisDeUmProcesso}
+                />
+                <Linha
+                  rotulo="Média de dias até o primeiro bloqueio"
+                  valor={
+                    ind.diasMediosAtePrimeiroBloqueio === null
+                      ? "—"
+                      : `${String(ind.diasMediosAtePrimeiroBloqueio).replace(".", ",")} dias`
+                  }
+                />
+                <Linha
+                  rotulo="Idade média dos processos ativos"
+                  valor={
+                    ind.idadeMediaDiasAtivos === null
+                      ? "—"
+                      : `${String(ind.idadeMediaDiasAtivos).replace(".", ",")} dias`
+                  }
+                />
+                </div>
               </div>
             </section>
           </>
@@ -393,6 +474,20 @@ function Card({ titulo, valor, nota, tom = "" }) {
       <span className={styles.cardTitulo}>{titulo}</span>
       <strong className={styles.cardValor}>{valor}</strong>
       {nota && <span className={styles.cardNota}>{nota}</span>}
+    </div>
+  );
+}
+
+// Painel de gráfico: título interno + nota, no mesmo padrão do Dashboard da
+// Regulação (evita repetir a marcação em cada gráfico).
+function Painel({ titulo, nota, vazio, children }) {
+  return (
+    <div className={styles.painel}>
+      <div className={styles.painelTopo}>
+        <h3 className={styles.painelTitulo}>{titulo}</h3>
+        {nota ? <span className={styles.painelNota}>{nota}</span> : null}
+      </div>
+      {vazio ? <div className={styles.vazio}>Sem dados para os filtros selecionados.</div> : children}
     </div>
   );
 }

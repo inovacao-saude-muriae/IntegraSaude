@@ -28,6 +28,34 @@ const NOME_MES = {
 
 const LISTA_COTAS_OFICIAIS = ['SUS', 'Credenciamento', 'OCI'];
 
+// Cotas que cada categoria (Tipo de Exame) realmente possui. Regra de negócio
+// do Financeiro: a tela mostra apenas as cotas da categoria selecionada.
+// Categoria fora do mapa mantém as três cotas (comportamento anterior).
+const COTAS_POR_CATEGORIA = {
+  CINTILOGRAFIA: ['SUS'],
+  RESSONANCIA: ['Credenciamento', 'SUS', 'OCI'],
+  TOMOGRAFIA: ['SUS', 'Credenciamento'],
+};
+
+const chaveCategoria = (nome) =>
+  String(nome ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '');
+
+/** Cotas da categoria, na ordem oficial (SUS, Credenciamento, OCI). */
+const cotasDaCategoria = (nome) => {
+  const chave = chaveCategoria(nome);
+  const achada =
+    COTAS_POR_CATEGORIA[chave] ||
+    COTAS_POR_CATEGORIA[
+      Object.keys(COTAS_POR_CATEGORIA).find((k) => chave.includes(k)) || ''
+    ];
+  if (!achada) return LISTA_COTAS_OFICIAIS;
+  return LISTA_COTAS_OFICIAIS.filter((c) => achada.includes(c));
+};
+
 const LISTA_CIDADES = [
   'ALÉM PARAÍBA',
   'LEOPOLDINA-CATAGUASES',
@@ -169,19 +197,22 @@ export default function Financeiro({
     String(Number(currentYearStr) + 2),
   ];
 
+  // Categoria selecionada: orçamento e consumo próprios, nunca misturados.
+  const categoriaSelecionada = (tiposExame || []).find(
+    (t) => String(t.id) === String(finTipoExameId),
+  ) || null;
+
   // ── Detalhes por cota da categoria selecionada ─────────────────────────
-  const detalhesPorCota = LISTA_COTAS_OFICIAIS.map((tipoCota) => {
+  // Só as cotas que a categoria realmente possui (Cintilografia: SUS;
+  // Ressonância: Credenciamento, SUS, OCI; Tomografia: SUS, Credenciamento).
+  const cotasDaSelecionada = cotasDaCategoria(categoriaSelecionada?.nome);
+  const detalhesPorCota = cotasDaSelecionada.map((tipoCota) => {
     const d = calculateMonthQuotaDetails(tipoCota, activeYear, activeMonth) || {
       totalLimit: 0, totalUsed: 0, available: 0,
     };
     const pct = d.totalLimit > 0 ? (d.totalUsed / d.totalLimit) * 100 : 0;
     return { tipoCota, ...d, pct };
   });
-
-  // Categoria selecionada: orçamento e consumo próprios, nunca misturados.
-  const categoriaSelecionada = (tiposExame || []).find(
-    (t) => String(t.id) === String(finTipoExameId),
-  ) || null;
   const consumoCategoria = categoriaSelecionada
     ? calcularConsumoCategoria(categoriaSelecionada.id, activeYear, activeMonth) || {
         totalUsed: 0, liberados: 0,

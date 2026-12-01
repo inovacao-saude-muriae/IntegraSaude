@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { useConfirm } from '@/components/ConfirmDialog';
 import { normalizarNomeCaixaAlta } from '@/lib/nomeCaixaAlta';
+import BotaoAcao from '@/components/BotaoAcao';
+import BarraAcoesCadastro from '@/components/cadastros/BarraAcoesCadastro';
 import styles from './Medicamentos.module.css';
 
 const UNIDADES = ['mg', 'ml'];
@@ -140,15 +142,12 @@ export default function TabMedicamentos({
 
   return (
     <div className={styles.card}>
-      <div className={styles.headerRow}>
-        <h3 className={styles.sectionTitle}>Medicamentos do Catálogo</h3>
-        <div className={styles.headerAcoes}>
-          {acaoImportar}
-          <button type="button" className={styles.addBtn} onClick={abrirNovo}>
-            Cadastrar medicamento
-          </button>
-        </div>
-      </div>
+      <BarraAcoesCadastro>
+        {acaoImportar}
+        <BotaoAcao variante="create" onClick={abrirNovo}>
+          Cadastrar medicamento
+        </BotaoAcao>
+      </BarraAcoesCadastro>
 
       {loading ? (
         <div className={styles.loadingBox}>Carregando medicamentos...</div>

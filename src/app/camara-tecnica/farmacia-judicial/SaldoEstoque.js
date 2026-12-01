@@ -3,6 +3,9 @@
 import { useMemo, useState } from 'react';
 import * as XLSX from 'xlsx';
 import Pagination from '@/components/Pagination';
+import BotaoAcao from '@/components/BotaoAcao';
+import BarraAcoesCadastro from '@/components/cadastros/BarraAcoesCadastro';
+import { FileDown } from 'lucide-react';
 import styles from './SaldoEstoque.module.css';
 
 const LOTE_VAZIO = {
@@ -302,38 +305,20 @@ export default function TabSaldoEstoque({
 
   return (
     <div className={styles.card}>
-      <div className={styles.headerRow}>
-        <h3 className={styles.sectionTitle}>Estoque de Medicamentos</h3>
+      <BarraAcoesCadastro>
+        <BotaoAcao
+          variante="export"
+          onClick={exportarEstoqueEAjustesExcel}
+          disabled={loading || estoqueAgrupado.length === 0}
+        >
+          <FileDown size={16} />
+          <span>Exportar Excel</span>
+        </BotaoAcao>
 
-        {/* BOTÃO DE EXPORTAR CONSOLIDADO (SALDO + AJUSTES) E REGISTRAR ENTRADA */}
-        <div style={{ display: 'flex', gap: '0.5rem' }}>
-          <button
-            type="button"
-            className={styles.exportExcelBtn}
-            onClick={exportarEstoqueEAjustesExcel}
-            disabled={loading || estoqueAgrupado.length === 0}
-          >
-            <svg
-              className={styles.exportIcon}
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-              <polyline points="7 10 12 15 17 10" />
-              <line x1="12" y1="15" x2="12" y2="3" />
-            </svg>
-            <span>Exportar Excel</span>
-          </button>
-
-          <button type="button" className={styles.addBtn} onClick={abrirEntrada}>
-            Cadastrar nova entrada
-          </button>
-        </div>
-      </div>
+        <BotaoAcao variante="create" onClick={abrirEntrada}>
+          Cadastrar nova entrada
+        </BotaoAcao>
+      </BarraAcoesCadastro>
 
       {loading ? (
         <div className={styles.loadingBox}>Carregando estoque...</div>

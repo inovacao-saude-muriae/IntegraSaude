@@ -123,6 +123,9 @@ export async function obterDashboardProcessos(filtros = {}) {
       evolucaoBloqueios,
       bloqueiosPorProcedimento,
       maiorValorProcedimento,
+      operacionais,
+      faixasValor,
+      pacientesRepetidos,
     ] = await Promise.all([
       // 1-4. Totais (processos DISTINTOS; bloqueios apenas sinalizados).
       prisma.$queryRaw(Prisma.sql`
@@ -147,7 +150,8 @@ export async function obterDashboardProcessos(filtros = {}) {
           COUNT(b.id)::int AS total_bloqueios,
           COALESCE(SUM(b.valor), 0)::text AS valor_total,
           COUNT(DISTINCT b.processo_id)::int AS processos_com_bloqueio,
-          COALESCE(AVG(b.valor), 0)::text AS valor_medio
+          COALESCE(AVG(b.valor), 0)::text AS valor_medio,
+          COALESCE(MAX(b.valor), 0)::text AS valor_maximo
         FROM (${idsFiltrados}) f
         LEFT JOIN public.processos_bloqueios b ON b.processo_id = f.id`),
       // Gráfico: processos por procedimento (nomes reais do catálogo).
@@ -188,10 +192,53 @@ export async function obterDashboardProcessos(filtros = {}) {
         FROM (${idsFiltrados}) f
         JOIN public.processos_bloqueios b ON b.processo_id = f.id
         GROUP BY 1 ORDER BY SUM(b.valor) DESC LIMIT 1`),
+      // Indicadores operacionais: pendência de bloqueio, tempo até o PRIMEIRO
+      // bloqueio (data do bloqueio menos o dia local do cadastro, em dias
+      // inteiros) e idade média dos processos ativos.
+      prisma.$queryRaw(Prisma.sql`
+        SELECT
+          COUNT(*) FILTER (
+            WHERE NOT EXISTS (SELECT 1 FROM public.processos_bloqueios b WHERE b.processo_id = f.id)
+          )::int AS sem_bloqueio,
+          COALESCE(AVG(pb.primeiro - (f.created_at - interval '3 hours')::date), 0)::text AS dias_ate_primeiro,
+          COUNT(pb.primeiro)::int AS com_primeiro,
+          COALESCE(
+            AVG(EXTRACT(EPOCH FROM (now() - f.created_at)) / 86400.0)
+              FILTER (WHERE f.status = 'ATIVO' OR f.status IS NULL), 0
+          )::text AS idade_media_ativos
+        FROM (${idsFiltrados}) f
+        LEFT JOIN LATERAL (
+          SELECT MIN(b.data_bloqueio) AS primeiro
+          FROM public.processos_bloqueios b WHERE b.processo_id = f.id
+        ) pb ON true`),
+      // Distribuição dos bloqueios por faixa de valor (ordem crescente da faixa).
+      prisma.$queryRaw(Prisma.sql`
+        SELECT CASE
+                 WHEN b.valor < 1000 THEN 'Até R$ 1 mil'
+                 WHEN b.valor < 5000 THEN 'R$ 1 mil a 5 mil'
+                 WHEN b.valor < 20000 THEN 'R$ 5 mil a 20 mil'
+                 ELSE 'Acima de R$ 20 mil'
+               END AS faixa,
+               COUNT(b.id)::int AS quantidade,
+               COALESCE(SUM(b.valor), 0)::text AS valor,
+               MIN(b.valor) AS ordem
+        FROM public.processos_bloqueios b
+        WHERE b.processo_id IN (SELECT id FROM (${idsFiltrados}) x)
+        GROUP BY 1 ORDER BY ordem`),
+      // Pacientes com mais de um processo no conjunto filtrado.
+      prisma.$queryRaw(Prisma.sql`
+        SELECT COUNT(*)::int AS quantidade FROM (
+          SELECT p.pessoa_cpf
+          FROM public.processos_judiciais p
+          WHERE p.id IN (SELECT id FROM (${idsFiltrados}) x)
+            AND p.pessoa_cpf IS NOT NULL
+          GROUP BY 1 HAVING COUNT(*) > 1
+        ) y`),
     ]);
 
     const t = totais[0] || {};
     const bl = bloqueios[0] || {};
+    const op = operacionais[0] || {};
     const totalProcessos = Number(t.total || 0);
     const comBloqueio = Number(t.com_bloqueio || 0);
     const totalBloqueios = Number(bl.total_bloqueios || 0);
@@ -228,6 +275,22 @@ export async function obterDashboardProcessos(filtros = {}) {
         pacientesDistintos: pacientes.length,
         procedimentoMaisProcessos: porProcedimento[0]?.nome || null,
         procedimentoMaiorValorBloqueios: maiorValorProcedimento[0]?.nome || null,
+        // Operacionais e de distribuição.
+        processosSemBloqueio: Number(op.sem_bloqueio || 0),
+        diasMediosAtePrimeiroBloqueio:
+          Number(op.com_primeiro || 0) > 0
+            ? Number(Number(op.dias_ate_primeiro || 0).toFixed(1))
+            : null,
+        idadeMediaDiasAtivos:
+          Number(t.ativos || 0) > 0
+            ? Number(Number(op.idade_media_ativos || 0).toFixed(1))
+            : null,
+        pacientesComMaisDeUmProcesso: Number(pacientesRepetidos[0]?.quantidade || 0),
+        ticketMedioPorProcesso:
+          totalProcessos > 0
+            ? (Number(bl.valor_total || 0) / totalProcessos).toFixed(2)
+            : "0.00",
+        maiorBloqueio: String(bl.valor_maximo ?? "0"),
       },
       porStatus: porStatus.map((r) => ({ nome: r.situacao, quantidade: Number(r.quantidade) })),
       porProcedimento: porProcedimento.map((r) => ({ nome: r.nome, quantidade: Number(r.quantidade) })),
@@ -237,6 +300,11 @@ export async function obterDashboardProcessos(filtros = {}) {
         nome: r.nome,
         valor: String(r.valor),
         quantidade: Number(r.quantidade),
+      })),
+      faixasValor: faixasValor.map((r) => ({
+        nome: r.faixa,
+        quantidade: Number(r.quantidade),
+        valor: String(r.valor),
       })),
     };
   } catch (erro) {

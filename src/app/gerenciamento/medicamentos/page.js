@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { Upload } from "lucide-react";
 import Medicamentos from "@/app/camara-tecnica/farmacia-judicial/Medicamentos";
+import BotaoAcao from "@/components/BotaoAcao";
 import ImportarMedicamentosModal from "./ImportarMedicamentosModal";
-import styles from "./MedicamentosPage.module.css";
 import {
   getCatalogoCompleto,
   createMedicamento,
@@ -67,13 +68,9 @@ export default function MedicamentosPage() {
         onDeleteMedicamento={handleDelete}
         loading={loading}
         acaoImportar={
-          <button
-            type="button"
-            className={styles.btnGhost}
-            onClick={() => setImportarAberto(true)}
-          >
-            Importar Excel
-          </button>
+          <BotaoAcao variante="import" onClick={() => setImportarAberto(true)}>
+            <Upload size={16} /> Importar Excel
+          </BotaoAcao>
         }
       />
 

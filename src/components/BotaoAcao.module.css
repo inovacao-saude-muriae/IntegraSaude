@@ -1,0 +1,84 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Botão de ação padronizado (variantes import / create).
+   Cores tiradas das telas de referência do próprio sistema:
+   import → Gerenciamento › Pacientes; create → Especialidades e Procedimentos.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 40px;
+  padding: 0 1.1rem;
+  border-radius: var(--radius-sm, 8px);
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.botao:focus-visible {
+  outline: 2px solid var(--primary, #2563eb);
+  outline-offset: 2px;
+}
+
+.botao:disabled,
+.botao[aria-disabled="true"] {
+  background-color: #e2e8f0;
+  border-color: #cbd5e1;
+  color: #64748b;
+  cursor: not-allowed;
+}
+
+/* ── Importar Excel: fundo branco, borda azul clara, texto azul ─────────── */
+.import {
+  background-color: #ffffff;
+  border: 1px solid #bfdbfe;
+  color: #2563eb;
+}
+
+.import:hover:not(:disabled) {
+  background-color: #eff6ff;
+  border-color: #93c5fd;
+}
+
+/* ── Criar: fundo verde, texto branco ───────────────────────────────────── */
+.create {
+  background-color: #059669;
+  border: 1px solid #059669;
+  color: #ffffff;
+}
+
+.create:hover:not(:disabled) {
+  background-color: #047857;
+  border-color: #047857;
+}
+
+.create:focus-visible {
+  outline-color: #047857;
+}
+
+@media (max-width: 640px) {
+  .botao {
+    min-height: 38px;
+    padding: 0 0.85rem;
+    font-size: 0.8125rem;
+  }
+}
+
+/* Exportar: mesma família visual do importar (azul/branco), com a seta para
+   baixo indicando download em vez do upload. */
+.export {
+  background-color: #ffffff;
+  border: 1px solid #bfdbfe;
+  color: #2563eb;
+}
+
+.export:hover:not(:disabled) {
+  background-color: #eff6ff;
+  border-color: #93c5fd;
+}

@@ -1,10 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { Upload } from "lucide-react";
 import "@/components/cadastros/padraoCadastro.css";
 import ModalConfirmacaoExclusao from "@/app/regulacao/Modals/ModalConfirmacaoExclusao";
 import { useConfirm, useNotify } from "@/components/ConfirmDialog";
 import BotaoEditar from "@/components/BotaoEditar";
+import BotaoAcao from "@/components/BotaoAcao";
+import BarraAcoesCadastro from "@/components/cadastros/BarraAcoesCadastro";
 import { normalizarNomeCaixaAlta } from "@/lib/nomeCaixaAlta";
 import ImportarProcedimentosModal from "./ImportarProcedimentosModal";
 import FiltroSituacao, { passaSituacao } from "@/components/cadastros/FiltroSituacao";
@@ -251,30 +254,21 @@ export default function CadastroProcedimentos({
 
       <div className="cadCadastro">
       <div className="cadCard">
-        <div className="cadCardTitleRow">
-          <h3 className="cadCardTitle">Exames e Procedimentos</h3>
-          <span className="cadCardSubtitle">Ex.: Imagem (exame) — Ultrassonografia (procedimento)</span>
-        </div>
-
-        {/* AÇÃO PRINCIPAL — cadastro de um novo registro */}
-        <div className="cadBarraAcoes">
+        {/* AÇÃO PRINCIPAL — cadastro de um novo registro (barra à esquerda,
+            com separador abaixo; o título da tela foi removido). */}
+        <BarraAcoesCadastro>
           {podeImportar && (
-            <button
-              type="button"
-              className="cadBtnSecundario"
-              onClick={() => setImportarAberto(true)}
-            >
-              Importar Excel
-            </button>
+            <BotaoAcao variante="import" onClick={() => setImportarAberto(true)}>
+              <Upload size={16} /> Importar Excel
+            </BotaoAcao>
           )}
-          <button
-            type="button"
-            className="cadBtnAdicionar"
+          <BotaoAcao
+            variante="create"
             onClick={() => setForm({ ...FORM_VAZIO, isFormActive: true })}
           >
             Adicionar novo
-          </button>
-        </div>
+          </BotaoAcao>
+        </BarraAcoesCadastro>
 
         {importarAberto && (
           <ImportarProcedimentosModal

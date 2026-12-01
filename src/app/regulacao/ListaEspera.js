@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import styles from "./ListaEspera.module.css";
 import BotaoEditar from "@/components/BotaoEditar";
 import { STATUS_COMUNICACAO } from "./constants";
@@ -22,12 +22,17 @@ export default function ListaEspera({
   handleUpdateCommunicationStatus,
   handleOpenReleaseModal,
   handleEditOrder,
-  handleExportToExcelWaiting = () => {},
+  onSelecionadosChange = null,
   handleDeleteOrder = null,
   podeExcluir = false,
   loading,
 }) {
   const [selectedIds, setSelectedIds] = useState([]);
+
+  // Exportar vive na barra de filtros: a seleção da tabela é elevada ao pai.
+  useEffect(() => {
+    if (typeof onSelecionadosChange === "function") onSelecionadosChange(selectedIds);
+  }, [selectedIds, onSelecionadosChange]);
 
   // Garante que a lista de tipos de exames nunca fique undefined
   const tiposExameLista =
@@ -112,15 +117,6 @@ export default function ListaEspera({
             Total aguardando: <strong>{waitingList.length}</strong> paciente(s)
           </p>
         </div>
-
-        <button
-          type="button"
-          className={styles.exportBtn}
-          onClick={() => handleExportToExcelWaiting(selectedIds)}
-          disabled={selectedIds.length === 0}
-        >
-          📊 Exportar Selecionados ({selectedIds.length}) para Excel
-        </button>
       </div>
 
       {/* TABELA DE DADOS */}
