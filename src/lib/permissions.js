@@ -375,6 +375,23 @@ export async function obterContextoEfetivo(userOuCpf) {
     porModulo[vinculo.modulo] = atual;
   }
 
+  // Serviços do vínculo resolvidos para EXIBIÇÃO: o banco guarda o ID
+  // (`user_acessos.servicos`, text[]) e o menu/telas precisam do NOME canônico
+  // do cadastro (`junta_servicos`). Resolver aqui, no servidor, evita que o
+  // cliente compare id com nome. Renomear um serviço não rompe o vínculo.
+  if (porModulo[MODULOS.JUNTA]?.servicos.length) {
+    const ids = porModulo[MODULOS.JUNTA].servicos.map((s) => String(s));
+    const servicos = await prisma.servico.findMany({
+      where: { id: { in: ids.map(Number).filter(Number.isSafeInteger) } },
+      select: { id: true, nome: true },
+      orderBy: { nome: "asc" },
+    });
+    porModulo[MODULOS.JUNTA].servicos = servicos.map((s) => ({
+      id: s.id,
+      nome: s.nome,
+    }));
+  }
+
   return {
     usuario: ctx?.user
       ? { id: ctx.user.id, cpf: ctx.user.cpf, login: ctx.user.login, tipoConta: ctx.user.tipoConta, nome: ctx.user.nome }

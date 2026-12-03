@@ -192,11 +192,16 @@ const menuSections = [
             isNestedDropdown: true,
             visivelSe: "JUNTA",
             nestedItems: [
-              { name: "CAEE", subTab: "CAEE", visivelSe: "JUNTA_SUBSERVICO", servicoJunta: "CAEE" },
-              { name: "APAE", subTab: "APAE", visivelSe: "JUNTA_SUBSERVICO", servicoJunta: "APAE" },
-              { name: "Ambulatório", subTab: "AMBULATORIO", visivelSe: "JUNTA_SUBSERVICO", servicoJunta: "AMBULATORIO" },
-              { name: "Centro de Especialidades", subTab: "ESPECIALIDADES", visivelSe: "JUNTA_SUBSERVICO", servicoJunta: "ESPECIALIDADES" },
-           
+              // Os sub-itens da Junta NÃO são mais uma lista fixa de códigos
+              // ("CAEE", "APAE"...): são os serviços cadastrados em
+              // `junta_servicos`, derivados do vínculo do usuário em
+              // construirMenu (ver `subServicosJunta`). Cada item carrega só o
+              // `nomeServico` canônico; `subTab` e `servicoId` são preenchidos
+              // na hora de montar o menu.
+              { visivelSe: "JUNTA_SUBSERVICO", nomeServico: "CAEE" },
+              { visivelSe: "JUNTA_SUBSERVICO", nomeServico: "APAE" },
+              { visivelSe: "JUNTA_SUBSERVICO", nomeServico: "Ambulatório" },
+              { visivelSe: "JUNTA_SUBSERVICO", nomeServico: "Centro de Especialidades" },
             ],
           },
           { name: "separator", isSeparator: true, visivelSe: "JUNTA" },
@@ -510,8 +515,14 @@ function construirMenu(me) {
   // Permissão efetiva "funcionalidade:permissao" no módulo.
   const temPermissao = (m, alvo) =>
     (moduloEfetivo(m)?.permissoes || []).includes(alvo);
-  // Sub-serviços da Junta alcançados por ESTE usuário (escopo ESPECIFICOS).
-  const subServicosOperador = (moduloEfetivo("JUNTA")?.servicos || []);
+  // Sub-serviços da Junta alcançados por ESTE usuário. A fonte é o CADASTRO
+  // (`junta_servicos`): /api/me devolve `servicos:[{id,nome}]` já resolvidos a
+  // partir do id gravado em user_acessos.servicos. Antes comparava-se o id
+  // (string) com códigos fixos ("CAEE"), então serviço novo ou renomeado
+  // sumia do menu do operador com escopo ESPECIFICOS.
+  const subServicosJunta = Array.isArray(moduloEfetivo("JUNTA")?.servicos)
+    ? moduloEfetivo("JUNTA").servicos
+    : [];
 
   // Gestão Geral (módulo GESTAO) NÃO abre módulo operacional por si: os itens
   // de gerenciamento passam a exigir a permissão correspondente, e cada módulo
@@ -595,7 +606,7 @@ function construirMenu(me) {
         return (
           ehAdminMod("JUNTA") ||
           (moduloEfetivo("JUNTA")?.escopo === "TODOS" && temModulo("JUNTA")) ||
-          subServicosOperador.includes(sub.servicoJunta)
+          subServicosJunta.some((s) => s.nome === sub.nomeServico)
         );
       default:
         return false; // fail-closed
@@ -616,6 +627,41 @@ function construirMenu(me) {
           // Camada 2 — recorte de nestedItems dos nested dropdowns sobreviventes.
           subItens = subItens.map((sub) => {
             if (!sub.isNestedDropdown) return sub;
+            // Junta: os sub-itens são os SERVIÇOS DO CADASTRO (junta_servicos),
+            // não uma lista fixa. Declaramos só o nome canônico dos quatro
+            // serviços históricos (`nomeServico`) para preservar rótulo e
+            // ordem; todo serviço do vínculo do usuário entra no menu — um
+            // serviço novo aparece sem alteração de código e um renomeado
+            // continua liberado (o vínculo guarda o id). `subTab` é o NOME (é o
+            // que a página da Junta resolve) e `servicoId` vai no link.
+            let nestedItens = sub.nestedItems || [];
+            const ehGrupoDeServicosJunta = nestedItens.some(
+              (n) => n.nomeServico !== undefined,
+            );
+            if (ehGrupoDeServicosJunta) {
+              const doVinculo = subServicosJunta.filter((s) => s?.nome);
+              const servicoPorNome = new Map(doVinculo.map((s) => [s.nome, s]));
+              const declarados = nestedItens.map((n) => {
+                const servico = servicoPorNome.get(n.nomeServico);
+                return {
+                  ...n,
+                  name: n.nomeServico,
+                  subTab: n.nomeServico,
+                  servicoId: servico ? String(servico.id) : null,
+                };
+              });
+              const jaNoMenu = new Set(declarados.map((n) => n.name));
+              const extras = doVinculo
+                .filter((s) => !jaNoMenu.has(s.nome))
+                .map((s) => ({
+                  name: s.nome,
+                  subTab: s.nome,
+                  servicoId: String(s.id),
+                  visivelSe: "JUNTA_SUBSERVICO",
+                  nomeServico: s.nome,
+                }));
+              nestedItens = [...declarados, ...extras];
+            }
             // Em qualquer nested dropdown: nestedItems SEM `visivelSe` herdam a
             // visibilidade do pai (mantidos); os que TÊM `visivelSe` são
             // recortados por subItemVisivel (fail-closed). Assim "Pacientes"
@@ -623,7 +669,7 @@ function construirMenu(me) {
             // enquanto Novo Processo/Medicamentos/etc. (sem visivelSe) ficam
             // visíveis a todo FARMACIA; e o grupo "Serviços" da Junta continua
             // recortado por JUNTA_SUBSERVICO.
-            const nested = (sub.nestedItems || []).filter(
+            const nested = nestedItens.filter(
               (n) => n.visivelSe == null || subItemVisivel(n),
             );
             return { ...sub, nestedItems: nested };
@@ -1167,10 +1213,17 @@ function MenuRender({ menuSections, isOpen, onClose }) {
                                           nestedLink = nested.path;
                                         } else {
                                           const basePath = sub.path || item.path;
+                                          // Serviço da Junta: o vínculo é por ID, então o
+                                          // link leva `servicoId` ao lado do `subTab`
+                                          // (nome canônico) — a página usa o id quando
+                                          // presente e valida o serviço no servidor.
+                                          const queryServico = nested.servicoId
+                                            ? `&servicoId=${encodeURIComponent(nested.servicoId)}`
+                                            : "";
                                           if (basePath.includes('?')) {
-                                            nestedLink = `${basePath}&subTab=${nested.subTab}`;
+                                            nestedLink = `${basePath}&subTab=${nested.subTab}${queryServico}`;
                                           } else {
-                                            nestedLink = `${basePath}?tab=${sub.tab}&subTab=${nested.subTab}`;
+                                            nestedLink = `${basePath}?tab=${sub.tab}&subTab=${nested.subTab}${queryServico}`;
                                           }
                                         }
                                         // Para nestedItems com path próprio, separa o

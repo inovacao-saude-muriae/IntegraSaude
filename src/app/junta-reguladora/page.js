@@ -38,15 +38,20 @@ function JuntaReguladoraPageContent() {
   const searchParams = useSearchParams();
   const notify = useNotify();
 
-  const { subServicosPermitidos, ehAdminJunta, podeInativarServicos } =
+  const { subServicosPermitidos, servicosPermitidos, ehAdminJunta, podeInativarServicos } =
     usePermissoesJunta();
 
   const activeTab = searchParams.get("tab") || "CADASTRO";
   const activeSubTab = searchParams.get("subTab") || "CAEE";
 
-  // Nome formatado do serviço atual (Ex: "AMBULATORIO" -> "Ambulatório")
+  // Nome canônico do serviço atual: quando o link traz `servicoId` (vínculo por
+  // id em junta_servicos), o nome vem do CADASTRO; o `subTab` (nome) é o
+  // fallback para links antigos e para o item padrão.
+  const servicoPorId = (servicosPermitidos || []).find(
+    (s) => String(s.id) === String(searchParams.get("servicoId") || ""),
+  );
   const servicoNomeFormatado =
-    MAPA_SERVICOS[activeSubTab.toUpperCase()] || activeSubTab;
+    servicoPorId?.nome || MAPA_SERVICOS[activeSubTab.toUpperCase()] || activeSubTab;
 
   const subTabAtivo = activeSubTab.toUpperCase();
   // O serviço liberado vem do SERVIDOR por NOME (o layout resolve cada serviço
