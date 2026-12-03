@@ -1255,30 +1255,12 @@ export async function updatePessoa(cpf, data) {
 }
 
 // 20. Excluir Pessoa / Paciente
-export async function deletePessoa(cpf) {
-  try {
-    const user = await requireAcessoPessoas();
-    await prisma.$transaction(async (tx) => {
-      await tx.endereco.deleteMany({ where: { pessoaCpf: cpf } });
-      await tx.pessoa.delete({ where: { cpf } });
-    });
-
-    await registrarAuditoria({
-      user,
-      acao: "EXCLUIR",
-      modulo: "REGULACAO",
-      entidade: "Pessoa",
-      entidadeId: String(cpf),
-      descricao: "Pessoa excluída",
-    });
-
-    revalidatePath("/regulacao");
-    return { success: true };
-  } catch (error) {
-    console.error("Erro ao excluir pessoa:", error);
-    return { success: false, error: error.message };
-  }
-}
+// REMOVIDA: existia aqui um `deletePessoa(cpf)` que apagava `endereco` e
+// `pessoa` direto, sem contar vínculos e sem a permissão `pessoas:excluir` —
+// furava a proteção da Pessoa Central (podia apagar registro em uso por outros
+// módulos). A exclusão de pessoa é única e vive em
+// `@/app/gerenciamento/pessoas/actions` (`excluirPessoa`), com contagem de
+// dependências, unificação/bloqueio e auditoria. Não reintroduzir aqui.
 
 // 21. Atualizar UBS
 export async function updateUbs(id, data) {

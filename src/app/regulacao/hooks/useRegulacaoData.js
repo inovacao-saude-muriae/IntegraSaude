@@ -26,7 +26,6 @@ import {
   updateMedico,
   deleteMedico,
   updatePessoa,
-  deletePessoa,
   updateUbs,
   deleteUbs,
   updateProcedimento,
@@ -465,12 +464,9 @@ export function useRegulacaoData(setActiveTab) {
     } else alert("Erro: " + res.error);
   };
 
-  const handleDeletePessoa = async (cpf) => {
-    const res = await deletePessoa(cpf);
-    if (res.success) {
-      reloadData();
-    } else alert("Erro: " + res.error);
-  };
+  // Exclusão de pessoa: NÃO existe caminho aqui. A exclusão vive em
+  // `@/app/gerenciamento/pessoas/actions` (`excluirPessoa`), que conta
+  // dependências, exige `pessoas:excluir` e nunca apaga em uso.
 
   const handleSaveMedico = async (e) => {
     if (e) e.preventDefault();
@@ -861,7 +857,6 @@ export function useRegulacaoData(setActiveTab) {
     handleConfirmRelease,
     handleSavePessoa,
     handleUpdatePessoa,
-    handleDeletePessoa,
     handleSaveMedico,
     handleUpdateMedico,
     handleDeleteMedico,

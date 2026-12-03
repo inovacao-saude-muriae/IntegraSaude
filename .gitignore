@@ -74,3 +74,7 @@ relatorios/
 *.tmp.*
 start.log
 *.log
+# "relatorios/" (acima) casa com qualquer pasta de relatorios, inclusive a de
+# rotas em src/app. As rotas e os componentes de relatorio sao CODIGO: nao
+# podem ficar fora do versionamento.
+!/src/app/gerenciamento/relatorios/
