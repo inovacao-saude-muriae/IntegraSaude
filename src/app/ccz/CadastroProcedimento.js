@@ -171,19 +171,18 @@ export default function CadastroProcedimento({ registroInicial = null, onSalvo }
     <div className={styles.container}>
       {erro && <div className={styles.alertErro}>{erro}</div>}
 
-      <form onSubmit={salvar} className={`${styles.card} ${styles.formCard}`}>
-        <div className={styles.cardHeaderRow}>
-          <h2 className={styles.cardHeaderTitle}>
-            {editando ? "Editar procedimento" : "Cadastro de procedimento"}
-          </h2>
-          <button
-            type="button"
-            className={styles.btnAdicionar}
-            onClick={editando && onSalvo ? onSalvo : limpar}
-          >
-            {editando ? "Voltar à lista" : "Limpar formulário"}
-          </button>
-        </div>
+      {/* O painel branco é o `.paginaPainel` do módulo (ccz/page.js): o
+          formulário não repete um segundo card com borda e padding próprios. */}
+      <form onSubmit={salvar} className={styles.formCard}>
+        {/* "Limpar formulário" removido: a limpeza continua disponível ao
+            concluir o salvamento. Na edição, "Voltar à lista" é mantido. */}
+        {editando && onSalvo && (
+          <div className={styles.cardHeaderRow} style={{ justifyContent: "flex-end" }}>
+            <button type="button" className={styles.btnAdicionar} onClick={onSalvo}>
+              Voltar à lista
+            </button>
+          </div>
+        )}
 
         <div className={styles.camposBloco}>
           <div className={styles.formSectionTitle}>Dados do procedimento</div>

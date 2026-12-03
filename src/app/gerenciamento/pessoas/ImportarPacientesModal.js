@@ -56,6 +56,11 @@ const CAMPOS = [
   { campo: "nomeMae", apelidos: ["nomedamae", "mae", "nomemae"] },
   { campo: "cpf", apelidos: ["cpf"] },
   { campo: "complemento", apelidos: ["complemento"] },
+  // UBS de referência: vai para o vínculo com `regula_ubs` pelo nome.
+  {
+    campo: "ubs",
+    apelidos: ["ubs", "ubsreferencia", "ubsdereferencia", "unidadedesaude", "unidadebasica", "unidadesaude"],
+  },
 ];
 
 /** Descobre a coluna de cada campo, aceitando variações de escrita. */
@@ -140,6 +145,7 @@ export default function ImportarPacientesModal({ onFechar, onImportado }) {
           nomeMae: ler("nomeMae"),
           cpf: ler("cpf"),
           complemento: ler("complemento"),
+          ubs: ler("ubs"),
         };
         const vazio = Object.entries(registro).every(([k, v]) => k === "linha" || !v);
         if (vazio) continue;
@@ -264,6 +270,7 @@ export default function ImportarPacientesModal({ onFechar, onImportado }) {
             <li><strong>Nome da Mãe</strong></li>
             <li><strong>CPF</strong></li>
             <li><strong>Complemento</strong></li>
+            <li><strong>UBS</strong> (UBS de referência, pelo nome)</li>
           </ul>
 
           {erro && <div className={styles.avisoErro}>{erro}</div>}
@@ -338,6 +345,7 @@ export default function ImportarPacientesModal({ onFechar, onImportado }) {
                       <th>CPF</th>
                       <th>CNS</th>
                       <th>Nascimento</th>
+                      <th>UBS</th>
                       <th>Situação</th>
                     </tr>
                   </thead>
@@ -349,6 +357,7 @@ export default function ImportarPacientesModal({ onFechar, onImportado }) {
                         <td>{r.cpfMascarado}</td>
                         <td>{r.cnsMascarado}</td>
                         <td>{r.dataNascimento ? r.dataNascimento.split("-").reverse().join("/") : "—"}</td>
+                        <td>{r.ubs ? `${r.ubs}${r.ubsReferenciaId ? "" : " (não localizada)"}` : "—"}</td>
                         <td>
                           <span className={classeSituacao(r.situacao)}>{r.situacao}</span>
                           {r.detalhe && <small className={styles.detalhe}>{r.detalhe}</small>}

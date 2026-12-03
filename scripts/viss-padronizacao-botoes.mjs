@@ -87,6 +87,8 @@ const abrir = async (rota) => {
 
 const IMPORT = { bg: "rgb(255, 255, 255)", cor: "rgb(37, 99, 235)" };
 const CREATE = { bg: "rgb(5, 150, 105)", cor: "rgb(255, 255, 255)" };
+// Botão de criação dos módulos com a cor padrão do sistema (#4a6fa5).
+const MODULO = { bg: "rgb(74, 111, 165)", cor: "rgb(255, 255, 255)" };
 
 async function conferir(rotulo, texto, esperado, arquivo) {
   const esc = texto.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -113,7 +115,7 @@ try {
   // ── Gerenciamento › Pacientes (referência da importação) ────────────────
   await abrir("/gerenciamento/pessoas");
   await conferir("Pacientes", "Importar Excel", IMPORT, "pacientes-1440.png");
-  const novoPaciente = await conferir("Pacientes", "Adicionar novo", CREATE);
+  const novoPaciente = await conferir("Pacientes", "Adicionar novo", MODULO);
   if (novoPaciente) {
     await novoPaciente.click();
     await p.waitForTimeout(900);
@@ -126,25 +128,25 @@ try {
   // ── Gerenciamento › Médicos ─────────────────────────────────────────────
   await abrir("/gerenciamento/medicos");
   await conferir("Médicos", "Importar Excel", IMPORT, "medicos-1440.png");
-  const novoMedico = await conferir("Médicos", "Cadastrar novo", CREATE);
+  const novoMedico = await conferir("Médicos", "Adicionar novo", MODULO);
   if (novoMedico) {
     await novoMedico.click();
     await p.waitForTimeout(900);
     check(
-      "Médicos › Cadastrar novo abre o formulário",
-      (await p.getByText(/Novo médico/i).count()) > 0,
+      "Médicos › Adicionar novo abre o formulário",
+      (await p.getByText(/CRM/i).count()) > 0,
     );
   }
 
   // ── Gerenciamento › UBS ─────────────────────────────────────────────────
   await abrir("/gerenciamento/ubs");
   await conferir("UBS", "Importar Excel", IMPORT, "ubs-1440.png");
-  const novaUbs = await conferir("UBS", "Cadastrar novo", CREATE);
+  const novaUbs = await conferir("UBS", "Adicionar novo", MODULO);
   if (novaUbs) {
     await novaUbs.click();
     await p.waitForTimeout(900);
     check(
-      "UBS › Cadastrar novo abre o formulário",
+      "UBS › Adicionar novo abre o formulário",
       (await p.getByText(/Nova unidade|Nova UBS|Unidade/i).count()) > 0,
     );
   }
@@ -154,14 +156,14 @@ try {
   await conferir("Medicamentos", "Importar Excel", IMPORT, "medicamentos-1440.png");
   const novoMedicamento = await conferir(
     "Medicamentos",
-    "Cadastrar medicamento",
-    CREATE,
+    "Adicionar novo",
+    MODULO,
   );
   if (novoMedicamento) {
     await novoMedicamento.click();
     await p.waitForTimeout(900);
     check(
-      "Medicamentos › Cadastrar medicamento abre o formulário",
+      "Medicamentos › Adicionar novo abre o formulário",
       (await p.getByText(/Novo medicamento/i).count()) > 0,
     );
   }
@@ -169,7 +171,7 @@ try {
   // ── Regulação › Exames e Procedimentos ──────────────────────────────────
   await abrir("/regulacao?tab=PROCEDIMENTOS");
   await conferir("Regulação/Procedimentos", "Importar Excel", IMPORT, "regulacao-1440.png");
-  await conferir("Regulação/Procedimentos", "Adicionar novo", CREATE);
+  await conferir("Regulação/Procedimentos", "Adicionar novo", MODULO);
 
   // ── Regulação › Pedidos (importação) ────────────────────────────────────
   await abrir("/regulacao?tab=LISTA_ESPERA");
@@ -177,11 +179,11 @@ try {
 
   // ── Gerenciamento › Especialidades e Procedimentos ──────────────────────
   await abrir("/gerenciamento/especialidades-procedimentos");
-  await conferir("Especialidades e Procedimentos", "Adicionar novo", CREATE, "processos-1440.png");
+  await conferir("Especialidades e Procedimentos", "Adicionar novo", MODULO, "processos-1440.png");
 
   // ── Gerenciamento › Serviços e Especialidades ───────────────────────────
   await abrir("/gerenciamento/servicos-especialidades");
-  await conferir("Serviços e Especialidades", "Adicionar novo", CREATE, "junta-1440.png");
+  await conferir("Serviços e Especialidades", "Adicionar novo", MODULO, "junta-1440.png");
 
   // ── Gerenciamento › Usuários ────────────────────────────────────────────
   await abrir("/gerenciamento/usuarios");
@@ -197,16 +199,16 @@ try {
 
   // ── CCZ › Animais ───────────────────────────────────────────────────────
   await abrir("/ccz?tab=ANIMAIS");
-  // No CCZ o acesso a novo cadastro é a aba "Novo Registro" (navegação, não
+  // No CCZ o acesso a novo cadastro é a aba "Adicionar novo" (navegação, não
   // botão de criação) — conferimos que ela continua levando ao formulário.
-  const novoRegistroCcz = p.getByRole("button", { name: /^\s*Novo Registro\s*$/i }).first();
-  check("CCZ/Animais › aba Novo Registro presente", (await novoRegistroCcz.count()) > 0);
+  const novoRegistroCcz = p.getByRole("button", { name: /^\s*Adicionar novo\s*$/i }).first();
+  check("CCZ/Animais › aba Adicionar novo presente", (await novoRegistroCcz.count()) > 0);
   if (await novoRegistroCcz.count()) {
     await novoRegistroCcz.click();
     await p.waitForTimeout(1500);
     check(
-      "CCZ/Animais › Novo Registro abre o cadastro de animal",
-      (await p.getByText(/Buscar ou cadastrar animal|Novo cadastro/i).count()) > 0,
+      "CCZ/Animais › Adicionar novo abre o cadastro de animal",
+      (await p.getByText(/Nome do Animal/i).count()) > 0,
     );
     await p.screenshot({ path: `${OUT}/ccz-1440.png`, fullPage: true });
   }

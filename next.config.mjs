@@ -1,5 +1,10 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // `next build` e `next dev` NÃO podem compartilhar o mesmo diretório de
+  // saída: o build apaga/regenera `.next` enquanto o dev server o mantém
+  // aberto, e o dev passa a servir chunks antigos (a página "volta" ao visual
+  // anterior). Em produção o build usa `.next-build`; o dev continua em `.next`.
+  distDir: process.env.NODE_ENV === "production" ? ".next-build" : ".next",
   experimental: {
     serverActions: {
       bodySizeLimit: "8mb",

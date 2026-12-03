@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ClipboardPlus, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import CadastroDenuncia from "./CadastroDenuncia";
 import ConsultarDenuncias from "./ConsultarDenuncias";
 
@@ -27,7 +27,6 @@ export default function DenunciasTab({ tipo = "AGRESSIVO" }) {
           className={`paginaAba ${aba === "NOVO" ? "paginaAbaAtiva" : ""}`}
           onClick={() => setAba("NOVO")}
         >
-          <ClipboardPlus size={16} style={{ marginRight: "0.5rem" }} aria-hidden="true" />
           Novo Registro
         </button>
         <button

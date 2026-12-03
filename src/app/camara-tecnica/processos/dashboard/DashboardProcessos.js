@@ -5,7 +5,7 @@
 // Estrutura: filtros → indicadores principais → evolução mensal → gráficos por
 // procedimento/especialidade → indicadores financeiros e complementares.
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Filter, SearchX } from "lucide-react";
+import { Filter } from "lucide-react";
 import {
   obterDashboardProcessos,
   obterCatalogoDashboardProcessos,
@@ -139,7 +139,6 @@ export default function DashboardProcessos() {
   };
 
   const ind = dados?.indicadores;
-  const semDados = dados && ind && ind.totalProcessos === 0;
 
   return (
     <div className={styles.container}>
@@ -258,36 +257,8 @@ export default function DashboardProcessos() {
           </div>
         )}
 
-        {/* ── SEM DADOS PARA OS FILTROS ───────────────────────────────────── */}
-        {!carregando && semDados && (
-          <div className={styles.estadoInicial}>
-            <SearchX size={44} strokeWidth={1.5} aria-hidden="true" />
-            <h3>Nenhum processo encontrado</h3>
-            <p>Nenhum processo corresponde aos filtros selecionados.</p>
-          </div>
-        )}
-
-        {/* Indicadores com o conjunto vazio: os cards continuam visíveis com 0
-            para o dashboard não desaparecer quando o filtro não acha nada. */}
-        {!carregando && semDados && (
-          <div className={styles.cardsGrid}>
-            <Card titulo="Total de processos" valor={0} />
-            <Card titulo="Processos ativos" valor={0} tom="ativo" />
-            <Card titulo="Processos inativos" valor={0} tom="inativo" />
-            <Card titulo="Processos com bloqueio" valor={0} />
-            <Card titulo="Percentual com bloqueio" valor="0%" />
-            <Card titulo="Valor total dos bloqueios" valor={formatarMoeda("0")} tom="financeiro" />
-            <Card titulo="Processos sem bloqueio" valor={0} />
-            <Card
-              titulo="Ticket médio de bloqueio por processo"
-              valor={formatarMoeda("0")}
-              tom="financeiro"
-            />
-          </div>
-        )}
-
         {/* ── 2. INDICADORES PRINCIPAIS ───────────────────────────────────── */}
-        {dados && !semDados && (
+        {dados && (
           <>
             {/* ── 2. INDICADORES PRINCIPAIS ───────────────────────────────── */}
             <section className={styles.secao}>

@@ -307,16 +307,20 @@ export default function TabSaldoEstoque({
     <div className={styles.card}>
       <BarraAcoesCadastro>
         <BotaoAcao
+          variante="create"
+          className={styles.botaoNovaEntrada}
+          onClick={abrirEntrada}
+        >
+          Nova entrada
+        </BotaoAcao>
+
+        <BotaoAcao
           variante="export"
           onClick={exportarEstoqueEAjustesExcel}
           disabled={loading || estoqueAgrupado.length === 0}
         >
           <FileDown size={16} />
           <span>Exportar Excel</span>
-        </BotaoAcao>
-
-        <BotaoAcao variante="create" onClick={abrirEntrada}>
-          Cadastrar nova entrada
         </BotaoAcao>
       </BarraAcoesCadastro>
 

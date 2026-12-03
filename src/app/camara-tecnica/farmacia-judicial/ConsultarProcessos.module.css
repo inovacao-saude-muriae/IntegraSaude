@@ -465,9 +465,9 @@
 
 .cardFiltrosHeader h4 {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   font-weight: 800;
-  color: #1e293b;
+  color: #475569;
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }
@@ -484,7 +484,7 @@
 .colBuscaRegistro { grid-column: span 7; }
 .colMedicamento { grid-column: span 3; }
 .colSituacaoProcesso { grid-column: span 2; }
-.colPeriodoCadastro { grid-column: span 8; }
+.colPeriodoCadastro { grid-column: span 12; }
 
 /* Período do cadastro: UMA linha — data | "até" | data, ambos os campos com a
    mesma altura, largura, borda, raio, padding e ícone de calendário. */
@@ -527,9 +527,23 @@
   line-height: 1;
   color: #64748b;
 }
-.gridFiltros > .filtrosAcoes {
-  grid-column: span 4;
-  align-self: end;
+
+/* Em telas estreitas os dois campos dividem a largura disponível. */
+@media (max-width: 640px) {
+  .periodo input[type="date"] {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+  }
+}
+/* Separador entre o período e a linha de ações. */
+.separadorFiltros {
+  margin: 1rem 0 0.75rem;
+  border-top: 1px solid #e2e8f0;
+}
+
+/* Linha 3: ações alinhadas à direita, fora do grid dos campos. */
+.cardFiltros .filtrosAcoes {
   justify-content: flex-end;
 }
 
@@ -752,4 +766,15 @@
   min-height: var(--filtro-altura);
   padding: 0 1.1rem;
   line-height: 1.25rem;
+}
+
+/* Em telas estreitas os dois campos de data dividem a largura disponível
+   (precisa vencer a regra .gridFiltros .periodo input[type="date"]). */
+@media (max-width: 640px) {
+  .gridFiltros .periodo input[type="date"],
+  .gridFiltros .fieldGroup input[type="date"] {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+  }
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ClipboardPlus, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import CadastroLeishmaniose from "./CadastroLeishmaniose";
 import ConsultarLeishmaniose from "./ConsultarLeishmaniose";
 import {
@@ -60,11 +60,6 @@ export default function FiscalizacaoTab({
           className={`paginaAba ${aba === "NOVO" ? "paginaAbaAtiva" : ""}`}
           onClick={() => setAba("NOVO")}
         >
-          <ClipboardPlus
-            size={16}
-            style={{ marginRight: "0.5rem" }}
-            aria-hidden="true"
-          />
           Novo Registro
         </button>
         <button

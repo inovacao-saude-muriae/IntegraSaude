@@ -27,7 +27,6 @@ export default function ProcedimentosTab({ registroInicial = null, onSalvo }) {
           className={`paginaAba ${aba === "NOVO" ? "paginaAbaAtiva" : ""}`}
           onClick={() => setAba("NOVO")}
         >
-          <ClipboardPlus size={16} style={{ marginRight: "0.5rem" }} aria-hidden="true" />
           Novo Registro
         </button>
         <button

@@ -483,7 +483,9 @@ export default function CadastroLeishmaniose({
 
   return (
     <div className={leish.wrapper}>
-      <div className={`${styles.card} ${styles.formCard}`}>
+      {/* O painel branco é o `.paginaPainel` do módulo (ccz/page.js): o
+          formulário não repete um segundo card com borda e padding próprios. */}
+      <div className={styles.formCard}>
         {erro && <div className={styles.alertErro}>{erro}</div>}
 
         {/* ── INDICADOR DE ETAPAS (mesmo componente da Esporotricose) ── */}

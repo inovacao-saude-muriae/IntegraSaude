@@ -657,3 +657,21 @@
   font-style: normal;
   opacity: 0.85;
 }
+
+/* "Adicionar novo": mesma ação de criação, na cor da identificação do módulo
+   (#4a6fa5). Classe duplicada para vencer a variante `create` do BotaoAcao
+   por especificidade, sem `!important`. */
+.botaoAdicionarNovo.botaoAdicionarNovo {
+  background-color: #4a6fa5;
+  border-color: #4a6fa5;
+  color: #ffffff;
+}
+
+.botaoAdicionarNovo.botaoAdicionarNovo:hover:not(:disabled) {
+  background-color: #3d5c8a;
+  border-color: #3d5c8a;
+}
+
+.botaoAdicionarNovo.botaoAdicionarNovo:focus-visible {
+  outline-color: #3d5c8a;
+}

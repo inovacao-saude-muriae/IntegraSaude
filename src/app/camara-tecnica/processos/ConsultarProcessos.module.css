@@ -525,9 +525,9 @@
 
 .cardFiltrosHeader h4 {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   font-weight: 800;
-  color: #1e293b;
+  color: #475569;
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }
@@ -545,6 +545,8 @@
 .colEspecialidade { grid-column: span 2; }
 .colProcedimento { grid-column: span 3; }
 .colStatus { grid-column: span 2; }
+/* Bairro: coluna estreita para caber na primeira linha do grid de 12. */
+.colBairro { grid-column: span 3; }
 .colPeriodoCadastro { grid-column: span 8; }
 /* Reserva das colunas do Status quando a tela não tem esse filtro (bloqueios):
    mantém o período com a mesma largura e as ações na extremidade direita. */
@@ -591,10 +593,19 @@
   line-height: 1;
   color: #64748b;
 }
-.gridFiltros > .filtrosAcoes {
-  grid-column: span 4;
-  align-self: end;
+/* Separador entre o período e a linha de ações. */
+.separadorFiltros {
+  margin: 1rem 0 0.75rem;
+  border-top: 1px solid #e2e8f0;
+}
+
+/* Linha 3: ações alinhadas à direita, fora do grid dos campos. */
+.acoesFiltros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-end;
+  gap: 0.5rem;
 }
 
 /* Campos do card seguem o container de identificação. */
@@ -666,6 +677,7 @@
   .colEspecialidade,
   .colProcedimento,
   .colStatus,
+  .colBairro,
   .colPeriodoCadastro,
   .colFiltroVazio,
   .gridFiltros > .filtrosAcoes {

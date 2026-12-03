@@ -175,7 +175,7 @@ export default function CadastroDenuncia({ tipo = "AGRESSIVO", onSalvo }) {
     <div className={styles.container}>
       {erro && <div className={styles.alertErro}>{erro}</div>}
 
-      <div className={styles.card}>
+      <div className={styles.formContainer}>
         <form onSubmit={handleSubmit}>
           {/* Grid Animal + Tutor */}
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem", marginBottom: "1.5rem" }}>
@@ -185,7 +185,7 @@ export default function CadastroDenuncia({ tipo = "AGRESSIVO", onSalvo }) {
                 htmlFor="animalNome"
                 style={{ display: "block", marginBottom: "0.5rem", fontWeight: "500", color: "#334155" }}
               >
-                Animal (opcional)
+                Animal
               </label>
               <div style={{ display: "flex", gap: "0.5rem", alignItems: "flex-start" }}>
                 <div style={{ position: "relative", flex: 1 }} ref={animaisDropRef}>
@@ -268,9 +268,6 @@ export default function CadastroDenuncia({ tipo = "AGRESSIVO", onSalvo }) {
                   </button>
                 )}
               </div>
-              <p style={{ fontSize: "0.75rem", color: "#64748b", marginTop: "0.25rem" }}>
-                Informe se o animal estiver cadastrado
-              </p>
             </div>
 
             {/* Tutor (exibido quando animal selecionado tem tutor) */}

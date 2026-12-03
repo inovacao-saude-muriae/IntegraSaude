@@ -41,6 +41,9 @@ const formatarEndereco = (p) => {
 
 export default function IdentificacaoPaciente({
   titulo = 'Identificação do Paciente',
+  // Classe opcional do título: permite ao chamador ajustar cor/tamanho sem
+  // alterar o padrão compartilhado pelas demais telas.
+  tituloClassName = '',
   // Busca (SeletorPaciente): controlada por quem usa o componente.
   buscaLabel = 'Nome do Paciente',
   buscaPlaceholder = 'Digite o nome ou CPF para buscar...',
@@ -68,7 +71,7 @@ export default function IdentificacaoPaciente({
   return (
     <div className={styles.formSection}>
       <div className={styles.formSectionHeader}>
-        <h4>{titulo}</h4>
+        <h4 className={tituloClassName || undefined}>{titulo}</h4>
       </div>
 
       <div className={styles.formGridStrict}>

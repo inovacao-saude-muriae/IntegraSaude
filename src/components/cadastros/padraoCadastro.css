@@ -846,7 +846,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
-  height: 36px;
+  height: 40px;
   padding: 0 1.1rem;
   background-color: #ffffff;
   color: #475569;
@@ -894,6 +894,14 @@
   }
 }
 
+/* Mesma altura do BotaoAcao no mobile (38px), para aba e botão continuarem
+   alinhados quando ficam lado a lado. */
+@media (max-width: 640px) {
+  .paginaAba {
+    height: 38px;
+  }
+}
+
 /* Campo SOMENTE LEITURA "Situação Cadastral" na Identificação do Paciente
    (Regulação, Farmácia Judicial, Processos Judiciais e Junta Reguladora).
    Mesma altura, borda e tipografia dos demais campos da seção; a etiqueta
@@ -919,4 +927,26 @@
   font-size: 0.875rem;
   box-sizing: border-box;
   cursor: default;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   BOTÃO DE CRIAÇÃO NA COR DE IDENTIFICAÇÃO DO MÓDULO
+   Usado quando a tela pede "Adicionar novo"/"Cadastrar novo" em #4a6fa5 em
+   vez do verde padrão. A classe é duplicada para vencer a variante `create`
+   do BotaoAcao por especificidade, sem `!important`. Só aparência: clique,
+   disabled e handlers continuam no BotaoAcao.
+   ══════════════════════════════════════════════════════════════════════════ */
+.cadBotaoModulo.cadBotaoModulo {
+  background-color: #4a6fa5;
+  border-color: #4a6fa5;
+  color: #ffffff;
+}
+
+.cadBotaoModulo.cadBotaoModulo:hover:not(:disabled) {
+  background-color: #3d5c8a;
+  border-color: #3d5c8a;
+}
+
+.cadBotaoModulo.cadBotaoModulo:focus-visible {
+  outline-color: #3d5c8a;
 }

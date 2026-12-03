@@ -127,8 +127,7 @@ export default function ConsultarPedidos() {
 
   return (
     <div className={consultaStyles.container}>
-      <div className={consultaStyles.mainWrapper}>
-        {erro && (
+      {erro && (
           <div className={consultaStyles.avisoErro} role="alert">
             {erro}
             <button type="button" onClick={() => setErro("")} aria-label="Fechar">
@@ -220,21 +219,23 @@ export default function ConsultarPedidos() {
                 />
               </div>
             </div>
+          </div>
 
-            <div className={consultaStyles.filtrosAcoes}>
-              <button type="submit" className={consultaStyles.btnPrimario} disabled={consultando}>
-                <Filter size={16} strokeWidth={2.5} aria-hidden="true" />
-                {consultando ? "Filtrando…" : "Filtrar"}
-              </button>
-              <button
-                type="button"
-                className={consultaStyles.btnGhost}
-                onClick={limpar}
-                disabled={consultando}
-              >
-                Limpar filtros
-              </button>
-            </div>
+          <div className={consultaStyles.separadorFiltros} />
+
+          <div className={consultaStyles.acoesFiltros}>
+            <button type="submit" className={consultaStyles.btnPrimario} disabled={consultando}>
+              <Filter size={16} strokeWidth={2.5} aria-hidden="true" />
+              {consultando ? "Filtrando…" : "Filtrar"}
+            </button>
+            <button
+              type="button"
+              className={consultaStyles.btnGhost}
+              onClick={limpar}
+              disabled={consultando}
+            >
+              Limpar filtros
+            </button>
           </div>
         </form>
 
@@ -324,7 +325,6 @@ export default function ConsultarPedidos() {
             </div>
           </div>
         )}
-      </div>
 
       {/* ── VISUALIZAÇÃO COMPLETA (somente leitura) ───────────────────────── */}
       {(carregandoDetalhe || detalhe) && (

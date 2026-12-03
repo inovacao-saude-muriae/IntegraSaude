@@ -13,7 +13,6 @@ import {
 } from "./actions";
 import { compressImage } from "@/lib/imageCompression";
 import { Trash2 } from "lucide-react";
-import BotaoAcao from "@/components/BotaoAcao";
 import SituacaoPessoa, {
   pessoaAptaParaVinculo,
 } from "@/components/cadastros/SituacaoPessoa";
@@ -159,16 +158,6 @@ export default function CadastroAnimal({
       setTutorNome(res.data.tutorNome || "");
       setTutorTermo(res.data.tutorNome || "");
     }
-  };
-
-  const iniciarNovo = () => {
-    setForm(FORM_VAZIO);
-    setAnimalCarregado(null);
-    setModoEdicao(true);
-    setTutorNome("");
-    setTutorTermo("");
-    setErro("");
-    setFotoErro("");
   };
 
   const iniciarEdicao = () => {
@@ -377,22 +366,7 @@ export default function CadastroAnimal({
     <div className={styles.container}>
       {erro && <div className={styles.alertErro}>{erro}</div>}
 
-      <form onSubmit={salvar} className={`${styles.card} ${styles.formCard}`}>
-        <div className={styles.cardHeaderRow}>
-          <h2 className={styles.cardHeaderTitle}>
-            {editando
-              ? "Editar animal"
-              : animalCarregado
-                ? `${animalCarregado.nome} (${animalCarregado.id})`
-                : "Buscar ou cadastrar animal"}
-          </h2>
-          {!editando && (
-            <BotaoAcao variante="create" onClick={iniciarNovo}>
-              Novo cadastro
-            </BotaoAcao>
-          )}
-        </div>
-
+      <form onSubmit={salvar} className={styles.formCard}>
         <div className={styles.camposBloco}>
           <div className={styles.formSectionTitle}>Identificação</div>
           <div className={styles.grid}>

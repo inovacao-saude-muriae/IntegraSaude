@@ -215,8 +215,7 @@ export default function ConsultarLeishmaniose({
 
   return (
     <div className={styles.container}>
-      <div className={styles.mainWrapper}>
-        {erro && (
+      {erro && (
           <div className={styles.avisoErro} role="alert">
             {erro}
             <button
@@ -316,9 +315,7 @@ export default function ConsultarLeishmaniose({
             </div>
 
             {!ehFiscalizacao && (
-              <div
-                className={`${styles.fieldGroup} ${styles.colBuscaRegistro}`}
-              >
+              <div className={`${styles.fieldGroup} ${styles.colBairro}`}>
                 <label>Bairro</label>
                 <select
                   value={filtros.bairro}
@@ -356,25 +353,27 @@ export default function ConsultarLeishmaniose({
                 />
               </div>
             </div>
+          </div>
 
-            <div className={styles.filtrosAcoes}>
-              <button
-                type="submit"
-                className={styles.btnPrimario}
-                disabled={consultando}
-              >
-                <Filter size={16} strokeWidth={2.5} aria-hidden="true" />
-                {consultando ? "Filtrando…" : "Filtrar"}
-              </button>
-              <button
-                type="button"
-                className={styles.btnGhost}
-                onClick={limpar}
-                disabled={consultando}
-              >
-                Limpar filtros
-              </button>
-            </div>
+          <div className={styles.separadorFiltros} />
+
+          <div className={styles.acoesFiltros}>
+            <button
+              type="submit"
+              className={styles.btnPrimario}
+              disabled={consultando}
+            >
+              <Filter size={16} strokeWidth={2.5} aria-hidden="true" />
+              {consultando ? "Filtrando…" : "Filtrar"}
+            </button>
+            <button
+              type="button"
+              className={styles.btnGhost}
+              onClick={limpar}
+              disabled={consultando}
+            >
+              Limpar filtros
+            </button>
           </div>
         </form>
 
@@ -493,7 +492,6 @@ export default function ConsultarLeishmaniose({
             </div>
           </div>
         )}
-      </div>
 
       {/* ── VISUALIZAÇÃO COMPLETA (somente leitura) ───────────────────────── */}
       {(carregandoDetalhe || detalhe) && (

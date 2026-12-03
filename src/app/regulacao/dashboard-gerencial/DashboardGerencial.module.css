@@ -71,6 +71,72 @@
   align-items: end;
 }
 
+/* ── Dashboard da Junta: filtros em DUAS linhas ──────────────────────────
+   Linha 1: serviço, especialidade, situação e responsável.
+   Linha 2: período de entrada e período de movimentação.
+   As ações ficam na terceira linha, sob o separador de .acoesFiltros. */
+.linhaFiltrosJunta {
+  display: grid;
+  grid-template-columns:
+    minmax(10rem, 1.15fr) minmax(10rem, 1.15fr) minmax(8rem, 0.9fr)
+    minmax(11rem, 1.2fr);
+  gap: 0.875rem;
+  align-items: end;
+}
+
+.linhaFiltrosJuntaSecundaria {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.875rem;
+  align-items: end;
+  margin-top: 0.875rem;
+}
+
+.linhaFiltrosJunta .campoPeriodo,
+.linhaFiltrosJuntaSecundaria .campoPeriodo {
+  min-width: 0;
+}
+
+.linhaFiltrosJuntaSecundaria .periodo {
+  flex-wrap: nowrap;
+}
+
+.linhaFiltrosJuntaSecundaria .periodo input {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.linhaFiltrosJuntaSecundaria .ate {
+  text-align: center;
+  flex: 0 0 auto;
+  min-width: 1.5rem;
+}
+
+@media (max-width: 1180px) {
+  .linhaFiltrosJunta {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .linhaFiltrosJunta,
+  .linhaFiltrosJuntaSecundaria {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .linhaFiltrosJuntaSecundaria .periodo {
+    flex-wrap: wrap;
+  }
+  .linhaFiltrosJuntaSecundaria .periodo input {
+    flex: 1 1 8.5rem;
+    min-width: 0;
+  }
+  .linhaFiltrosJuntaSecundaria .ate {
+    flex: 1 1 100%;
+    text-align: center;
+    order: 2;
+  }
+}
+
 /* ── Dashboard do CCZ: filtros em DUAS linhas ────────────────────────────
    O CCZ tem 6 filtros. Um único grid de 6 colunas comprimia o período
    (dois inputs date + "até") a ponto de invadir o campo Bairro. Cada linha

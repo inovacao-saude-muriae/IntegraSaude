@@ -177,8 +177,7 @@ export default function ConsultarProcessos({
 
   return (
     <div className={styles.container}>
-      <div className={styles.mainWrapper}>
-        {aviso && (
+      {aviso && (
           <div className={styles.avisoSucesso} role="status">
             {aviso}
             <button type="button" onClick={() => setAviso("")} aria-label="Fechar">
@@ -278,21 +277,23 @@ export default function ConsultarProcessos({
                 />
               </div>
             </div>
+          </div>
 
-            <div className={styles.filtrosAcoes}>
-              <button type="submit" className={styles.btnPrimario} disabled={consultando}>
-                <Filter size={16} strokeWidth={2.5} aria-hidden="true" />
-                {consultando ? "Filtrando…" : "Filtrar"}
-              </button>
-              <button
-                type="button"
-                className={styles.btnGhost}
-                onClick={limpar}
-                disabled={consultando}
-              >
-                Limpar filtros
-              </button>
-            </div>
+          <div className={styles.separadorFiltros} />
+
+          <div className={styles.acoesFiltros}>
+            <button type="submit" className={styles.btnPrimario} disabled={consultando}>
+              <Filter size={16} strokeWidth={2.5} aria-hidden="true" />
+              {consultando ? "Filtrando…" : "Filtrar"}
+            </button>
+            <button
+              type="button"
+              className={styles.btnGhost}
+              onClick={limpar}
+              disabled={consultando}
+            >
+              Limpar filtros
+            </button>
           </div>
         </form>
 
@@ -381,7 +382,6 @@ export default function ConsultarProcessos({
             </div>
           </div>
         )}
-      </div>
 
       {/* ── VISUALIZAÇÃO COMPLETA (somente leitura) ───────────────────────── */}
       {(carregandoDetalhe || detalhe) && (
@@ -419,7 +419,7 @@ export default function ConsultarProcessos({
                   {/* 1. IDENTIFICAÇÃO DO PACIENTE */}
                   <div className={styles.cardSection}>
                     <h4 className={styles.sectionHeaderTitle}>
-                      1. Identificação do Paciente
+                      Identificação do Paciente
                     </h4>
                     <div className={styles.grid3}>
                       <div className={styles.campoLeitura}>

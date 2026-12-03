@@ -18,7 +18,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Filter, SearchX } from "lucide-react";
+import { Filter, Search, SearchX } from "lucide-react";
 import { formatarCpfExibicao } from "@/lib/cpf";
 import { mascararTelefone } from "@/lib/telefone";
 import IdentificacaoPaciente from "@/components/IdentificacaoPaciente";
@@ -350,6 +350,7 @@ export default function BloqueioJudicial({
             className={aba === "consultar" ? styles.abaAtiva : styles.aba}
             onClick={() => setAba("consultar")}
           >
+            <Search size={16} aria-hidden="true" />
             Consultar Bloqueios
           </button>
         </div>
@@ -364,7 +365,7 @@ export default function BloqueioJudicial({
                   central `pessoa`, somente leitura; só a busca é editável). */}
               <div className={styles.blocoIdentificacao}>
                 <IdentificacaoPaciente
-                  titulo="1. Identificação do Paciente"
+                  titulo="Identificação do Paciente"
                   buscaLabel="Nome do Paciente"
                   buscaPlaceholder="Digite o nome ou CPF para buscar..."
                   buscaTexto={buscaPaciente}
@@ -830,7 +831,7 @@ export default function BloqueioJudicial({
               {/* 1. IDENTIFICAÇÃO DO PACIENTE */}
               <div className={consultaStyles.cardSection}>
                 <h4 className={consultaStyles.sectionHeaderTitle}>
-                  1. Identificação do Paciente
+                  Identificação do Paciente
                 </h4>
                 <div className={consultaStyles.grid3}>
                   <div className={consultaStyles.campoLeitura}>

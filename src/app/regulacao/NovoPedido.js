@@ -75,8 +75,6 @@ export default function NovoPedido({
 
   return (
     <div className={styles.card}>
-      <h2 className={styles.cardTitle}>Cadastrar Novo Pedido</h2>
-
       <form onSubmit={onSubmit} className={styles.patientFormContainer}>
         
         {/* SEÇÃO 1: BUSCA E IDENTIFICAÇÃO DO PACIENTE
@@ -84,7 +82,8 @@ export default function NovoPedido({
             Junta): mesmos campos, grid e estilos. A busca e a seleção continuam
             chamando handleSelectPatientSuggestion (preenche newRequest). */}
         <IdentificacaoPaciente
-          titulo="1. Identificação do Paciente"
+          titulo="Identificação do Paciente"
+          tituloClassName={styles.tituloSecao}
           buscaLabel="Nome do Paciente"
           buscaPlaceholder="Digite o nome ou CPF para buscar..."
           buscaTexto={newRequest.patientSearch || ''}
@@ -117,7 +116,7 @@ export default function NovoPedido({
         {/* SEÇÃO 2: DETALHES DO PEDIDO */}
         <div className={styles.formSection}>
           <div className={styles.formSectionHeader}>
-            <h4>2. Detalhes do pedido</h4>
+            <h4>Detalhes do pedido</h4>
           </div>
 
           <div className={styles.formGridStrict}>

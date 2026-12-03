@@ -5,6 +5,7 @@ import { useConfirm } from '@/components/ConfirmDialog';
 import { normalizarNomeCaixaAlta } from '@/lib/nomeCaixaAlta';
 import BotaoAcao from '@/components/BotaoAcao';
 import BarraAcoesCadastro from '@/components/cadastros/BarraAcoesCadastro';
+import '@/components/cadastros/padraoCadastro.css';
 import styles from './Medicamentos.module.css';
 
 const UNIDADES = ['mg', 'ml'];
@@ -143,10 +144,14 @@ export default function TabMedicamentos({
   return (
     <div className={styles.card}>
       <BarraAcoesCadastro>
-        {acaoImportar}
-        <BotaoAcao variante="create" onClick={abrirNovo}>
-          Cadastrar medicamento
+        <BotaoAcao
+          variante="create"
+          className="cadBotaoModulo"
+          onClick={abrirNovo}
+        >
+          Adicionar novo
         </BotaoAcao>
+        {acaoImportar}
       </BarraAcoesCadastro>
 
       {loading ? (

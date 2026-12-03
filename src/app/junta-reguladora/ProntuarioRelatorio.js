@@ -406,10 +406,6 @@ export default function ProntuarioRelatorio({ prontuarioData, onBuscar }) {
   return (
     <div className="paginaContainer">
     <div className="paginaPainel">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', gap: '1rem', flexWrap: 'wrap' }}>
-        <h2 className={styles.title} style={{ margin: 0 }}>Prontuário Unificado e Relatório de Serviços</h2>
-      </div>
-
       {/* CONTAINER ÚNICO DE IDENTIFICAÇÃO DO PACIENTE — o mesmo componente e o
           mesmo layout do Novo Pedido da Regulação. Ao selecionar outra pessoa,
           os campos e a Situação Cadastral são atualizados automaticamente. */}

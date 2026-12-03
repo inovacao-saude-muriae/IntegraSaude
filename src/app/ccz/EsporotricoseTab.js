@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ClipboardPlus, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import CadastroEsporotricose from "./CadastroEsporotricose";
 import ConsultarEsporotricose from "./ConsultarEsporotricose";
 
@@ -30,11 +30,6 @@ export default function EsporotricoseTab({
           className={`paginaAba ${aba === "NOVO" ? "paginaAbaAtiva" : ""}`}
           onClick={() => setAba("NOVO")}
         >
-          <ClipboardPlus
-            size={16}
-            style={{ marginRight: "0.5rem" }}
-            aria-hidden="true"
-          />
           Novo Registro
         </button>
         <button

@@ -22,7 +22,6 @@ const TIPOS_DEFICIENCIA = ['Física', 'Intelectual', 'Visual', 'Auditiva'];
 
 export default function CadastroPacienteJunta({
   onCadastrar,
-  titulo = 'Cadastrar Novo Pedido',
 }) {
   const confirm = useConfirm();
 
@@ -98,14 +97,12 @@ export default function CadastroPacienteJunta({
 
   return (
     <>
-      <h2 className={styles.cardTitle}>{titulo}</h2>
-
         {/* BLOCO 1 — IDENTIFICAÇÃO DO PACIENTE: container ÚNICO, o mesmo
             componente e layout da Regulação (Novo Pedido) e da Farmácia
             Judicial. Dados da tabela central `pessoa`, somente leitura;
             só a busca é editável. */}
         <IdentificacaoPaciente
-          titulo="1. Identificação do Paciente"
+          titulo="Identificação do Paciente"
           buscaLabel="Nome do Paciente"
           buscaPlaceholder="Digite o nome ou CPF para buscar..."
           buscaTexto={buscaTexto}

@@ -319,13 +319,9 @@ export default function CadastroEsporotricose({
     <div className={styles.container}>
       {erro && <div className={styles.alertErro}>{erro}</div>}
 
-      <form onSubmit={salvar} className={`${styles.card} ${styles.formCard}`}>
-        <div className={styles.cardHeaderRow}>
-          <h2 className={styles.cardHeaderTitle}>
-            {editando ? "Editar esporotricose" : "Cadastro de esporotricose"}
-          </h2>
-        </div>
-
+      {/* O painel branco é o `.paginaPainel` do módulo (ccz/page.js): o
+          formulário não repete um segundo card com borda e padding próprios. */}
+      <form onSubmit={salvar} className={styles.formCard}>
         {/* ── INDICADOR DE PROGRESSO DO WIZARD ── */}
         <div className={styles.wizardProgress}>
           <div

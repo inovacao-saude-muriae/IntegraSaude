@@ -180,7 +180,7 @@ export default function NovoRegistroRota({ registroInicial = null, onSalvo }) {
 
       {/* 1 — PACIENTE (container único compartilhado) */}
       <IdentificacaoPaciente
-        titulo="1. Identificação do Paciente"
+        titulo="Identificação do Paciente"
         buscaLabel="Paciente"
         buscaPlaceholder="Digite o nome ou CPF para buscar..."
         buscaTexto={buscaTexto}

@@ -13,6 +13,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { useEffect, useMemo, useState } from "react";
+import { Search } from "lucide-react";
 import { useConfirm } from "@/components/ConfirmDialog";
 import ConsultarProcessos from "./ConsultarProcessos";
 import IdentificacaoPaciente from "@/components/IdentificacaoPaciente";
@@ -372,13 +373,14 @@ export default function ProcessosJudiciaisPage({
               setAba("novo");
             }}
           >
-            {editandoId ? "Editar Processo" : "Novo Processo"}
+            {editandoId ? "Editar Processo" : "Adicionar novo"}
           </button>
           <button
             type="button"
             className={`paginaAba ${aba === "consultar" ? "paginaAbaAtiva" : ""}`}
             onClick={() => setAba("consultar")}
           >
+            <Search size={16} style={{ marginRight: "0.5rem" }} aria-hidden="true" />
             Consultar Processos
           </button>
         </div>
@@ -415,17 +417,14 @@ export default function ProcessosJudiciaisPage({
       {/* ── ABA 1: NOVO / EDITAR ─────────────────────────────────────────── */}
       {aba === "novo" && (
         <div className={styles.bloco}>
-          <h2 className={styles.secaoTitulo}>
-            {editandoId ? `Editar processo #${editandoId}` : "Novo processo judicial"}
-          </h2>
-
           <form onSubmit={salvar} className={styles.formulario}>
             {/* BLOCO 1 — IDENTIFICAÇÃO DO PACIENTE: mesmo componente, campos e
                 distribuição da Farmácia Judicial (dados da tabela central
                 `pessoa`, somente leitura; só a busca é editável). */}
             <div className={styles.blocoIdentificacao}>
               <IdentificacaoPaciente
-                titulo="1. Identificação do Paciente"
+                titulo="Identificação do Paciente"
+                tituloClassName={styles.tituloSecao}
                 buscaLabel="Nome do Paciente"
                 buscaPlaceholder="Digite o nome ou CPF para buscar..."
                 buscaTexto={form.buscaPaciente}
@@ -460,7 +459,7 @@ export default function ProcessosJudiciaisPage({
             {/* BLOCO 2 — INFORMAÇÕES DO PROCESSO: processo, pasta e situação;
                 especialidade e procedimento; justificativa quando Inativo. */}
             <div className={styles.cardSection}>
-              <h3 className={styles.sectionHeaderTitle}>INFORMAÇÕES DO PROCESSO</h3>
+              <h3 className={`${styles.sectionHeaderTitle} ${styles.tituloSecao}`}>INFORMAÇÕES DO PROCESSO</h3>
               <div className={styles.gridProcesso}>
                 <div className={styles.fieldGroup}>
                   <label>Número do Processo *</label>

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
+import { Search } from "lucide-react";
 
 import {
   cadastrarPacienteJunta,
@@ -198,13 +199,14 @@ function JuntaReguladoraPageContent() {
               className={`paginaAba ${abaPedido === "NOVO" ? "paginaAbaAtiva" : ""}`}
               onClick={() => setAbaPedido("NOVO")}
             >
-              Novo Pedido
+              Adicionar novo
             </button>
             <button
               type="button"
               className={`paginaAba ${abaPedido === "CONSULTAR" ? "paginaAbaAtiva" : ""}`}
               onClick={() => setAbaPedido("CONSULTAR")}
             >
+              <Search size={16} aria-hidden="true" />
               Consultar Pedidos
             </button>
           </div>
@@ -212,7 +214,6 @@ function JuntaReguladoraPageContent() {
           {abaPedido === "NOVO" ? (
             <CadastroPacienteJunta
               onCadastrar={handleCadastrarPaciente}
-              titulo="Cadastrar Novo Pedido"
             />
           ) : (
             <ConsultarPedidos />

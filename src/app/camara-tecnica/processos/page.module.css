@@ -35,9 +35,10 @@
   gap: 0.5rem;
   flex-wrap: wrap;
   margin: 0;
-  padding: 0;
+  padding: 0 0 0.75rem;
   background: none;
   border: 0;
+  border-bottom: 1px solid #e2e8f0;
 }
 
 .aba,
@@ -45,7 +46,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 36px;
+  height: 40px;
   padding: 0 1.1rem;
   background-color: #ffffff;
   color: #475569;
@@ -635,6 +636,13 @@
   margin: 0 0 1rem 0;
   padding-bottom: 0.5rem;
   border-bottom: 1px solid #e2e8f0;
+}
+
+/* Título de seção do Novo Processo: classe duplicada vence
+   .sectionHeaderTitle por especificidade sem afetar o Bloqueio. */
+.tituloSecao.tituloSecao {
+  font-size: 0.8rem;
+  color: #475569;
 }
 
 /* Linha 1 (3 campos), linha 2 (2 campos) — o 5º ocupa o lugar da 2ª coluna. */

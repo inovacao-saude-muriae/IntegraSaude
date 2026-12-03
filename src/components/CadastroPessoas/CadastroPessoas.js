@@ -531,6 +531,13 @@ export default function CadastroPessoas({
       {/* CARD ÚNICO: BUSCA + DADOS DA PESSOA */}
       <form onSubmit={salvar} className={`${styles.card} ${styles.formCard}`}>
         <BarraAcoesCadastro>
+          <BotaoAcao
+            variante="create"
+            className={styles.botaoAdicionarNovo}
+            onClick={novoCadastro}
+          >
+            Adicionar novo
+          </BotaoAcao>
           {podeImportar && (
             <BotaoAcao
               variante="import"
@@ -539,9 +546,6 @@ export default function CadastroPessoas({
               <Upload size={16} /> Importar Excel
             </BotaoAcao>
           )}
-          <BotaoAcao variante="create" onClick={novoCadastro}>
-            Adicionar novo
-          </BotaoAcao>
         </BarraAcoesCadastro>
 
         {/* Situação cadastral da pessoa carregada (fonte única entre módulos) */}

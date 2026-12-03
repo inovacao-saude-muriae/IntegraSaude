@@ -36,6 +36,15 @@ function caixaAlta(valor) {
   return normalizarNomeCaixaAlta(valor);
 }
 
+/** Chave de comparação de nomes: sem acento, sem pontuação, em caixa alta. */
+function chaveNome(valor) {
+  return String(valor ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "");
+}
+
 /**
  * Data → "AAAA-MM-DD" (sem inverter dia/mês e sem fuso).
  * Aceita DD/MM/AAAA, DD-MM-AAAA, AAAA-MM-DD, data do Excel (serial) e Date.
@@ -57,10 +66,30 @@ function normalizarData(valor) {
   let ano;
   const br = texto.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})/);
   const iso = texto.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  // Data real do Excel chega como M/D/YY (ex.: 1/31/90) quando a célula tem
+  // formato de data próprio. Aceita ano de 2 dígitos e decide dia/mês pelo
+  // valor: >12 só pode ser dia; ambos <=12 mantém o padrão brasileiro (dia/mês).
+  const curta = texto.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2})(?!\d)/);
   if (br) {
     [, dia, mes, ano] = br;
   } else if (iso) {
     [, ano, mes, dia] = iso;
+  } else if (curta) {
+    const primeiro = Number(curta[1]);
+    const segundo = Number(curta[2]);
+    if (primeiro > 12 && segundo <= 12) {
+      dia = curta[1];
+      mes = curta[2];
+    } else if (segundo > 12 && primeiro <= 12) {
+      // Formato americano M/D/YY.
+      mes = curta[1];
+      dia = curta[2];
+    } else {
+      dia = curta[1];
+      mes = curta[2];
+    }
+    const dois = Number(curta[3]);
+    ano = String(dois <= 29 ? 2000 + dois : 1900 + dois);
   } else {
     return "";
   }
@@ -98,6 +127,9 @@ function normalizarLinha(linha, indice) {
     nomeMae: caixaAlta(linha?.nomeMae).slice(0, 150),
     cidade: caixaAlta(linha?.cidade) || "MURIAÉ",
     uf: String(linha?.uf || "MG").toUpperCase().slice(0, 2) || "MG",
+    // UBS de referência vem pelo NOME da coluna "UBS" da planilha; o vínculo
+    // com `regula_ubs` é resolvido no servidor (nunca por suposição).
+    ubs: caixaAlta(linha?.ubs).slice(0, 150),
   };
 }
 
@@ -126,6 +158,19 @@ async function classificar(linhas) {
   const vistosCpf = new Map();
   const vistosCns = new Map();
 
+  // UBS de referência: resolve o nome da planilha para `regula_ubs`. Quando há
+  // mais de uma unidade com o mesmo nome, a ativa tem prioridade.
+  const ubsCadastradas = await prisma.ubs.findMany({
+    select: { id: true, nome: true, ativo: true },
+  });
+  const ubsPorNome = new Map();
+  for (const u of ubsCadastradas) {
+    const k = chaveNome(u.nome);
+    if (!k) continue;
+    const atual = ubsPorNome.get(k);
+    if (!atual || (!atual.ativo && u.ativo)) ubsPorNome.set(k, u);
+  }
+
   const classificados = registros.map((r) => {
     const problemas = [];
     const avisos = [];
@@ -144,6 +189,15 @@ async function classificar(linhas) {
     if (!r.cns) avisos.push("CNS não informado.");
     if (!r.dataNascimento) avisos.push("Data de nascimento não informada.");
     if (!r.logradouro && !r.bairro) avisos.push("Endereço não informado.");
+
+    // UBS de referência: opcional. Nome não encontrado no cadastro vira aviso
+    // e a pessoa é gravada sem vínculo (nunca cria UBS por suposição).
+    let ubsReferenciaId = null;
+    if (r.ubs) {
+      const achada = ubsPorNome.get(chaveNome(r.ubs));
+      if (achada) ubsReferenciaId = achada.id;
+      else avisos.push(`UBS "${r.ubs}" não localizada no cadastro de unidades.`);
+    }
 
     let situacao = problemas.length ? "INVALIDO" : "NOVO";
     let detalhe = problemas.join(" ");
@@ -191,7 +245,7 @@ async function classificar(linhas) {
     return {
       linha: r.linha,
       // Dados já normalizados, usados na gravação (não vão à prévia).
-      _dados: r,
+      _dados: { ...r, ubsReferenciaId },
       nomeCompleto: r.nomeCompleto,
       cpf: r.cpf,
       cns: r.cns,
@@ -201,6 +255,8 @@ async function classificar(linhas) {
       nomeMae: r.nomeMae,
       telefone: r.telefone,
       bairro: r.bairro,
+      ubs: r.ubs,
+      ubsReferenciaId,
       situacao,
       detalhe: [detalhe, avisos.join(" ")].filter(Boolean).join(" ").trim(),
       existenteCpf: pessoaExistente?.cpf || null,
@@ -219,6 +275,9 @@ async function classificar(linhas) {
     repetidos: contar("REVISAO_REPETIDO"),
     conflitos: contar("CONFLITO"),
     invalidos: contar("INVALIDO"),
+    ubsNaoLocalizada: classificados.filter((r) =>
+      (r.detalhe || "").includes("não localizada no cadastro de unidades"),
+    ).length,
     aptos: contar("NOVO") + contar("REVISAO_REPETIDO"),
   };
 
@@ -283,6 +342,8 @@ export async function importarPessoas(linhas) {
                 // Sexo não vem na planilha: fica NULL, nunca inventado.
                 sexo: null,
                 situacao: "ATIVO",
+                // UBS de referência resolvida pelo nome da coluna "UBS".
+                ubsReferenciaId: dados.ubsReferenciaId ?? null,
               },
               { exigirNome: false, exigirData: false },
             );

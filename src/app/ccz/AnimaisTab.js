@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ClipboardPlus, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import CadastroAnimal from "./CadastroAnimal";
 import { obterAnimal } from "./actions";
 import ConsultarAnimais from "./ConsultarAnimais";
@@ -40,12 +40,7 @@ export default function AnimaisTab({
             className={`paginaAba ${aba === "NOVO" ? "paginaAbaAtiva" : ""}`}
             onClick={() => setAba("NOVO")}
           >
-            <ClipboardPlus
-              size={16}
-              style={{ marginRight: "0.5rem" }}
-              aria-hidden="true"
-            />
-            Novo Registro
+            Adicionar novo
           </button>
         )}
         <button

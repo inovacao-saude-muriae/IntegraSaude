@@ -453,40 +453,15 @@ export default function CadastroFichaGrs({ registroInicial = null, onSalvo }) {
 
   return (
     <div className={fichas.wrapper}>
-      <div className={fichas.cabecalho}>
-        <div>
-          <h2 className={fichas.titulo}>
-            QUESTIONÁRIO/ROTEIRO INVESTIGATIVO DE LEISHMANIOSE
-          </h2>
-          <p className={fichas.subtitulo}>
-            {editando
-              ? `Editando a ficha${form.numero ? ` nº ${String(form.numero).padStart(4, "0")}` : ""}`
-              : "Preencha os dados da investigação. As questões seguem a numeração do documento oficial."}
-          </p>
+      {editando && (
+        <div className={fichas.cabecalho}>
+          <div>
+            <p className={fichas.subtitulo}>
+              {`Editando a ficha${form.numero ? ` nº ${String(form.numero).padStart(4, "0")}` : ""}`}
+            </p>
+          </div>
         </div>
-        <div className={fichas.cabecalhoAcoes}>
-          <button type="button" className={styles.btnGhost} onClick={limpar}>
-            Limpar
-          </button>
-          <button
-            type="button"
-            className={styles.btnPrimary}
-            onClick={salvar}
-            disabled={salvando}
-          >
-            <Save size={16} /> {salvando ? "Salvando..." : "Salvar Registro"}
-          </button>
-          {(salvo?.id || form.id) && permissoes.podeExportar && (
-            <button
-              type="button"
-              className={styles.btnGhost}
-              onClick={baixarPdf}
-            >
-              <Download size={16} /> Baixar PDF
-            </button>
-          )}
-        </div>
-      </div>
+      )}
 
       {erro && (
         <div className={fichas.erro}>

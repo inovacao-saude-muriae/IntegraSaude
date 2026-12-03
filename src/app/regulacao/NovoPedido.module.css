@@ -54,9 +54,20 @@
 }
 
 .formSectionHeader h4 {
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   font-weight: 800;
-  color: #1e293b;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin: 0;
+}
+
+/* Título vindo do componente compartilhado: a classe duplicada vence
+   `.formSectionHeader h4` do CSS Module do componente por especificidade. */
+.tituloSecao.tituloSecao {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #475569;
   text-transform: uppercase;
   letter-spacing: 0.03em;
   margin: 0;

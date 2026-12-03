@@ -204,9 +204,9 @@
 }
 
 .sectionHeaderTitle {
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   font-weight: 800;
-  color: #1e293b;
+  color: #475569;
   text-transform: uppercase;
   letter-spacing: 0.03em;
   margin: 0 0 1rem 0;
@@ -542,9 +542,9 @@
 }
 
 .sectionHeaderTitle {
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   font-weight: 800;
-  color: #1e293b;
+  color: #475569;
   text-transform: uppercase;
   letter-spacing: 0.03em;
   margin: 0 0 1rem 0;
@@ -1000,4 +1000,14 @@
 .cardSection .sectionHeaderTitle {
   display: block;
   margin: 0 0 0.9rem;
+}
+
+/* Título vindo do componente compartilhado de identificação. */
+.tituloSecao.tituloSecao {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin: 0;
 }

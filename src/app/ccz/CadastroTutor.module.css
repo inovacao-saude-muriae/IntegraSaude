@@ -210,6 +210,15 @@
   margin-top: 1rem;
 }
 
+/* Container do formulário de denúncia: mesmo fundo dos blocos de campos,
+   sem o recuo superior (o painel do módulo já separa o conteúdo). */
+.formContainer {
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 1.25rem;
+}
+
 /* GRID DE CAMPOS (6 colunas) */
 .grid {
   display: grid;

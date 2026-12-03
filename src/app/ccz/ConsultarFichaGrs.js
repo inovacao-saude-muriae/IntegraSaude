@@ -117,26 +117,29 @@ export default function ConsultarFichaGrs({ onEditar } = {}) {
               />
             </div>
           </div>
-          <div className={styles.filtrosAcoes}>
-            <button
-              type="submit"
-              className={styles.btnPrimario}
-              disabled={consultando}
-            >
-              <Filter size={16} /> {consultando ? "Consultando..." : "Filtrar"}
-            </button>
-            <button
-              type="button"
-              className={styles.btnGhost}
-              onClick={() => {
-                setFiltros(FILTROS_VAZIOS);
-                setResultado(null);
-                setErro("");
-              }}
-            >
-              Limpar filtros
-            </button>
-          </div>
+        </div>
+
+        <div className={styles.separadorFiltros} />
+
+        <div className={styles.acoesFiltros}>
+          <button
+            type="submit"
+            className={styles.btnPrimario}
+            disabled={consultando}
+          >
+            <Filter size={16} /> {consultando ? "Consultando..." : "Filtrar"}
+          </button>
+          <button
+            type="button"
+            className={styles.btnGhost}
+            onClick={() => {
+              setFiltros(FILTROS_VAZIOS);
+              setResultado(null);
+              setErro("");
+            }}
+          >
+            Limpar filtros
+          </button>
         </div>
       </form>
 

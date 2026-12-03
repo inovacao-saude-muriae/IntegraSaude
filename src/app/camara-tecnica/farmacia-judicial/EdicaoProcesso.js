@@ -82,7 +82,7 @@ export default function EdicaoProcesso({
       )}
 
       <IdentificacaoPaciente
-        titulo="1. Identificação do Paciente"
+        titulo="Identificação do Paciente"
         buscaLabel="Nome do Paciente"
         buscaPlaceholder="Digite o nome ou CPF para buscar..."
         buscaTexto={paciente?.nomeCompleto || paciente?.nome || ''}

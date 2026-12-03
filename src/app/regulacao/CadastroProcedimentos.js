@@ -257,17 +257,18 @@ export default function CadastroProcedimentos({
         {/* AÇÃO PRINCIPAL — cadastro de um novo registro (barra à esquerda,
             com separador abaixo; o título da tela foi removido). */}
         <BarraAcoesCadastro>
+          <BotaoAcao
+            variante="create"
+            className="cadBotaoModulo"
+            onClick={() => setForm({ ...FORM_VAZIO, isFormActive: true })}
+          >
+            Adicionar novo
+          </BotaoAcao>
           {podeImportar && (
             <BotaoAcao variante="import" onClick={() => setImportarAberto(true)}>
               <Upload size={16} /> Importar Excel
             </BotaoAcao>
           )}
-          <BotaoAcao
-            variante="create"
-            onClick={() => setForm({ ...FORM_VAZIO, isFormActive: true })}
-          >
-            Adicionar novo
-          </BotaoAcao>
         </BarraAcoesCadastro>
 
         {importarAberto && (

@@ -93,17 +93,18 @@ export default function CadastroUbs({
       />
 
       <BarraAcoesCadastro>
-        <BotaoAcao variante="import" onClick={() => setImportarAberto(true)}>
-          <Upload size={16} /> Importar Excel
-        </BotaoAcao>
         <BotaoAcao
           variante="create"
+          className={styles.botaoCadastrarNovo}
           onClick={() => {
             resetFormUbs();
             setFormUbs((prev) => ({ ...prev, isFormActive: true }));
           }}
         >
-          Cadastrar novo
+          Adicionar novo
+        </BotaoAcao>
+        <BotaoAcao variante="import" onClick={() => setImportarAberto(true)}>
+          <Upload size={16} /> Importar Excel
         </BotaoAcao>
       </BarraAcoesCadastro>
 

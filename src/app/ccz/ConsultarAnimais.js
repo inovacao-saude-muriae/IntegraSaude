@@ -118,8 +118,7 @@ export default function ConsultarAnimais({ onAbrirFicha = null }) {
 
   return (
     <div className={styles.container}>
-      <div className={styles.mainWrapper}>
-        {erro && (
+      {erro && (
           <div className={styles.avisoErro} role="alert">
             {erro}
             <button type="button" onClick={() => setErro("")} aria-label="Fechar">
@@ -366,7 +365,6 @@ export default function ConsultarAnimais({ onAbrirFicha = null }) {
             </div>
           </div>
         )}
-      </div>
     </div>
   );
 }

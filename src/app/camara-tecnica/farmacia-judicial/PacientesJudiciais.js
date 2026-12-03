@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
+import { Search } from 'lucide-react';
 import { buscarPessoaExistente } from './actions';
 import { useConfirm } from '@/components/ConfirmDialog';
 import IdentificacaoPaciente from '@/components/IdentificacaoPaciente';
@@ -149,13 +150,14 @@ export default function TabPacientesJudiciais({
             className={`paginaAba ${aba === 'novo' ? 'paginaAbaAtiva' : ''}`}
             onClick={() => setAba('novo')}
           >
-            Novo Processo
+            Adicionar novo
           </button>
           <button
             type="button"
             className={`paginaAba ${aba === 'consultar' ? 'paginaAbaAtiva' : ''}`}
             onClick={() => setAba('consultar')}
           >
+            <Search size={16} aria-hidden="true" />
             Consultar Processos
           </button>
         </div>
@@ -173,7 +175,8 @@ export default function TabPacientesJudiciais({
             (mesmo componente, grid e estilos da Regulação e do Prontuário da
             Junta). Campos somente leitura, vindos do cadastro central `pessoa`. */}
         <IdentificacaoPaciente
-          titulo="1. Identificação do Paciente"
+          titulo="Identificação do Paciente"
+          tituloClassName={styles.tituloSecao}
           buscaLabel="Nome do Paciente"
           buscaPlaceholder="Digite o nome ou CPF para buscar..."
           buscaTexto={buscaTexto}

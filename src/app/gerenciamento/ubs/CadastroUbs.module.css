@@ -405,3 +405,21 @@
   gap: 0.5rem;
   flex-wrap: wrap;
 }
+
+/* "Cadastrar novo": mesma ação de criação, na cor da identificação do módulo
+   (#4a6fa5). Classe duplicada para vencer a variante `create` do BotaoAcao
+   por especificidade, sem `!important`. */
+.botaoCadastrarNovo.botaoCadastrarNovo {
+  background-color: #4a6fa5;
+  border-color: #4a6fa5;
+  color: #ffffff;
+}
+
+.botaoCadastrarNovo.botaoCadastrarNovo:hover:not(:disabled) {
+  background-color: #3d5c8a;
+  border-color: #3d5c8a;
+}
+
+.botaoCadastrarNovo.botaoCadastrarNovo:focus-visible {
+  outline-color: #3d5c8a;
+}

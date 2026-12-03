@@ -236,7 +236,7 @@ export default function DashboardJunta() {
           <div className={styles.cardFiltrosHeader}>
             <h2>FILTROS DO DASHBOARD</h2>
           </div>
-          <div className={styles.gridFiltrosJunta}>
+          <div className={styles.linhaFiltrosJunta}>
             <div className={styles.campoFiltro}>
               <label htmlFor="dj-servico">Serviço</label>
               <select
@@ -290,6 +290,9 @@ export default function DashboardJunta() {
                 ))}
               </select>
             </div>
+          </div>
+
+          <div className={styles.linhaFiltrosJuntaSecundaria}>
             <div className={styles.campoPeriodo}>
               <span className={styles.rotuloPeriodo}>Período de Entrada</span>
               <div className={styles.periodo}>

@@ -22,6 +22,7 @@ import "@/components/cadastros/padraoCadastro.css";
 import { useConfirm, useNotify } from "@/components/ConfirmDialog";
 import BotaoEditar from "@/components/BotaoEditar";
 import BotaoAcao from "@/components/BotaoAcao";
+import BarraAcoesCadastro from "@/components/cadastros/BarraAcoesCadastro";
 import FiltroSituacao from "@/components/cadastros/FiltroSituacao";
 import StatusRegistro from "@/components/cadastros/StatusRegistro";
 import { situacaoRegistro, passaSituacaoOperacional } from "@/components/cadastros/situacaoCadastro";
@@ -314,22 +315,17 @@ export default function CatalogoProcessosPage({
   return (
     <div className="cadCadastro">
       <div className="cadCard">
-        <div className="cadCardTitleRow">
-          <h3 className="cadCardTitle">Especialidades e Procedimentos</h3>
-          <span className="cadCardSubtitle">
-            Ex.: Ortopedia (especialidade) | Artroplastia (procedimento)
-          </span>
-        </div>
-
-        {/* AÇÃO PRINCIPAL — cadastro de um novo registro */}
-        <div className="cadBarraAcoes">
+        {/* AÇÃO PRINCIPAL — cadastro de um novo registro (barra à esquerda,
+            com separador abaixo; o título da tela foi removido). */}
+        <BarraAcoesCadastro>
           <BotaoAcao
             variante="create"
+            className="cadBotaoModulo"
             onClick={() => setForm({ ...FORM_VAZIO, isFormActive: true })}
           >
             Adicionar novo
           </BotaoAcao>
-        </div>
+        </BarraAcoesCadastro>
 
         {/* FORMULÁRIO */}
         <form onSubmit={submit} className="cadForm">

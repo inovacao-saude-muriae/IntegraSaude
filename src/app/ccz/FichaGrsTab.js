@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ClipboardPlus, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import CadastroFichaGrs from "./CadastroFichaGrs";
 import ConsultarFichaGrs from "./ConsultarFichaGrs";
 import { obterFichaGrs } from "./fichaGrsActions";
@@ -64,11 +64,6 @@ export default function FichaGrsTab({ fichaId = null, onEditar, onSalvo }) {
           className={`paginaAba ${aba === "NOVO" ? "paginaAbaAtiva" : ""}`}
           onClick={() => setAba("NOVO")}
         >
-          <ClipboardPlus
-            size={16}
-            style={{ marginRight: "0.5rem" }}
-            aria-hidden="true"
-          />
           Novo Registro
         </button>
         <button

@@ -4,6 +4,7 @@
 // das demais telas: "Novo Registro" (padrão) e "Consultar Registros".
 
 import { useEffect, useState } from "react";
+import { Search } from "lucide-react";
 import NovoRegistroRota from "./NovoRegistroRota";
 import ConsultarRotas from "./ConsultarRotas";
 import { obterRota } from "./actions";
@@ -61,6 +62,7 @@ export default function RotaTab({
           className={`paginaAba ${aba === "CONSULTAR" ? "paginaAbaAtiva" : ""}`}
           onClick={() => setAba("CONSULTAR")}
         >
+          <Search size={16} aria-hidden="true" />
           Consultar Registros
         </button>
       </div>

@@ -43,21 +43,6 @@
   flex: 0 0 auto;
 }
 
-/* Botões na mesma linha do período, no canto direito do container — mesma
-   posição da Esporotricose. A regra do CSS base (.gridFiltros > .filtrosAcoes)
-   usa seletor de filho e tem a mesma especificidade, por isso as ações recebem
-   classe própria; e os botões não quebram linha (grid-template-rows: none). */
-.gridFiltrosProc > .acoesProc {
-  grid-column: span 4;
-  display: flex;
-  flex-direction: row;
-  flex-wrap: nowrap;
-  grid-template-rows: none;
-  align-self: end;
-  justify-content: flex-end;
-  padding-top: calc(var(--filtro-rotulo-altura) + var(--filtro-rotulo-gap));
-}
-
 .gridFiltrosProc > .colProcPeriodo {
   grid-column: span 4;
 }

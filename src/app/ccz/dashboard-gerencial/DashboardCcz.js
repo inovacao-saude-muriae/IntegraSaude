@@ -201,7 +201,9 @@ export default function DashboardCcz() {
 
   return (
     <div className={styles.container}>
-      <div className={styles.mainWrapper}>
+      {/* O painel branco é o `.paginaPainel` do módulo (ccz/page.js): aqui
+          não se repete um segundo card com borda e padding próprios. */}
+      <>
         {/* ── 1. FILTROS ─────────────────────────────────────────────────── */}
         <form className={styles.cardFiltros} onSubmit={filtrar}>
           <div className={styles.cardFiltrosHeader}>
@@ -411,7 +413,7 @@ export default function DashboardCcz() {
 
           </>
         ) : null}
-      </div>
+      </>
     </div>
   );
 }

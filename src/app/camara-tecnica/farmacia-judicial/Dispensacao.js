@@ -218,10 +218,6 @@ export default function TabDispensacao({
 
   return (
     <div className={styles.card}>
-      <h2 className={styles.cardTitle}>
-        Dispensação de Medicamentos Judiciais
-      </h2>
-
       <div className={styles.formContainer}>
         {/* BUSCA DE PACIENTE */}
         <div className={styles.fieldGroup}>
