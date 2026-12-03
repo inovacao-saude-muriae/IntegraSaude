@@ -38,7 +38,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { prisma } from "@/lib/prisma";
-import { requireAcessoModulo } from "@/lib/auth";
+import { requirePermissao } from "@/lib/auth";
 import { MODULOS } from "@/lib/permissions";
 import { Prisma } from "@prisma/client";
 
@@ -131,7 +131,7 @@ const juntar = (condicoes) =>
 // Catálogo dos filtros.
 export async function obterFiltrosDashboardCcz() {
   try {
-    await requireAcessoModulo(MODULOS.CCZ);
+    await requirePermissao(MODULOS.CCZ, "dashboard", "visualizar");
 
     const [especies, sexos, bairrosAnimais, bairrosDenuncias] = await Promise.all([
       prisma.$queryRaw(Prisma.sql`
@@ -188,7 +188,7 @@ export async function obterFiltrosDashboardCcz() {
 
 export async function obterDashboardCcz(filtros = {}) {
   try {
-    await requireAcessoModulo(MODULOS.CCZ);
+    await requirePermissao(MODULOS.CCZ, "dashboard", "visualizar");
 
     const whereAnimal = juntar(condicoesAnimal(filtros));
     const whereDenuncia = juntar(condicoesDenuncia(filtros));

@@ -9,7 +9,7 @@ import {
   concluirAgendamentoPorOrigem,
   concluirRetorno,
 } from "./retornosCcz";
-import { requireAcessoModulo, requirePermissao } from "@/lib/auth";
+import { requirePermissao } from "@/lib/auth";
 import { registrarAuditoria } from "@/lib/audit";
 import { MODULOS } from "@/lib/permissions";
 import { Prisma } from "@prisma/client";
@@ -27,7 +27,10 @@ import {
 // ═══════════════════════════════════════════════════════════════════════════
 // SERVER ACTIONS DO MÓDULO CCZ / ZOONOSES
 // ─────────────────────────────────────────────────────────────────────────
-// Todas as actions exigem vínculo com o módulo CCZ (requireAcessoModulo). O
+// Toda action exige a permissão fina da sua funcionalidade do CCZ
+// (`requirePermissao`): procedimentos, zoonoses, denuncias, agenda, animais,
+// termos, tutores e dashboard. O vínculo com o módulo é pré-requisito da
+// própria guarda. O
 // Tutor é uma Pessoa: salvar tutor grava em `pessoa` + `pessoa_endereco` via
 // helpers tx-aware (@/lib/pessoa) e faz upsert em `ccz_tutores`, tudo na mesma
 // transação. Retorno padrão: { success, error?, data? }.
@@ -74,7 +77,7 @@ const serializarPessoa = (pessoa) => {
 // ── BUSCAR PESSOAS (autocomplete do campo "Nome completo" do Tutor) ─────────
 export async function buscarPessoasCCZ(termo = "") {
   try {
-    await requireAcessoModulo(MODULOS.CCZ);
+    await requirePermissao(MODULOS.CCZ, "tutores", "visualizar");
 
     const termoLimpo = String(termo || "").trim();
     const termoDigitos = soDigitos(termoLimpo);
@@ -115,7 +118,7 @@ export async function buscarPessoasCCZ(termo = "") {
 // ── LISTAR ANIMAIS DE UM TUTOR (bloco de vínculos no cadastro do tutor) ─────
 export async function listarAnimaisDoTutor(pessoaCpf) {
   try {
-    await requireAcessoModulo(MODULOS.CCZ);
+    await requirePermissao(MODULOS.CCZ, "animais", "visualizar");
 
     const cpf = normalizarCpfChave(pessoaCpf);
     if (!cpf) return { success: true, data: [] };
@@ -148,7 +151,7 @@ export async function listarAnimaisDoTutor(pessoaCpf) {
 // ── LISTAR TUTORES COM SEUS ANIMAIS (aba Tutor > Lista) ─────────────────────
 export async function listarTutoresComAnimais() {
   try {
-    await requireAcessoModulo(MODULOS.CCZ);
+    await requirePermissao(MODULOS.CCZ, "tutores", "visualizar");
 
     const tutores = await prisma.tutor.findMany({
       include: {
@@ -189,7 +192,7 @@ export async function listarTutoresComAnimais() {
 // ── OBTER UM ANIMAL (para carregar no formulário de edição) ─────────────────
 export async function obterAnimal(id) {
   try {
-    await requireAcessoModulo(MODULOS.CCZ);
+    await requirePermissao(MODULOS.CCZ, "animais", "visualizar");
 
     const animalId = String(id || "").trim();
     if (!animalId)
@@ -474,7 +477,7 @@ export async function alterarSituacaoDenuncia(
 // ── SALVAR TUTOR (Pessoa + Endereço + ccz_tutores) ──────────────────────────
 export async function salvarTutor(dados) {
   try {
-    const user = await requireAcessoModulo(MODULOS.CCZ);
+    const user = await requirePermissao(MODULOS.CCZ, "tutores", "criar");
 
     if (!validarCpf(dados.cpf)) {
       return {
@@ -567,7 +570,7 @@ export async function salvarTutor(dados) {
 // ── LISTAR TUTORES (seletor de tutor do Animal) ─────────────────────────────
 export async function listarTutores() {
   try {
-    await requireAcessoModulo(MODULOS.CCZ);
+    await requirePermissao(MODULOS.CCZ, "tutores", "visualizar");
 
     const tutores = await prisma.tutor.findMany({
       include: { pessoa: true },
@@ -656,7 +659,7 @@ export async function excluirTutor(pessoaCpf) {
 // ── FICHA COMPLETA DO ANIMAL (dados + tutor + histórico de procedimentos) ───
 export async function obterFichaAnimal(id) {
   try {
-    const usuario = await requireAcessoModulo(MODULOS.CCZ);
+    const usuario = await requirePermissao(MODULOS.CCZ, "animais", "visualizar");
 
     const animalId = String(id || "").trim();
     if (!animalId)
@@ -747,7 +750,7 @@ export async function obterFichaAnimal(id) {
 // ── BUSCAR ANIMAIS (autocomplete do seletor de animal em Procedimentos) ─────
 export async function buscarAnimaisCCZ(termo = "") {
   try {
-    await requireAcessoModulo(MODULOS.CCZ);
+    await requirePermissao(MODULOS.CCZ, "animais", "visualizar");
 
     const termoLimpo = String(termo || "").trim();
 
@@ -1012,7 +1015,7 @@ export async function listarAnimais({
   incluirArquivados = false,
 } = {}) {
   try {
-    await requireAcessoModulo(MODULOS.CCZ);
+    await requirePermissao(MODULOS.CCZ, "animais", "visualizar");
 
     const termoLimpo = String(termo || "").trim();
     const termoDigitos = soDigitos(termoLimpo);
@@ -1157,7 +1160,7 @@ const dataBR = (d) => {
 
 export async function obterFichaCompleta(animalId) {
   try {
-    const usuario = await requireAcessoModulo(MODULOS.CCZ);
+    const usuario = await requirePermissao(MODULOS.CCZ, "animais", "visualizar");
 
     const id = String(animalId || "").trim();
     if (!id) return { success: false, error: "Id do animal não informado." };
@@ -1938,7 +1941,7 @@ async function obterOrigemRetorno(p) {
 // ── SALVAR PROCEDIMENTO (cria ou atualiza) ──────────────────────────────────
 export async function salvarProcedimento(dados) {
   try {
-    const user = await requireAcessoModulo(MODULOS.CCZ);
+    const user = await requirePermissao(MODULOS.CCZ, "procedimentos", "criar");
 
     const animalId = String(dados.animalId || "").trim();
     if (!animalId) return { success: false, error: "Selecione o animal." };
@@ -2034,7 +2037,7 @@ export async function salvarProcedimento(dados) {
 // ── LISTAR PROCEDIMENTOS (aba Procedimentos > Lista) ────────────────────────
 export async function listarProcedimentos() {
   try {
-    await requireAcessoModulo(MODULOS.CCZ);
+    await requirePermissao(MODULOS.CCZ, "procedimentos", "visualizar");
 
     const procedimentos = await prisma.cadastroProcedimento.findMany({
       include: {
@@ -2070,7 +2073,7 @@ export async function listarProcedimentos() {
 // ── OBTER UM PROCEDIMENTO (para edição) ─────────────────────────────────────
 export async function obterProcedimento(id) {
   try {
-    await requireAcessoModulo(MODULOS.CCZ);
+    await requirePermissao(MODULOS.CCZ, "procedimentos", "visualizar");
 
     const procId = String(id || "").trim();
     if (!procId)
@@ -2193,7 +2196,7 @@ export async function obterProcedimento(id) {
 // ── EXCLUIR PROCEDIMENTO ────────────────────────────────────────────────────
 export async function excluirProcedimento(id) {
   try {
-    const user = await requireAcessoModulo(MODULOS.CCZ);
+    const user = await requirePermissao(MODULOS.CCZ, "procedimentos", "excluir");
 
     const procId = String(id || "").trim();
     if (!procId)
@@ -2240,7 +2243,7 @@ export async function excluirProcedimento(id) {
 // Não há tabela de agenda separada: a agenda reflete sempre os procedimentos.
 export async function getAgendaProcedimentos(ano, mes) {
   try {
-    await requireAcessoModulo(MODULOS.CCZ);
+    await requirePermissao(MODULOS.CCZ, "agenda", "visualizar");
 
     const y = Number(ano);
     const m = Number(mes); // 1-12
@@ -2375,7 +2378,7 @@ export async function getAgendaProcedimentos(ano, mes) {
 // responsável com o tutor quando ainda não há termo.
 export async function obterDadosTermoInternacao(procedimentoId) {
   try {
-    const usuario = await requireAcessoModulo(MODULOS.CCZ);
+    const usuario = await requirePermissao(MODULOS.CCZ, "termos", "visualizar");
 
     const procId = String(procedimentoId || "").trim();
     if (!procId)
@@ -2486,7 +2489,7 @@ export async function obterDadosTermoInternacao(procedimentoId) {
 // Salva (cria ou atualiza) o termo de internação de um procedimento.
 export async function salvarTermoInternacao(dados) {
   try {
-    const user = await requireAcessoModulo(MODULOS.CCZ);
+    const user = await requirePermissao(MODULOS.CCZ, "termos", "criar");
 
     const procId = String(dados.procedimentoId || "").trim();
     if (!procId)
@@ -2574,7 +2577,7 @@ const simNao = (v) => (v === "Sim" ? "Sim" : "Não");
 // ── SALVAR ESPOROTRICOSE (cria ou atualiza) ─────────────────────────────────
 export async function salvarEsporotricose(dados) {
   try {
-    const user = await requireAcessoModulo(MODULOS.CCZ);
+    const user = await requirePermissao(MODULOS.CCZ, "zoonoses", "criar");
 
     const animalId = String(dados.animalId || "").trim();
     if (!animalId) return { success: false, error: "Selecione o animal." };
@@ -2772,7 +2775,7 @@ export async function salvarEsporotricose(dados) {
 // agendamento (editável). Nenhuma resposta clínica é copiada.
 export async function obterRetornoAgendado(procedimentoId) {
   try {
-    await requireAcessoModulo(MODULOS.CCZ);
+    await requirePermissao(MODULOS.CCZ, "procedimentos", "visualizar");
 
     const id = String(procedimentoId || "").trim();
     if (!id) return { success: false, error: "Agendamento não informado." };
@@ -2861,7 +2864,7 @@ export async function obterRetornoAgendado(procedimentoId) {
 // ── LISTAR ESPOROTRICOSE (aba Esporotricose > Lista) ────────────────────────
 export async function listarEsporotricose() {
   try {
-    await requireAcessoModulo(MODULOS.CCZ);
+    await requirePermissao(MODULOS.CCZ, "zoonoses", "visualizar");
 
     const registros = await prisma.esporotricose.findMany({
       include: {
@@ -3033,7 +3036,7 @@ export async function consultarAnimais(filtros = {}) {
 // Opções dos filtros: espécies cadastradas e bairros dos tutores.
 export async function obterFiltrosAnimais() {
   try {
-    await requireAcessoModulo(MODULOS.CCZ);
+    await requirePermissao(MODULOS.CCZ, "animais", "visualizar");
     const [especies, bairros] = await Promise.all([
       prisma.$queryRaw(Prisma.sql`
         SELECT DISTINCT btrim(especie) AS valor FROM public.ccz_animais
@@ -3154,7 +3157,7 @@ export async function listarEsporotricoseConsulta(filtros = {}) {
 // Opções dos filtros (bairros existentes no cadastro central dos tutores).
 export async function obterFiltrosEsporotricose() {
   try {
-    await requireAcessoModulo(MODULOS.CCZ);
+    await requirePermissao(MODULOS.CCZ, "zoonoses", "visualizar");
     const bairros = await prisma.$queryRaw(Prisma.sql`
       SELECT DISTINCT btrim(pe.bairro) AS valor
         FROM public.ccz_esporotricose e
@@ -3182,7 +3185,7 @@ const PROCEDIMENTO_PAGINA_TAMANHO = 100;
 
 export async function listarProcedimentosConsulta(filtros = {}) {
   try {
-    await requireAcessoModulo(MODULOS.CCZ);
+    await requirePermissao(MODULOS.CCZ, "procedimentos", "visualizar");
 
     const condicoes = [];
     const termo = String(filtros.busca || "").trim();
@@ -3284,7 +3287,7 @@ export async function listarProcedimentosConsulta(filtros = {}) {
 // Opções dos filtros — vêm dos valores REALMENTE gravados no cadastro.
 export async function obterFiltrosProcedimentos() {
   try {
-    await requireAcessoModulo(MODULOS.CCZ);
+    await requirePermissao(MODULOS.CCZ, "procedimentos", "visualizar");
     const [tipos, responsaveis, situacoes] = await Promise.all([
       prisma.$queryRaw(Prisma.sql`
         SELECT DISTINCT btrim(tipo) AS valor FROM public.ccz_procedimentos
@@ -3331,7 +3334,7 @@ function denunciaDiaParaUtc(dia, modo) {
 
 export async function listarDenunciasConsulta(filtros = {}) {
   try {
-    await requireAcessoModulo(MODULOS.CCZ);
+    await requirePermissao(MODULOS.CCZ, "denuncias", "visualizar");
 
     const condicoes = [];
 
@@ -3426,7 +3429,7 @@ export async function listarDenunciasConsulta(filtros = {}) {
 // Opções dos filtros — vêm dos valores REALMENTE gravados no cadastro.
 export async function obterFiltrosDenuncias() {
   try {
-    await requireAcessoModulo(MODULOS.CCZ);
+    await requirePermissao(MODULOS.CCZ, "denuncias", "visualizar");
     const [bairros, situacoes, riscos] = await Promise.all([
       prisma.$queryRaw(Prisma.sql`
         SELECT DISTINCT btrim(bairro) AS valor FROM public.ccz_denuncias
@@ -3455,7 +3458,7 @@ export async function obterFiltrosDenuncias() {
 
 export async function obterEsporotricose(id) {
   try {
-    await requireAcessoModulo(MODULOS.CCZ);
+    await requirePermissao(MODULOS.CCZ, "zoonoses", "visualizar");
 
     const regId = String(id || "").trim();
     if (!regId) return { success: false, error: "Id não informado." };
@@ -3729,7 +3732,7 @@ export async function encerrarCasoEsporotricose(dados) {
 export async function excluirEsporotricose(id) {
   "use server";
   try {
-    const user = await requireAcessoModulo(MODULOS.CCZ);
+    const user = await requirePermissao(MODULOS.CCZ, "zoonoses", "excluir");
 
     const regId = String(id || "").trim();
     if (!regId) return { success: false, error: "ID não informado." };
@@ -3847,7 +3850,7 @@ export async function reabrirEsporotricose(id) {
 // contrário, limpa a data.
 export async function registrarIncineracaoEsporotricose(id, valor) {
   try {
-    const user = await requireAcessoModulo(MODULOS.CCZ);
+    const user = await requirePermissao(MODULOS.CCZ, "zoonoses", "editar");
 
     const regId = String(id || "").trim();
     if (!regId) return { success: false, error: "ID não informado." };
@@ -3909,7 +3912,7 @@ export async function registrarIncineracaoEsporotricose(id, valor) {
 // ── SALVAR RELATÓRIO DE VISITA ──────────────────────────────────────────────
 export async function salvarRelatorioVisita(dados) {
   try {
-    const user = await requireAcessoModulo(MODULOS.CCZ);
+    const user = await requirePermissao(MODULOS.CCZ, "zoonoses", "criar");
 
     const visitaId = String(dados.visitaId || "").trim();
     if (!visitaId)
@@ -4052,7 +4055,7 @@ export async function salvarRelatorioVisita(dados) {
 // ── OBTER RELATÓRIO DE VISITA ───────────────────────────────────────────────
 export async function obterRelatorioVisita(visitaId) {
   try {
-    await requireAcessoModulo(MODULOS.CCZ);
+    await requirePermissao(MODULOS.CCZ, "zoonoses", "visualizar");
 
     const idVisita = String(visitaId || "").trim();
     if (!idVisita)
@@ -4111,7 +4114,7 @@ export async function obterRelatorioVisita(visitaId) {
 // ── SALVAR DENÚNCIA ──────────────────────────────────────────────────────────
 export async function salvarDenuncia(dados) {
   try {
-    const user = await requireAcessoModulo(MODULOS.CCZ);
+    const user = await requirePermissao(MODULOS.CCZ, "denuncias", "criar");
 
     // Gerar próximo ID no formato DEN-XX
     const denuncias = await prisma.denunciaCaoAgressivo.findMany({
@@ -4178,7 +4181,7 @@ export async function salvarDenuncia(dados) {
 // ── LISTAR DENÚNCIAS ─────────────────────────────────────────────────────────
 export async function listarDenuncias(tipo) {
   try {
-    await requireAcessoModulo(MODULOS.CCZ);
+    await requirePermissao(MODULOS.CCZ, "denuncias", "visualizar");
 
     // Filtro por tipo ("AGRESSIVO" | "DOENTE"). Sem parâmetro (callers antigos),
     // retorna todas as denúncias.
@@ -4263,7 +4266,7 @@ const filtroData = (janela) =>
 // Usa count/groupBy no servidor (sem carregar listas).
 export async function estatisticasDashboardCCZ(ano) {
   try {
-    await requireAcessoModulo(MODULOS.CCZ);
+    await requirePermissao(MODULOS.CCZ, "dashboard", "visualizar");
 
     const janela = janelaAno(ano);
     const f = filtroData(janela);
@@ -4335,7 +4338,7 @@ export async function estatisticasDashboardCCZ(ano) {
 // Retorno: { success, data: [{ mes, comTutor, semTutor }] (12 itens) }.
 export async function estatisticaAnimaisEntradaPorMes(ano) {
   try {
-    await requireAcessoModulo(MODULOS.CCZ);
+    await requirePermissao(MODULOS.CCZ, "dashboard", "visualizar");
 
     const janela = janelaAno(ano);
     const f = filtroData(janela);
@@ -4391,7 +4394,7 @@ export async function estatisticaAnimaisEntradaPorMes(ano) {
 // Retorno: { success, data: [{ mes, semTutor }] (12 itens) }.
 export async function estatisticaAnimaisDevolvidosPorMes(ano) {
   try {
-    await requireAcessoModulo(MODULOS.CCZ);
+    await requirePermissao(MODULOS.CCZ, "dashboard", "visualizar");
 
     const f = filtroData(janelaAno(ano));
 

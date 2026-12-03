@@ -108,7 +108,7 @@ export async function getServicosData() {
 // Cria um registro. Serviço obrigatório (por id ou nome novo); especialidade opcional.
 export async function createRegistro(data) {
   try {
-    const user = await requireAcessoModulo(MODULOS.JUNTA);
+    const user = await requirePermissao(MODULOS.JUNTA, "servicos", "criar");
     const servicoId = await resolverServicoId(data);
 
     const especialidadeNome = (data.especialidadeNome || "").trim();
@@ -143,7 +143,7 @@ export async function createRegistro(data) {
 // e, se informada especialidade, cria a especialidade nesse serviço.
 export async function updateRegistro(linha, data) {
   try {
-    const user = await requireAcessoModulo(MODULOS.JUNTA);
+    const user = await requirePermissao(MODULOS.JUNTA, "servicos", "editar");
     const servicoId = await resolverServicoId(data);
     const especialidadeNome = (data.especialidadeNome || "").trim();
 
@@ -274,7 +274,7 @@ export async function alterarSituacaoEspecialidade(id, { ativo } = {}) {
 // Serviço sozinho -> apaga o serviço.
 export async function deleteRegistro(linha) {
   try {
-    const user = await requireAcessoModulo(MODULOS.JUNTA);
+    const user = await requirePermissao(MODULOS.JUNTA, "servicos", "excluir");
 
     if (linha.especialidadeId) {
       await prisma.especialidade.delete({
