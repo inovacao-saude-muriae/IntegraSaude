@@ -51,9 +51,6 @@ function montarVinculo(entrada) {
     permissoes: entrada.permissoes,
     removidas: entrada.removidas,
     ativo: entrada.ativo !== false,
-    // servico_junta não é mais usado para decidir (o escopo substituiu), mas a
-    // coluna é parte da chave única; fica nula nos vínculos novos.
-    servicoJunta: null,
   };
 }
 
@@ -319,8 +316,8 @@ export async function salvarAcessosUsuario({ cpf, vinculos, executor, motivo }) 
   // 5. Gravação.
   await prisma.$transaction(async (tx) => {
     // Remove vínculos de módulos que saíram da configuração. A chave única é
-    // (user_cpf, modulo, nivel, servico_junta) — por isso apaga pela chave
-    // primária, que não depende dos outros campos.
+    // (user_cpf, modulo) — por isso apaga pela chave primária, que não depende
+    // dos outros campos.
     for (const antigo of anteriores) {
       if (!manter.has(antigo.modulo)) {
         await tx.userAcesso.delete({ where: { id: antigo.id } });

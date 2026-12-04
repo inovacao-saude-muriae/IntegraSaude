@@ -1068,13 +1068,14 @@ model ProcessoBloqueio {
 }
 
 model UserAcesso {
-  id           Int           @id @default(autoincrement())
-  userCpf      String        @map("user_cpf") @db.VarChar(50)
-  modulo       ModuloAcesso
-  nivel        NivelAcesso
-  servicoJunta ServicoJunta? @map("servico_junta")
-  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
-  user         User          @relation(fields: [userCpf], references: [id], onDelete: Cascade, map: "fk_user_acesso_user")
+  id        Int          @id @default(autoincrement())
+  userCpf   String       @map("user_cpf") @db.VarChar(50)
+  modulo    ModuloAcesso
+  // Legado: espelho de `perfil`, mantido só para leitura histórica. Nada
+  // decide acesso por ele (a decisão é perfil + permissões + escopo).
+  nivel     NivelAcesso
+  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  user      User         @relation(fields: [userCpf], references: [id], onDelete: Cascade, map: "fk_user_acesso_user")
 
   // ── Modelo por módulo (evolução aditiva; ver PROPOSTA-CONTROLE-DE-ACESSO) ──
   // perfil: conjunto nomeado de permissões daquele módulo. NULL = vínculo
@@ -1103,7 +1104,7 @@ model UserAcesso {
   atualizadoPor String?       @map("atualizado_por") @db.VarChar(50)
   atualizadoEm  DateTime?     @map("atualizado_em") @db.Timestamptz(6)
 
-  @@unique([userCpf, modulo, nivel, servicoJunta], map: "idx_user_acesso_unico")
+  @@unique([userCpf, modulo], map: "idx_user_acesso_unico")
   @@index([userCpf], map: "idx_user_acesso_cpf")
   @@index([userCpf, modulo], map: "idx_user_acesso_cpf_modulo")
   @@map("user_acessos")
@@ -1141,13 +1142,6 @@ enum PerfilModulo {
   OPERADOR
   CONSULTA
   AUDITOR
-}
-
-enum ServicoJunta {
-  CAEE
-  APAE
-  AMBULATORIO
-  ESPECIALIDADES
 }
 
 model PedidoExameHistorico {

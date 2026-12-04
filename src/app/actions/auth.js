@@ -5,6 +5,7 @@ import bcrypt from "bcryptjs";
 import { cookies, headers } from "next/headers";
 import { SignJWT } from "jose";
 import { registrarAuditoria } from "@/lib/audit";
+import { normalizarLogin } from "@/lib/loginUsuario";
 import {
   carregarSessao,
   opcoesCookieSessao,
@@ -131,28 +132,13 @@ export async function loginAction(formData) {
       return { error: "Informe a sua senha de acesso." };
     }
 
-    // Verifica se é um CPF (somente números) ou login institucional
-    const cpfLimpo = loginInput.replace(/\D/g, "");
-    const isCpf = cpfLimpo.length === 11 && /^\d+$/.test(cpfLimpo);
-
     // 1. Busca o usuário pelo identificador de autenticação (`users.login`).
     //    CPF para as contas pessoais; login institucional `nome.sobrenome`
-    //    para a conta técnica. `username` é mantido como compatibilidade.
-    let user;
-    if (isCpf) {
-      user = await prisma.user.findUnique({
-        where: { login: cpfLimpo },
-      });
-    } else {
-      user = await prisma.user.findUnique({
-        where: { login: loginInput.toLowerCase() },
-      });
-      if (!user) {
-        user = await prisma.user.findUnique({
-          where: { username: loginInput },
-        });
-      }
-    }
+    //    para a conta técnica. `users.username` NÃO autentica: é espelho
+    //    histórico do login e aceitá-lo dobraria a superfície de ataque.
+    const user = await prisma.user.findUnique({
+      where: { login: normalizarLogin(loginInput) },
+    });
 
     if (!user || !user.ativo) {
       recordAttempt(ip, false);

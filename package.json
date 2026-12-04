@@ -16,7 +16,8 @@
     "db:admin": "node scripts/provisionar-admin-inicial.mjs --gravar",
     "db:migrate": "prisma migrate dev",
     "db:generate": "prisma generate",
-    "db:reset": "prisma migrate reset --force"
+    "db:reset": "prisma migrate reset --force",
+    "test": "node scripts/viss-pacientes-importacao.mjs && node scripts/viss-ccz-ficha-fiscalizacao.mjs"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.9.1",
