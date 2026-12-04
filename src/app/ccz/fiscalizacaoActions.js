@@ -361,10 +361,12 @@ export async function salvarFiscalizacao(dados = {}) {
     // Responsável SEMPRE da sessão autenticada — nunca do payload.
     const usuario = await prisma.user.findUnique({
       where: { id: user.id },
-      select: { cpf: true, nome: true, cargo: true },
+      select: { cpf: true, login: true, nome: true, cargo: true },
     });
     const responsavel = {
-      cpf: usuario?.cpf || user.cpf || user.id,
+      // Conta TECNICA nao tem CPF (cpf e NULL): usa o login institucional,
+      // que e o identificador interno. Nunca grava "undefined"/"null".
+      cpf: usuario?.cpf || usuario?.login || user.cpf || user.login || user.id,
       nome: usuario?.nome || user.nome || "",
       cargo: opcional(dados.responsavelCargo) || usuario?.cargo || null,
     };
@@ -621,6 +623,7 @@ export async function salvarFiscalizacao(dados = {}) {
 
     return { success: true, id: salvo.id };
   } catch (erro) {
+    console.error("[Ficha de Fiscalização] salvar:", erro?.code || "", erro?.message);
     return responder(erro);
   }
 }
@@ -764,7 +767,9 @@ export async function encerrarCasoFiscalizacao(dados = {}) {
       };
     }
 
-    const dataEncerramento = diaLocalParaUtc(dados.dataEncerramento);
+    // Coluna DATE: grava o dia escolhido em UTC (nunca desloca 3h, o que
+    // faria o dia 03 virar 02 no banco).
+    const dataEncerramento = dataOuNull(dados.dataEncerramento);
     if (!dataEncerramento) {
       return {
         success: false,

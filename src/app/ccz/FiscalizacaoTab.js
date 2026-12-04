@@ -46,10 +46,13 @@ export default function FiscalizacaoTab({
   const [aba, setAba] = useState("NOVO");
   const [chaveNova, setChaveNova] = useState(0);
 
+  // Após salvar o formulário é remontado (chave nova). O aviso ao pai vem
+  // ANTES da remontagem: assim o registro inicial do retorno não é aplicado
+  // de novo e o formulário limpo não é sobrescrito pelo que já foi salvo.
   const aposSalvar = () => {
-    setChaveNova((k) => k + 1);
-    setAba("NOVO");
     onRetornoConcluido?.();
+    setAba("NOVO");
+    setChaveNova((k) => k + 1);
   };
 
   return (

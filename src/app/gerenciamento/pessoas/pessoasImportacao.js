@@ -108,6 +108,8 @@ function normalizarData(valor) {
 
 /** Mascara parcialmente CPF e CNS na prévia (LGPD). */
 function mascarar(valor) {
+  // CPF provisório: exibe o rótulo, como no cadastro e na ficha da pessoa.
+  if (isCpfProvisorio(valor)) return "não informado";
   const digitos = soDigitos(valor);
   if (!digitos) return "—";
   if (digitos.length <= 6) return `${digitos.slice(0, 1)}${"*".repeat(digitos.length - 1)}`;
@@ -226,8 +228,10 @@ async function classificar(linhas) {
         situacao = "EXISTENTE";
         detalhe = `Já cadastrado (${porCpfAchado ? "CPF" : "CNS"} coincidente). Nenhum dado será sobrescrito.`;
       } else {
-        // Repetição dentro do próprio arquivo.
-        const repeticaoCpf = vistosCpf.get(r.cpf);
+        // Repetição dentro do próprio arquivo. Linhas SEM CPF não têm chave
+        // para comparar (o CPF provisório é gerado só na gravação): cada uma
+        // é um cadastro distinto, como no cadastro manual.
+        const repeticaoCpf = r.cpf ? vistosCpf.get(r.cpf) : null;
         const repeticaoCns = cnsValido ? vistosCns.get(r.cns) : null;
         if (repeticaoCpf || repeticaoCns) {
           // Não bloqueia: a chave da Pessoa Central (CPF) garante a idempotência.
@@ -248,7 +252,7 @@ async function classificar(linhas) {
         }
       }
 
-      vistosCpf.set(r.cpf, r.linha);
+      if (r.cpf) vistosCpf.set(r.cpf, r.linha);
       if (cnsValido) vistosCns.set(r.cns, r.linha);
     }
 
@@ -330,6 +334,8 @@ export async function importarPessoas(linhas) {
     const vistos = new Set();
     const novos = registros.filter((r) => {
       if (r.situacao !== "NOVO" && r.situacao !== "REVISAO_REPETIDO") return false;
+      // Sem CPF não há chave para deduplicar: cada linha é uma pessoa.
+      if (!r.cpf) return true;
       if (vistos.has(r.cpf)) return false;
       vistos.add(r.cpf);
       return true;
@@ -351,7 +357,8 @@ export async function importarPessoas(linhas) {
           if (!dados) continue;
           try {
             // Sem CPF: chave gerada pelo banco dentro da transação.
-            const semCpf = !dados.cpf;
+            // `dados.cpf` pode vir nulo, ausente ou string vazia.
+            const semCpf = !String(dados.cpf ?? "").trim();
             const pessoaData = normalizarPessoa(
               {
                 cpf: semCpf ? "00000000000" : dados.cpf,

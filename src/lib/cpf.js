@@ -11,7 +11,6 @@ export const ROTULO_CPF_PROVISORIO = "CPF não informado";
 // função `gerar_cpf_provisorio()` (migração `20261108120000_empi_…`) emitem
 // 'T' + 10 dígitos. A geração é central, atômica e não depende de memória da
 // aplicação — nada aqui pode inventar esse número no cliente.
-export const SQL_CPF_PROVISORIO = "SELECT gerar_cpf_provisorio() AS cpf";
 
 /**
  * Gera um CPF provisório novo usando o cliente Prisma recebido (ou `tx`,
@@ -19,10 +18,12 @@ export const SQL_CPF_PROVISORIO = "SELECT gerar_cpf_provisorio() AS cpf";
  * @returns {Promise<string>} ex.: "T0000000001"
  */
 export async function gerarCpfProvisorio(db) {
+  // `$queryRaw` é uma TAG de template no Prisma: chamada como função comum ela
+  // devolve um objeto de template e a consulta nunca chega ao banco.
   if (!db?.$queryRaw) {
     throw new Error("Gerador de CPF provisório exige um cliente Prisma.");
   }
-  const linhas = await db.$queryRaw(SQL_CPF_PROVISORIO);
+  const linhas = await db.$queryRaw`SELECT gerar_cpf_provisorio() AS cpf`;
   const cpf = linhas?.[0]?.cpf;
   if (!cpf || !CPF_PROVISORIO_REGEX.test(String(cpf))) {
     throw new Error("Não foi possível gerar o CPF provisório.");

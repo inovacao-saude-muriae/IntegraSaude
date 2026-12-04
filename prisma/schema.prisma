@@ -562,7 +562,7 @@ model Leishmaniose {
   pessoaCpf        String?  @map("pessoa_cpf") @db.VarChar(11)
   dataFiscalizacao DateTime @map("data_fiscalizacao") @db.Date
   // Usuário autenticado que registrou (nunca editável na ficha).
-  responsavelCpf   String   @map("responsavel_cpf") @db.VarChar(11)
+  responsavelCpf   String   @map("responsavel_cpf") @db.VarChar(50)
   responsavelNome  String   @map("responsavel_nome") @db.VarChar(150)
   responsavelCargo String?  @map("responsavel_cargo") @db.VarChar(150)
 
@@ -710,7 +710,7 @@ model FiscalizacaoCcz {
   animalId         String   @map("animal_id") @db.VarChar(50)
   pessoaCpf        String?  @map("pessoa_cpf") @db.VarChar(11)
   dataFiscalizacao DateTime @map("data_fiscalizacao") @db.Date
-  responsavelCpf   String   @map("responsavel_cpf") @db.VarChar(11)
+  responsavelCpf   String   @map("responsavel_cpf") @db.VarChar(50)
   responsavelNome  String   @map("responsavel_nome") @db.VarChar(150)
   responsavelCargo String?  @map("responsavel_cargo") @db.VarChar(150)
 

@@ -2790,9 +2790,11 @@ export async function obterRetornoAgendado(procedimentoId) {
 
     // Retorno da Ficha de Fiscalização: a zoonose vem do próprio agendamento
     // ("Retorno de Fiscalização: <Zoonose>") e o formulário abre identificado.
+    // A chave da aba do CCZ é "FICHA_FISCALIZACAO" (a mesma de `activeTab`):
+    // "FISCALIZACAO" levava à aba antiga de Procedimentos.
     const retornoFiscalizacao = ehRetornoFiscalizacao(proc.tipo);
     const zoonose = retornoFiscalizacao
-      ? "FISCALIZACAO"
+      ? "FICHA_FISCALIZACAO"
       : TIPOS_RETORNO[proc.tipo] || "";
     if (!zoonose) {
       return {

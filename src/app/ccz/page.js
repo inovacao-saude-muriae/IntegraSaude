@@ -215,7 +215,7 @@ function CczPageContent() {
       <FiscalizacaoTab
         key={retornoInicial?.procedimentoId || "ficha-fiscalizacao"}
         retornoInicial={
-          retornoInicial?.zoonose === "FISCALIZACAO" ? retornoInicial : null
+          retornoInicial?.zoonose === "FICHA_FISCALIZACAO" ? retornoInicial : null
         }
         onRetornoConcluido={fecharRetorno}
       />

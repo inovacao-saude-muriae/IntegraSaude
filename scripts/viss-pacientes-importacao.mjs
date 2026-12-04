@@ -139,8 +139,13 @@ try {
     [...document.querySelectorAll('[role="dialog"] table tbody tr')].map((tr) =>
       [...tr.querySelectorAll("td")].map((td) => td.textContent.trim())),
   );
+  // Colunas da prévia: Linha | Nome | CPF | CNS | Nascimento | UBS | Situação.
+  // A célula da situação concatena o rótulo e o detalhe ("NOVO" + avisos), por
+  // isso a checagem é por prefixo e pela ausência de bloqueio.
   check("linha sem nome/nascimento não é erro (situação NOVO)",
-    linhasTabela[0][1] === "—" && linhasTabela[0][4] === "—" && linhasTabela[0][5].startsWith("NOVO"), JSON.stringify(linhasTabela[0]));
+    linhasTabela[0][1] === "—" && linhasTabela[0][4] === "—" &&
+      linhasTabela[0][6].startsWith("NOVO") && !/inválid/i.test(linhasTabela[0][6]),
+    JSON.stringify(linhasTabela[0]));
   check("nascimento exibido em DD/MM/AAAA",
     linhasTabela.some((l) => l[4] === "10/03/1985") && linhasTabela.some((l) => l[4] === "14/11/1984"),
     JSON.stringify(linhasTabela.map((l) => l[4])));

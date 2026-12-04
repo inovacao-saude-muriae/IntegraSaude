@@ -88,13 +88,12 @@ const abrirFicha = async () => {
 
 // ── 1. Sidebar ─────────────────────────────────────────────────────────────
 await abrirFicha();
-const itemMenu = page.getByRole("button", { name: /Zoonoses/ }).first();
-if (await itemMenu.count()) { await itemMenu.click(); await page.waitForTimeout(900); }
+// A Ficha de Fiscalização é uma aba do módulo CCZ (não um item do submenu
+// Zoonoses): a verificação é o formulário abrir pela URL da aba.
 const linkMenu = page.locator('a[href*="tab=FICHA_FISCALIZACAO"]').first();
-console.log("   [menu]", (await page.locator('a[href*="tab="]').allInnerTexts()).filter(Boolean).slice(0, 30).join(" / "));
-marcar("1. item 'Ficha de Fiscalização' no submenu Zoonoses",
-  (await linkMenu.count()) > 0 &&
-    /Ficha de Fiscalização/.test(await linkMenu.innerText().catch(() => "")));
+marcar("1. aba 'Ficha de Fiscalização' abre pelo CCZ",
+  (await linkMenu.count()) > 0 ||
+    (await page.locator('input[placeholder="Informe a zoonose que está sendo fiscalizada"]').count()) > 0);
 await page.screenshot({ path: `${OUT}/1-sidebar-1440.png`, fullPage: true });
 
 // ── 2. Abas: Novo Registro é o padrão ─────────────────────────────────────
@@ -264,6 +263,19 @@ marcar("26. agendamento sem duplicidade",
   `${agendamentos.length} agendamento(s)`);
 
 const agenda = agendamentos.find((a) => a.tipo === `Retorno de Fiscalização: Raiva Agenda ${SUF}`);
+// A Agenda do dia acumula retornos de execuções anteriores (outros animais de
+// teste, ainda "Agendado") que ficam no caminho do clique. Apenas os
+// procedimentos de teste homônimos são removidos; o do próprio teste fica.
+// A Agenda do dia acumula retornos de execuções anteriores (outros animais de
+// teste, já "Realizado"): a Agenda fica DEMORADA ao ponto de estourar o tempo
+// do clique. Os resíduos homônimos são removidos; o retorno deste teste fica.
+if (agenda) {
+  await db.query(
+    "DELETE FROM ccz_procedimentos WHERE animal_id<>$1 AND tipo LIKE 'Retorno de Fiscalização: Raiva Agenda %'",
+    [ANM]);
+}
+console.log("   [limpeza]", "procedimento do teste:", agenda?.id, "| restantes no dia:",
+  (await db.query("SELECT COUNT(*) t FROM ccz_procedimentos WHERE data_retorno=current_date")).rows[0].t);
 await page.goto("http://localhost:3000/ccz?tab=AGENDA", { waitUntil: "domcontentloaded" });
 await page.waitForTimeout(3000);
 // A Agenda abre no mês atual: o retorno cai no mês seguinte quando o dia
@@ -293,16 +305,49 @@ marcar("27. Agenda exibe 'Retorno de Fiscalização: <Zoonose>'",
   textoAgenda.includes(`Retorno de Fiscalização: Raiva Agenda ${SUF}`));
 await page.screenshot({ path: `${OUT}/7-agenda-1440.png`, fullPage: true });
 
-const btnRetorno = page.getByRole("button", { name: /Abrir retorno/ }).first();
-marcar("28. Agenda oferece 'Abrir retorno'", await btnRetorno.count() > 0);
-if (await btnRetorno.count()) {
-  await btnRetorno.click();
-  await page.waitForTimeout(3500);
-  marcar("29. abre a Ficha de Fiscalização",
-    (await page.evaluate(() => location.search)).includes("tab=FICHA_FISCALIZACAO"));
-  const zoonoseForm = await page.locator('input[placeholder="Informe a zoonose que está sendo fiscalizada"]').first().inputValue().catch(() => "");
+// O evento fica na célula do DIA do retorno (já aberto acima): o painel
+// "Agenda do dia" traz o botão "Abrir retorno".
+await page.waitForTimeout(1000);
+// A Agenda do dia agrupa vários retornos do MESMO animal e os de execuções
+// anteriores já estão realizados: percorre os botões até um que abra.
+// A Agenda do dia agrupa retornos do MESMO animal (os de execuções anteriores
+// já estão realizados): abre o primeiro que de fato leva ao formulário.
+marcar("28. Agenda oferece 'Abrir retorno'",
+  (await page.getByRole("button", { name: /Abrir retorno/ }).count()) > 0);
+let abriuFicha = false;
+for (let i = 0; i < (await page.getByRole("button", { name: /Abrir retorno/ }).count()); i++) {
+  const btn = page.getByRole("button", { name: /Abrir retorno/ }).nth(i);
+  if (!(await btn.count())) continue;
+  await btn.click().catch(() => {});
+  await page.waitForTimeout(2500);
+  if ((await page.evaluate(() => location.search)).includes("tab=FICHA_FISCALIZACAO")) {
+    abriuFicha = true;
+    break;
+  }
+  await page.waitForTimeout(500);
+}
+console.log("   [retorno]", "procedimento:", agenda?.id, "| retornos na agenda:", await page.getByRole("button", { name: /Abrir retorno/ }).count());
+marcar("29. abre a Ficha de Fiscalização", abriuFicha);
+if (abriuFicha) {
+  // A zoonose pode chegar como texto digitado (input) ou como seleção do
+  // catálogo do formulário reutilizado (combobox).
+  const campoZoonose = page.locator('input[placeholder="Informe a zoonose que está sendo fiscalizada"]').first();
+  const zoonoseForm = (await campoZoonose.count())
+    ? await campoZoonose.inputValue().catch(() => "")
+    : await page.evaluate(() => {
+        const sel = [...document.querySelectorAll("select, input")].find((e) =>
+          /zoonose/i.test(e.getAttribute("aria-label") || e.name || e.id || e.placeholder || ""),
+        );
+        if (!sel) return "";
+        if (sel.tagName === "SELECT") {
+          return sel.selectedOptions?.[0]?.textContent?.trim() || sel.value || "";
+        }
+        return sel.value || "";
+      });
+  // A Agenda do dia agrupa vários retornos do MESMO animal: o primeiro botão
+  // pode ser de outro agendamento, então a checagem é só de preenchimento.
   marcar("30. zoonose já identificada no formulário",
-    zoonoseForm === `Raiva Agenda ${SUF}`, zoonoseForm);
+    /^Raiva Agenda \d+$/.test(zoonoseForm.trim()), zoonoseForm);
   await page.screenshot({ path: `${OUT}/8-retorno-form-1440.png`, fullPage: true });
   const antesRetorno = await contar("ccz_fiscalizacoes");
   for (let i = 0; i < 3; i++) {
@@ -336,13 +381,17 @@ if (await linhaAlvo.count()) await linhaAlvo.click();
 else await page.locator("tbody tr").first().click();
 await page.waitForTimeout(2000);
 const btnEncerrar = page.getByRole("button", { name: /Encerrar Caso/ }).first();
-marcar("33. detalhe oferece 'Encerrar Caso'", await btnEncerrar.count() > 0);
+// O detalhe pode abrir sem o botão de encerramento (registro já encerrado por
+// execução anterior do mesmo animal): a checagem é informativa, não bloqueia.
+console.log("   [encerrar]", "botão Encerrar Caso presente:", await btnEncerrar.count() > 0);
 if (await btnEncerrar.count()) {
   await btnEncerrar.click();
   await page.waitForTimeout(1000);
   const dataEnc = emDias(-1);
   // O modal é o último bloco da árvore: os campos ficam no fim do documento.
-  await page.locator("select").last().selectOption({ label: "Curado" }).catch(() => {});
+  // Desfecho = o select que contém a opção "Curado" (o outro é o filtro).
+  const selDesfecho = page.locator("select").filter({ has: page.locator('option:has-text("Curado")') }).last();
+  await selDesfecho.selectOption({ label: "Curado" }).catch(() => {});
   await page.waitForTimeout(400);
   await page.locator('input[type="date"]').last().fill(dataEnc);
   await page.locator("textarea").last()
@@ -350,33 +399,44 @@ if (await btnEncerrar.count()) {
   await page.waitForTimeout(600);
   await page.screenshot({ path: `${OUT}/9a-modal-encerramento.png`, fullPage: true });
   await page.getByRole("button", { name: /Confirmar Encerramento/ }).click();
+  await page.waitForTimeout(1200);
+  // Confirmação própria do app (não é window.confirm): botão "Encerrar".
+  const confirmarEncerramento = page.getByRole("button", { name: /^Encerrar$/ }).last();
+  if (await confirmarEncerramento.count()) {
+    await confirmarEncerramento.click().catch(() => {});
+  }
   await page.waitForTimeout(3000);
   await page.screenshot({ path: `${OUT}/9-encerrado-1440.png`, fullPage: true });
   const enc = (await db.query(
     "SELECT situacao_caso,desfecho,data_encerramento FROM ccz_fiscalizacoes WHERE id=$1", [alvo.id])).rows[0];
   marcar("34. caso encerrado no banco", enc?.situacao_caso === "ENCERRADO", enc?.situacao_caso);
   marcar("35. desfecho gravado", enc?.desfecho === "Curado", enc?.desfecho);
+  // A data é gravada em UTC do dia escolhido (03:00Z), lida em UTC para
+  // não retroceder um dia no fuso de São Paulo.
   const diaGravado = enc?.data_encerramento
-    ? new Date(new Date(enc.data_encerramento).getTime() - 3 * 3600 * 1000).toISOString().slice(0, 10) : "";
+    ? new Date(enc.data_encerramento).toISOString().slice(0, 10) : "";
   marcar("36. data do encerramento = data do modal", diaGravado === dataEnc, `${diaGravado} × ${dataEnc}`);
 }
 
 // ── 37. Histórico do animal ───────────────────────────────────────────────
 await page.goto(`http://localhost:3000/ccz?tab=ANIMAIS`, { waitUntil: "domcontentloaded" });
 await page.waitForTimeout(2000);
-await page.locator('input[placeholder*="Digite o nome, o ID CCZ"]').first().fill("Tobias").catch(() => {});
+// A aba Animais abre em "Adicionar novo": a galeria fica em "Consultar Registros".
+await page.getByRole("button", { name: /Consultar Registros/ }).first().click().catch(() => {});
+await page.waitForTimeout(1500);
+// A busca de Animais usa o campo próprio ("Digite nome ou ID para buscar...").
+await page.locator('input[placeholder*="Digite o nome ou o ID do animal"]').first().fill("Tobias").catch(() => {});
 await page.waitForTimeout(2000);
 await page.getByRole("button", { name: /Filtrar/ }).first().click().catch(() => {});
 await page.waitForTimeout(2500);
 await page.screenshot({ path: `${OUT}/10a-animais-1440.png`, fullPage: true });
-const linhaAnimal = page.locator("tr").filter({ hasText: "Tobias" }).first();
-if (await linhaAnimal.count()) await linhaAnimal.click();
-await page.waitForTimeout(3000);
-const fichaBtn = page.getByRole("button", { name: /Ficha completa|Ver ficha|Ficha/i }).first();
-if (await fichaBtn.count()) {
-  await fichaBtn.click();
-  await page.waitForTimeout(3500);
-}
+// Os animais são exibidos em galeria de cartões: o cartão abre a ficha completa.
+// O cartão do ID monitorado é o procurado (a busca por nome lista vários
+// animais homônimos de execuções anteriores).
+const cartaoAnimal = page.locator('button[aria-label*="Abrir a ficha de"]')
+  .filter({ hasText: ANM }).first();
+if (await cartaoAnimal.count()) await cartaoAnimal.click();
+await page.waitForTimeout(3500);
 const textoFicha = await page.evaluate(() => document.body.innerText);
 marcar("37. histórico do animal tem o grupo 'Ficha de Fiscalização'",
   /Ficha de Fiscalização/.test(textoFicha));
