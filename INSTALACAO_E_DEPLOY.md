@@ -125,5 +125,3 @@ pg_restore -h <host> -U <usuario> -d integrasaude_restaurado --no-owner integras
 | `scripts/inserir-servicos-junta.mjs` | cadastra serviços/especialidades da Junta (idempotente) |
 | `scripts/inserir-medicamentos-lista.mjs`, `importar-entradas-estoque.mjs` | cargas da Farmácia (idempotentes) |
 | `scripts/zerar-banco-desenvolvimento.mjs`, `limpar-*.mjs` | **destrutivos**, só em desenvolvimento |
-
-Observação: `npm run db:backfill` aponta para `prisma/backfill-acessos.js`, que **não existe** no repositório.

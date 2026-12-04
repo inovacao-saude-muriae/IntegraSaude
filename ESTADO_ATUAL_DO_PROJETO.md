@@ -59,10 +59,8 @@ Retrato do projeto no commit **`8c7825b`** (HEAD local de `main`). Contexto gera
 6. "Dados do Paciente" no PDF da Junta: ajuste pendente.
 7. Um registro de Esporotricose (`ESP-MWV5ACBY`) com desfecho `NULL`.
 8. Medicamentos fictícios com vínculo que a suíte não consegue remover.
-9. `package.json` aponta `db:backfill` para `prisma/backfill-acessos.js`, **que não existe** (script quebrado).
-10. `.env.example` lista `GESTOR_USERNAME`, mas não `GESTOR_LOGIN`/`GESTOR_NOME` com comentário; o `.env.local` real é que define `GESTOR_LOGIN`.
-11. Não há `npm test`: testes são scripts avulsos contra o banco de desenvolvimento.
-12. A senha do `.env.local` (`GESTOR_SENHA`) pode **não** ser a atual; se for necessário acessar, usar a redefinição segura.
+9. Não há `npm test`: testes são scripts avulsos contra o banco de desenvolvimento.
+10. A senha do `.env.local` (`GESTOR_SENHA`) pode **não** ser a atual; se for necessário acessar, usar a redefinição segura.
 
 ## 6. Decisões técnicas importantes
 - Banco de desenvolvimento sem dados reais; arquitetura definitiva autorizada.
@@ -82,8 +80,7 @@ Retrato do projeto no commit **`8c7825b`** (HEAD local de `main`). Contexto gera
 
 ## 7. Próximos passos recomendados
 1. Commitar estes 5 documentos e, **com autorização**, fazer `git push` dos commits locais.
-2. Corrigir `db:backfill` (remover ou recriar o script) e atualizar `.env.example` (`GESTOR_LOGIN`, `GESTOR_NOME`).
-3. Resolver as falhas das suítes de fiscalização e importação de pacientes.
-4. Definir se `movimentacoes/documentos/acompanhamento` serão construídas ou removidas do catálogo.
-5. Preparar pipeline de deploy na VPS (Node + PostgreSQL + processo gerenciado + proxy reverso HTTPS) e rotina de backup (`INSTALACAO_E_DEPLOY.md`).
-6. Considerar framework de testes automatizados com banco de teste isolado.
+2. Resolver as falhas das suítes de fiscalização e importação de pacientes.
+3. Definir se `movimentacoes/documentos/acompanhamento` serão construídas ou removidas do catálogo.
+4. Preparar pipeline de deploy na VPS (Node + PostgreSQL + processo gerenciado + proxy reverso HTTPS) e rotina de backup (`INSTALACAO_E_DEPLOY.md`).
+5. Considerar framework de testes automatizados com banco de teste isolado.
