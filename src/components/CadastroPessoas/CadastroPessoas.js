@@ -738,7 +738,9 @@ export default function CadastroPessoas({
             />
           </div>
           <div className={styles.field}>
-            <label htmlFor="cpf">CPF {modo !== "edicao" && <span aria-label="obrigatório">*</span>}</label>
+            <label htmlFor="cpf">
+              CPF {modo !== "edicao" && <span className={styles.opcional}>(opcional)</span>}
+            </label>
             <input
               type="text"
               id="cpf"
@@ -746,15 +748,13 @@ export default function CadastroPessoas({
               onChange={(e) => setForm({ ...form, cpf: maskCpf(e.target.value) })}
               placeholder={isCpfProvisorio(form.cpfChave) ? "CPF não informado" : "000.000.000-00"}
               disabled={!(modo === "novo" || cpfProvisorioAtual)}
-              required={modo === "novo"}
-              aria-required={modo === "novo" ? "true" : "false"}
-              aria-describedby={cpfProvisorioAtual ? "cpf-hint" : undefined}
+              aria-describedby="cpf-hint"
             />
-            {cpfProvisorioAtual && (
-              <small id="cpf-hint" className={styles.hint}>
-                Informe o CPF oficial para substituir o cadastro provisório.
-              </small>
-            )}
+            <small id="cpf-hint" className={styles.hint}>
+              {cpfProvisorioAtual
+                ? "Informe o CPF oficial para substituir o cadastro provisório."
+                : "Em branco, a pessoa é cadastrada como “CPF não informado” e o número pode ser incluído depois."}
+            </small>
           </div>
           <div className={styles.field}>
             <label htmlFor="cns">CNS (Cartão SUS)</label>

@@ -321,6 +321,13 @@
   color: #64748b;
 }
 
+/* Marca de campo opcional no rótulo (ex.: CPF no cadastro novo). */
+.opcional {
+  font-weight: 400;
+  font-size: 0.75rem;
+  color: #64748b;
+}
+
 .hintErro {
   font-size: 0.75rem;
   color: #dc2626;

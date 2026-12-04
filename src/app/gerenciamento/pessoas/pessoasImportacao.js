@@ -19,6 +19,9 @@
 //   2. CNS válido e coincidente  → EXISTENTE
 //   3. Nome + nascimento (apoio) → REVISAO (possível correspondência)
 //   CPF e CNS apontando para pessoas diferentes → CONFLITO (bloqueado)
+//
+// Linha SEM CPF (ou com CPF provisório "T…" vindo da exportação) é NOVA: recebe
+// um CPF provisório gerado pelo banco, como no cadastro manual.
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { prisma } from "@/lib/prisma";
@@ -26,6 +29,7 @@ import { requireAcessoPessoas } from "@/lib/auth";
 import { registrarAuditoria } from "@/lib/audit";
 import { revalidatePath } from "next/cache";
 import { soDigitos, validarCpf, normalizarPessoa, gravarEnderecoTx } from "@/lib/pessoa";
+import { gerarCpfProvisorio, isCpfProvisorio } from "@/lib/cpf";
 import { normalizarNomeCaixaAlta } from "@/lib/nomeCaixaAlta";
 import { validarCNS as validarCns } from "@/lib/validations/cns";
 
@@ -179,11 +183,14 @@ async function classificar(linhas) {
     if (!r.nomeCompleto) avisos.push("Nome completo não informado.");
     else if (r.nomeCompleto.length < 5) avisos.push("Nome completo incompleto.");
 
-    const cpfValido = Boolean(r.cpf) && validarCpf(r.cpf);
+    // Exportação traz o rótulo "CPF não informado" na coluna: tratar como vazio.
+    const cpfValido = Boolean(r.cpf) && validarCpf(r.cpf) && !isCpfProvisorio(r.cpf);
     const cnsValido = Boolean(r.cns) && validarCns(r.cns);
 
-    if (!r.cpf) problemas.push("CPF não informado (a Pessoa Central exige CPF).");
-    else if (!cpfValido) problemas.push("CPF inválido (dígitos verificadores).");
+    // Sem CPF (ou com o rótulo de provisório exportado) a linha é aceita: o
+    // CPF provisório é gerado na gravação. Só o CPF INFORMADO é validado.
+    if (r.cpf && !cpfValido) problemas.push("CPF inválido (dígitos verificadores).");
+    if (!r.cpf) avisos.push("CPF não informado: será gerado um CPF provisório.");
 
     if (r.cns && !cnsValido) problemas.push("CNS inválido (formato/dígitos verificadores).");
     if (!r.cns) avisos.push("CNS não informado.");
@@ -249,7 +256,8 @@ async function classificar(linhas) {
       nomeCompleto: r.nomeCompleto,
       cpf: r.cpf,
       cns: r.cns,
-      cpfMascarado: mascarar(r.cpf),
+      // Sem CPF: a prévia mostra o rótulo, não uma máscara vazia.
+      cpfMascarado: r.cpf ? mascarar(r.cpf) : "não informado",
       cnsMascarado: mascarar(r.cns),
       dataNascimento: r.dataNascimento,
       nomeMae: r.nomeMae,
@@ -331,9 +339,11 @@ export async function importarPessoas(linhas) {
           const dados = porLinha.get(item.linha);
           if (!dados) continue;
           try {
+            // Sem CPF: chave gerada pelo banco dentro da transação.
+            const semCpf = !dados.cpf;
             const pessoaData = normalizarPessoa(
               {
-                cpf: dados.cpf,
+                cpf: semCpf ? "00000000000" : dados.cpf,
                 nomeCompleto: dados.nomeCompleto,
                 dataNascimento: dados.dataNascimento,
                 nomeMae: dados.nomeMae,
@@ -345,8 +355,9 @@ export async function importarPessoas(linhas) {
                 // UBS de referência resolvida pelo nome da coluna "UBS".
                 ubsReferenciaId: dados.ubsReferenciaId ?? null,
               },
-              { exigirNome: false, exigirData: false },
+              { exigirNome: false, exigirData: false, validarCpfChave: false },
             );
+            if (semCpf) pessoaData.cpf = await gerarCpfProvisorio(tx);
             await tx.pessoa.create({ data: pessoaData });
             await gravarEnderecoTx(tx, pessoaData.cpf, {
               logradouro: dados.logradouro,

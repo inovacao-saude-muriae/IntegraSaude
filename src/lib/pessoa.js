@@ -55,10 +55,13 @@ function paraData(valor) {
  */
 export function normalizarPessoa(
   data,
-  { exigirData = true, exigirNome = true } = {},
+  { exigirData = true, exigirNome = true, validarCpfChave = true } = {},
 ) {
   const cpf = normalizarCpfChave(data.cpf);
-  if (cpf.length !== 11 && !isCpfProvisorio(cpf)) {
+  // `validarCpfChave: false` é usado só quando a CHAVE não é conhecida ainda
+  // (cadastro sem CPF): a chave real vem do gerador do banco, dentro da
+  // transação. Os demais campos continuam validados normalmente.
+  if (validarCpfChave && cpf.length !== 11 && !isCpfProvisorio(cpf)) {
     throw new Error("CPF inválido. Informe 11 dígitos.");
   }
   if (exigirNome && !data.nomeCompleto?.trim()) {

@@ -20,6 +20,7 @@ import {
   atualizarPessoaTx,
   gravarEnderecoTx,
 } from "@/lib/pessoa";
+import { gerarCpfProvisorio, isCpfProvisorio } from "@/lib/cpf";
 
 // Função auxiliar com fuso horário seguro para formatar DATE em DD/MM/YYYY
 function formatDateToBR(dateObjOrString) {
@@ -553,8 +554,13 @@ export async function createPessoa(data) {
   try {
     const user = await requireAcessoPessoas();
     const result = await prisma.$transaction(async (tx) => {
+      // Pessoa sem CPF: a chave vem do gerador do banco (T + 10 dígitos).
+      // O CPF oficial é informado depois, na edição, quando o provisório
+      // pode ser substituído (atualizarPessoaComCpf).
+      const semCpf = !String(data?.cpf || "").replace(/\D/g, "");
+      const cpfChave = semCpf ? await gerarCpfProvisorio(tx) : data.cpf;
       // criarPessoaTx grava todos os campos obrigatórios (inclui sexo e cns).
-      const pessoa = await criarPessoaTx(tx, data);
+      const pessoa = await criarPessoaTx(tx, { ...data, cpf: cpfChave });
       await gravarEnderecoTx(tx, pessoa.cpf, data);
       return pessoa;
     });
@@ -566,6 +572,7 @@ export async function createPessoa(data) {
       entidade: "Pessoa",
       entidadeId: String(result.cpf),
       descricao: `Pessoa '${result.nomeCompleto || result.cpf}' cadastrada`,
+      detalhes: isCpfProvisorio(result.cpf) ? { cpfProvisorio: true } : undefined,
     });
 
     revalidatePath("/regulacao");

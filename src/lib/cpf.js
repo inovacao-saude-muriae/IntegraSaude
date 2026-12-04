@@ -6,6 +6,29 @@
 
 export const CPF_PROVISORIO_REGEX = /^T\d{10}$/;
 export const ROTULO_CPF_PROVISORIO = "CPF não informado";
+
+// CPF provisório é gerado NO BANCO: a sequência `seq_cpf_provisorio` e a
+// função `gerar_cpf_provisorio()` (migração `20261108120000_empi_…`) emitem
+// 'T' + 10 dígitos. A geração é central, atômica e não depende de memória da
+// aplicação — nada aqui pode inventar esse número no cliente.
+export const SQL_CPF_PROVISORIO = "SELECT gerar_cpf_provisorio() AS cpf";
+
+/**
+ * Gera um CPF provisório novo usando o cliente Prisma recebido (ou `tx`,
+ * dentro de transação). O valor sai da função do banco; a aplicação só lê.
+ * @returns {Promise<string>} ex.: "T0000000001"
+ */
+export async function gerarCpfProvisorio(db) {
+  if (!db?.$queryRaw) {
+    throw new Error("Gerador de CPF provisório exige um cliente Prisma.");
+  }
+  const linhas = await db.$queryRaw(SQL_CPF_PROVISORIO);
+  const cpf = linhas?.[0]?.cpf;
+  if (!cpf || !CPF_PROVISORIO_REGEX.test(String(cpf))) {
+    throw new Error("Não foi possível gerar o CPF provisório.");
+  }
+  return String(cpf);
+}
 // Data de nascimento neutra usada em cadastros importados sem data.
 export const DATA_NASC_PLACEHOLDER = "1900-01-01";
 

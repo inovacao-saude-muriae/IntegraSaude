@@ -12,7 +12,7 @@ import {
   criarPessoaTx,
   gravarEnderecoTx,
 } from "@/lib/pessoa";
-import { normalizarCpfChave } from "@/lib/cpf";
+import { normalizarCpfChave, gerarCpfProvisorio } from "@/lib/cpf";
 import { atualizarPessoaComCpf, unificarPessoas } from "@/lib/unificacaoPessoa";
 import { situacaoDoFormulario, whereSituacaoPessoa } from "@/lib/situacaoPessoa";
 
@@ -135,17 +135,28 @@ export async function criarPessoa(data) {
   try {
     const user = await requireAcessoPessoas();
 
-    // Valida os dígitos verificadores do CPF antes de cadastrar.
-    if (!validarCpf(data.cpf)) {
+    // Valida os dígitos verificadores do CPF antes de cadastrar. CPF em branco
+    // é permitido: quem chega sem documento recebe um CPF PROVISÓRIO gerado
+    // pela função do banco (T + 10 dígitos) e informa o oficial depois, na
+    // edição (o CPF provisório pode ser substituído).
+    const semCpf = !String(data.cpf || "").replace(/\D/g, "");
+    if (!semCpf && !validarCpf(data.cpf)) {
       return { success: false, error: "CPF inválido. Verifique os dígitos informados." };
     }
 
-    const pessoaData = normalizarPessoa(data);
+    // normalizarPessoa exige uma chave: valida os demais campos com um CPF de
+    // preenchimento e grava com o CPF real (oficial ou provisório).
+    const pessoaData = normalizarPessoa(
+      semCpf ? { ...data, cpf: "00000000000" } : data,
+      { validarCpfChave: false },
+    );
 
-    const existente = await prisma.pessoa.findUnique({
-      where: { cpf: pessoaData.cpf },
-      select: { cpf: true, ativo: true },
-    });
+    const existente = semCpf
+      ? null
+      : await prisma.pessoa.findUnique({
+          where: { cpf: pessoaData.cpf },
+          select: { cpf: true, ativo: true },
+        });
     if (existente) {
       return {
         success: false,
@@ -155,12 +166,17 @@ export async function criarPessoa(data) {
       };
     }
 
-    await prisma.$transaction(async (tx) => {
+    const cpfFinal = await prisma.$transaction(async (tx) => {
+      // CPF provisório: gerado DENTRO da transação, pelo banco — nunca no
+      // cliente, para não haver dois cadastros com a mesma chave.
+      const cpfChave = semCpf ? await gerarCpfProvisorio(tx) : pessoaData.cpf;
       await criarPessoaTx(tx, {
         ...data,
+        cpf: cpfChave,
         situacao: situacaoDoFormulario(data.situacao),
       });
-      await gravarEnderecoTx(tx, pessoaData.cpf, data);
+      await gravarEnderecoTx(tx, cpfChave, data);
+      return cpfChave;
     });
 
     await registrarAuditoria({
@@ -168,12 +184,14 @@ export async function criarPessoa(data) {
       acao: "CRIAR",
       modulo: "GERENCIAMENTO",
       entidade: "Pessoa",
-      entidadeId: pessoaData.cpf,
-      descricao: `Pessoa '${pessoaData.nomeCompleto || pessoaData.cpf}' cadastrada`,
+      entidadeId: cpfFinal,
+      descricao: `Pessoa '${pessoaData.nomeCompleto || cpfFinal}' cadastrada`,
+      detalhes: semCpf ? { cpfProvisorio: true } : undefined,
     });
 
     revalidatePath("/gerenciamento/pessoas");
-    return { success: true };
+    revalidatePath("/regulacao");
+    return { success: true, cpf: cpfFinal };
   } catch (error) {
     if (error.status === 401 || error.status === 403) {
       return { success: false, error: error.message };
