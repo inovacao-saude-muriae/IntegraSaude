@@ -34,6 +34,8 @@ const NOMES_MODULOS = {
   JUNTA: "Junta Reguladora",
   FARMACIA_JUDICIAL: "Farmácia Judicial",
   CCZ: "CCZ (tutor)",
+  PROCESSOS: "Processos Judiciais",
+  ROTA: "Rota (Processos Administrativos)",
 };
 
 // ── ATUALIZAÇÃO (com troca opcional de CPF provisório → oficial) ───────────
@@ -184,19 +186,34 @@ export async function unificarPessoas(db, opts = {}) {
         const animais = tutor
           ? await tx.animal.findMany({ where: { pessoaCpf: origemCpf } })
           : [];
+        // Processos judiciais e Rota guardam o CPF da pessoa e histórico
+        // próprio: sem movê-los, o cadastro absorvido ficava com registros
+        // apontando para um CPF inativo (e o histórico se perdia de vista).
+        const processosJudiciais = await tx.processoJudicial.findMany({
+          where: { pessoaCpf: origemCpf },
+        });
+        const registrosRota = await tx.rotaProcesso.findMany({
+          where: { pessoaCpf: origemCpf },
+        });
 
-        const [alvoJunta, alvoFarmacia, alvoTutor, alvoPedidos] = await Promise.all([
-          tx.pacienteJunta.findUnique({ where: { pessoaCpf: alvoCpf }, select: { id: true } }),
-          tx.pacienteFarmaciaJudicial.findUnique({ where: { pessoaCpf: alvoCpf }, select: { numeroPasta: true } }),
-          tx.tutor.findUnique({ where: { pessoaCpf: alvoCpf }, select: { pessoaCpf: true } }),
-          tx.pedidoExame.count({ where: { pessoaCpf: alvoCpf } }),
-        ]);
+        const [alvoJunta, alvoFarmacia, alvoTutor, alvoPedidos, alvoProcessos, alvoRota] =
+          await Promise.all([
+            tx.pacienteJunta.findUnique({ where: { pessoaCpf: alvoCpf }, select: { id: true } }),
+            tx.pacienteFarmaciaJudicial.findUnique({ where: { pessoaCpf: alvoCpf }, select: { numeroPasta: true } }),
+            tx.tutor.findUnique({ where: { pessoaCpf: alvoCpf }, select: { pessoaCpf: true } }),
+            tx.pedidoExame.count({ where: { pessoaCpf: alvoCpf } }),
+            tx.processoJudicial.count({ where: { pessoaCpf: alvoCpf } }),
+            tx.rotaProcesso.count({ where: { pessoaCpf: alvoCpf } }),
+          ]);
 
         // 2. Conflito de módulo: ANTES de qualquer escrita.
         const modulos = [];
         if (pacienteJunta && alvoJunta) modulos.push("JUNTA");
         if (pacienteFarmacia && alvoFarmacia) modulos.push("FARMACIA_JUDICIAL");
         if (tutor && alvoTutor) modulos.push("CCZ");
+        // Processos e Rota NÃO têm conflito: são históricos por registro (um
+        // processo/rota por linha) e convivem no mesmo cadastro. Apenas são
+        // transferidos para o alvo.
         if (modulos.length) {
           const nomes = modulos.map((m) => NOMES_MODULOS[m]).join(", ");
           throw new UnificacaoErro({
@@ -219,6 +236,8 @@ export async function unificarPessoas(db, opts = {}) {
             pacienteFarmacia,
             tutor,
             animais: semFoto(animais),
+            processosJudiciais: semFoto(processosJudiciais),
+            registrosRota: semFoto(registrosRota),
           },
           dadosFormulario: {
             nomeCompleto: form.nomeCompleto ?? null,
@@ -257,6 +276,19 @@ export async function unificarPessoas(db, opts = {}) {
         if (tutor) {
           // ON UPDATE CASCADE leva os animais junto.
           await tx.tutor.update({ where: { pessoaCpf: origemCpf }, data: { pessoaCpf: alvoCpf } });
+        }
+        // Processos judiciais e Rota: histórico acompanha a pessoa.
+        if (processosJudiciais.length > 0) {
+          await tx.processoJudicial.updateMany({
+            where: { pessoaCpf: origemCpf },
+            data: { pessoaCpf: alvoCpf },
+          });
+        }
+        if (registrosRota.length > 0) {
+          await tx.rotaProcesso.updateMany({
+            where: { pessoaCpf: origemCpf },
+            data: { pessoaCpf: alvoCpf },
+          });
         }
 
         // 7. Completa SOMENTE campos vazios do alvo. Fonte: formulário (dado
@@ -330,13 +362,16 @@ export async function unificarPessoas(db, opts = {}) {
             ubsReferencia: { select: { nome: true } },
           },
         });
-        const [qtdPedidos, qtdEnderecos, junta, farmacia, ccz] = await Promise.all([
-          tx.pedidoExame.count({ where: { pessoaCpf: alvoCpf } }),
-          tx.endereco.count({ where: { pessoaCpf: alvoCpf } }),
-          tx.pacienteJunta.count({ where: { pessoaCpf: alvoCpf } }),
-          tx.pacienteFarmaciaJudicial.count({ where: { pessoaCpf: alvoCpf } }),
-          tx.tutor.count({ where: { pessoaCpf: alvoCpf } }),
-        ]);
+        const [qtdPedidos, qtdEnderecos, junta, farmacia, ccz, processos, rota] =
+          await Promise.all([
+            tx.pedidoExame.count({ where: { pessoaCpf: alvoCpf } }),
+            tx.endereco.count({ where: { pessoaCpf: alvoCpf } }),
+            tx.pacienteJunta.count({ where: { pessoaCpf: alvoCpf } }),
+            tx.pacienteFarmaciaJudicial.count({ where: { pessoaCpf: alvoCpf } }),
+            tx.tutor.count({ where: { pessoaCpf: alvoCpf } }),
+            tx.processoJudicial.count({ where: { pessoaCpf: alvoCpf } }),
+            tx.rotaProcesso.count({ where: { pessoaCpf: alvoCpf } }),
+          ]);
 
         return {
           success: true,
@@ -350,6 +385,8 @@ export async function unificarPessoas(db, opts = {}) {
             junta: junta > 0,
             farmaciaJudicial: farmacia > 0,
             ccz: ccz > 0,
+            processosJudiciais: processos,
+            rota: rota,
           },
         };
       },

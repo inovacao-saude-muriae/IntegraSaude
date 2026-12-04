@@ -285,6 +285,7 @@ async function contarDependenciasPessoa(cpf) {
     registrosJunta,
     vinculoTutor,
     processosJudiciais,
+    registrosRota,
     animaisComoTutor,
     unificacoes,
     absorvidas,
@@ -294,6 +295,10 @@ async function contarDependenciasPessoa(cpf) {
     prisma.pacienteJunta.count({ where: { pessoaCpf: cpf } }),
     prisma.tutor.count({ where: { pessoaCpf: cpf } }),
     prisma.processoJudicial.count({ where: { pessoaCpf: cpf } }),
+    // Rota (Processos Administrativos): guarda o CPF da pessoa e tem
+    // histórico próprio (insumos). Sem contar aqui, a pessoa podia ser
+    // EXCLUÍDA com registros de rota vivos (ou o delete estourava FK).
+    prisma.rotaProcesso.count({ where: { pessoaCpf: cpf } }),
     prisma.animal.count({ where: { pessoaCpf: cpf } }),
     prisma.auditoriaUnificacao.count({ where: { pessoaPrincipalCpf: cpf } }),
     prisma.pessoa.count({ where: { unificadoEmCpf: cpf } }),
@@ -304,6 +309,7 @@ async function contarDependenciasPessoa(cpf) {
   if (pedidosRegulacao > 0) vinculos.push("Regulação");
   if (pastasFarmacia > 0) vinculos.push("Câmara Técnica (Farmácia Judicial)");
   if (processosJudiciais > 0) vinculos.push("Câmara Técnica (Processos Judiciais)");
+  if (registrosRota > 0) vinculos.push("Câmara Técnica (Rota)");
   if (registrosJunta > 0) vinculos.push("Junta Reguladora");
   if (vinculoTutor > 0 || animaisComoTutor > 0) vinculos.push("CCZ (tutor)");
   if (unificacoes > 0 || absorvidas > 0) vinculos.push("Unificação de cadastros");
@@ -315,6 +321,7 @@ async function contarDependenciasPessoa(cpf) {
       registrosJunta +
       vinculoTutor +
       processosJudiciais +
+      registrosRota +
       animaisComoTutor +
       unificacoes +
       absorvidas,
