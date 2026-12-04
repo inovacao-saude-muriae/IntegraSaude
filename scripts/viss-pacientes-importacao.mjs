@@ -1,5 +1,11 @@
 // Teste direcionado: Gerenciamento › Pacientes — Importação por Excel com campos vazios.
 // Dados FICTÍCIOS criados e removidos pela própria suíte. Requer servidor em localhost:3000.
+//
+// Contrato do CPF na importação (desde o CPF provisório):
+//   • CPF em branco            → NOVO, recebe CPF provisório 'T' + 10 dígitos
+//   • CPF informado e inválido → INVALIDO (contado em "CPF inválido")
+//   • CPF repetido no arquivo  → gravado uma única vez
+//   • CPF já cadastrado        → EXISTENTE, nada é sobrescrito
 import fs from "fs";
 import { chromium } from "playwright";
 import { SignJWT } from "jose";
@@ -113,12 +119,13 @@ try {
     ["ZZ PACIENTE DUPLICADO 2", "", "", "", "", "", "", "", CPF_DUP, ""],                            // 11 duplicado no arquivo
     ["ZZ PACIENTE CPF INVALIDO", "", "", "", "", "", "", "", CPF_INVALIDO, ""],                      // 12 CPF inválido
     ["ZZ PACIENTE JA EXISTENTE", "", "", "", "", "", "", "", CPF_EXISTENTE, ""],                     // 13 já no banco
+    ["ZZ PACIENTE SEM CPF", "", "", "", "", "", "01/02/1970", "", "", ""],                           // 14 sem CPF
   ]);
 
   await abrir(principal);
   const r0 = await resumo();
-  check("prévia: 12 registros encontrados", r0.Encontrados === 12, JSON.stringify(r0));
-  check("prévia: 9 novos (campos vazios aceitos)", r0.Novos === 9, JSON.stringify(r0));
+  check("prévia: 13 registros encontrados", r0.Encontrados === 13, JSON.stringify(r0));
+  check("prévia: 10 novos (campos vazios e CPF em branco aceitos)", r0.Novos === 10, JSON.stringify(r0));
   check("prévia: 1 já cadastrado", r0["Já cadastrados"] === 1, JSON.stringify(r0));
   check("prévia: 1 CPF inválido", r0["CPF inválido"] === 1, JSON.stringify(r0));
   check("prévia: 1 CPF duplicado (o repetido conta como novo)", r0["CPF duplicado"] === 1, JSON.stringify(r0));
@@ -140,7 +147,7 @@ try {
 
   await page.click('button:has-text("Confirmar Importação")');
   await page.waitForSelector("text=Importação concluída", { timeout: 120000 });
-  check("resultado: 9 pacientes cadastrados", /9 paciente\(s\) cadastrado\(s\)/.test(await page.innerText('[role="dialog"]')));
+  check("resultado: 10 pacientes cadastrados", /10 paciente\(s\) cadastrado\(s\)/.test(await page.innerText('[role="dialog"]')));
   await page.keyboard.press("Escape");
 
   const gravados = (await db.query(
@@ -170,6 +177,14 @@ try {
   const existente = porCpf.get(CPF_EXISTENTE);
   check("9. CPF já cadastrado não sobrescrito", existente?.nome_completo === "ZZ PACIENTE JA EXISTENTE", JSON.stringify(existente));
   check("sexo não é inventado na importação", gravados.every((p) => p.sexo === null || p.sexo === "Feminino"), JSON.stringify(gravados.map((p) => p.sexo)));
+
+  // Linha sem CPF: recebe provisório 'T' + 10 dígitos, gerado pelo banco.
+  const semCpf = (await db.query(
+    "SELECT cpf, nome_completo FROM pessoa WHERE nome_completo='ZZ PACIENTE SEM CPF'",
+  )).rows[0];
+  check("10. linha sem CPF recebe CPF provisório (T + 10 dígitos)",
+    !!semCpf && /^T\d{10}$/.test(semCpf.cpf), JSON.stringify(semCpf));
+  if (semCpf) CPFS.push(semCpf.cpf);
 
   // Reimportação: nada novo.
   await abrir(principal);

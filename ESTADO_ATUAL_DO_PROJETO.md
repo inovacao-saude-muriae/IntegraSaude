@@ -51,8 +51,8 @@ Retrato do projeto no commit **`8c7825b`** (HEAD local de `main`). Contexto gera
 - **Escopo por UBS (Regulação)**: preparado, não ativo.
 
 ## 5. Erros conhecidos e pendências
-1. Suíte `scripts/viss-ccz-ficha-fiscalizacao.mjs`: **8 falhas**.
-2. Suíte `scripts/viss-pacientes-importacao.mjs`: **4 asserts** pendentes (leitura do retorno; CNS fictício inválido pelo validador oficial).
+1. Suíte `scripts/viss-ccz-ficha-fiscalizacao.mjs`: sessão da suíte corrigida (`users.id` em vez do CPF `00000000000`); **não executada** aqui — sem PostgreSQL local.
+2. Suíte `scripts/viss-pacientes-importacao.mjs`: contrato de CPF em branco atualizado (CPF provisório) e contagem por motivo em vez de busca textual; **não executada** aqui — sem PostgreSQL local.
 3. 2 registros legados com situação "INATIVO" fora do padrão.
 4. Regularizar uma conta de usuário de teste (CPF final 028) cujo reset aguarda autorização. **Não resetar sem pedido.**
 5. Warnings de lint pré-existentes (0 erros).

@@ -58,13 +58,21 @@ const contar = async (tabela) =>
 const leishAntes = await contar("ccz_leishmaniose");
 const esporoAntes = await contar("ccz_esporotricose");
 
-const u = (await db.query("SELECT cpf,nome FROM users WHERE cpf='00000000000'")).rows[0];
-const token = await new SignJWT({ userId: u.cpf, nome: u.nome })
+// Sessão do administrador. `users.id` é o identificador interno (o CPF
+// '00000000000' deixou de existir como chave: a conta técnica usa o login
+// institucional como id). A conta precisa estar ativa e sem primeiro acesso
+// pendente — toda guarda de ação bloqueia com `primeiro_acesso = true`.
+const u = (await db.query(
+  "SELECT id,nome FROM users WHERE login='admin.sistema' OR id='admin.sistema' ORDER BY (login='admin.sistema') DESC LIMIT 1",
+)).rows[0];
+if (!u) throw new Error("Conta administradora (admin.sistema) não encontrada no banco.");
+await db.query("UPDATE users SET ativo=true, primeiro_acesso=false WHERE id=$1", [u.id]);
+const token = await new SignJWT({ userId: u.id, nome: u.nome })
   .setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("2h")
   .sign(new TextEncoder().encode(env.JWT_SECRET));
 await db.query(
   "INSERT INTO user_sessions (id,user_id,token,expires_at,created_at) VALUES (gen_random_uuid(),$1,$2,now()+interval '2 hours',now())",
-  [u.cpf, token]);
+  [u.id, token]);
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 1100 }, acceptDownloads: true });

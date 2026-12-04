@@ -184,13 +184,16 @@ async function classificar(linhas) {
     else if (r.nomeCompleto.length < 5) avisos.push("Nome completo incompleto.");
 
     // Exportação traz o rótulo "CPF não informado" na coluna: tratar como vazio.
-    const cpfValido = Boolean(r.cpf) && validarCpf(r.cpf) && !isCpfProvisorio(r.cpf);
+    // `cpfInformado`: a planilha trouxe um CPF de verdade (não vazio, não o
+    // rótulo provisório exportado). Só um CPF INFORMADO pode ser "inválido".
+    const cpfInformado = Boolean(r.cpf) && !isCpfProvisorio(r.cpf);
+    const cpfValido = cpfInformado && validarCpf(r.cpf);
     const cnsValido = Boolean(r.cns) && validarCns(r.cns);
 
     // Sem CPF (ou com o rótulo de provisório exportado) a linha é aceita: o
     // CPF provisório é gerado na gravação. Só o CPF INFORMADO é validado.
-    if (r.cpf && !cpfValido) problemas.push("CPF inválido (dígitos verificadores).");
-    if (!r.cpf) avisos.push("CPF não informado: será gerado um CPF provisório.");
+    if (cpfInformado && !cpfValido) problemas.push("CPF inválido (dígitos verificadores).");
+    if (!cpfInformado) avisos.push("CPF não informado: será gerado um CPF provisório.");
 
     if (r.cns && !cnsValido) problemas.push("CNS inválido (formato/dígitos verificadores).");
     if (!r.cns) avisos.push("CNS não informado.");
@@ -249,6 +252,11 @@ async function classificar(linhas) {
       if (cnsValido) vistosCns.set(r.cns, r.linha);
     }
 
+    // Motivos bloqueantes por tipo, para o resumo não depender do texto.
+    const motivos = [];
+    if (cpfInformado && !cpfValido) motivos.push("CPF");
+    if (r.cns && !cnsValido) motivos.push("CNS");
+
     return {
       linha: r.linha,
       // Dados já normalizados, usados na gravação (não vão à prévia).
@@ -266,6 +274,7 @@ async function classificar(linhas) {
       ubs: r.ubs,
       ubsReferenciaId,
       situacao,
+      motivos,
       detalhe: [detalhe, avisos.join(" ")].filter(Boolean).join(" ").trim(),
       existenteCpf: pessoaExistente?.cpf || null,
     };
@@ -277,8 +286,10 @@ async function classificar(linhas) {
     novos: contar("NOVO"),
     existentes: contar("EXISTENTE"),
     duplicados: contar("DUPLICADO"),
-    cpfInvalido: classificados.filter((r) => r.detalhe.includes("CPF inválido")).length,
-    cnsInvalido: classificados.filter((r) => r.detalhe.includes("CNS inválido")).length,
+    // Contagem pelo motivo declarado na classificação, não por busca textual:
+    // o texto do detalhe também traz avisos (ex.: "CPF não informado").
+    cpfInvalido: classificados.filter((r) => r.motivos.includes("CPF")).length,
+    cnsInvalido: classificados.filter((r) => r.motivos.includes("CNS")).length,
     revisao: contar("REVISAO"),
     repetidos: contar("REVISAO_REPETIDO"),
     conflitos: contar("CONFLITO"),
