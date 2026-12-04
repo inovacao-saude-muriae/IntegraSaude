@@ -45,7 +45,7 @@ Retrato do projeto no commit **`8c7825b`** (HEAD local de `main`). Contexto gera
 **Concluídos (funcionais)**: Regulação, Farmácia Judicial, Processos Judiciais, Rota (Processos Administrativos), Junta Reguladora, Gestão Geral (usuários/acessos/auditoria), Gerenciamento (cadastros e importações), Relatório Geral, RBAC/proxy/primeiro acesso.
 
 **Parcialmente implementados**
-- **CCZ**: funcional (tutores, animais, denúncias, leishmaniose, esporotricose, fiscalização, Ficha GRS, termos, agenda, dashboard), mas com suítes de teste falhando (ver §5) e telas legadas.
+- **CCZ**: funcional (tutores, animais, denúncias, leishmaniose, esporotricose, fiscalização, Ficha GRS, termos, agenda, dashboard), mas com suítes de teste falhando (ver §5) e telas legadas removidas.
 - **Processos Administrativos**: somente **Rota**.
 - **Processos**: funcionalidades `movimentacoes`, `documentos`, `acompanhamento` existem só no catálogo de permissões.
 - **Escopo por UBS (Regulação)**: preparado, não ativo.
@@ -55,16 +55,14 @@ Retrato do projeto no commit **`8c7825b`** (HEAD local de `main`). Contexto gera
 2. Suíte `scripts/viss-pacientes-importacao.mjs`: **4 asserts** pendentes (leitura do retorno; CNS fictício inválido pelo validador oficial).
 3. 2 registros legados com situação "INATIVO" fora do padrão.
 4. Regularizar uma conta de usuário de teste (CPF final 028) cujo reset aguarda autorização. **Não resetar sem pedido.**
-5. `ModalTrocarSenha` sem ponto de montagem (a troca obrigatória usa a página `/trocar-senha`).
-6. Warnings de lint pré-existentes (0 erros).
-7. "Dados do Paciente" no PDF da Junta: ajuste pendente.
-8. Um registro de Esporotricose (`ESP-MWV5ACBY`) com desfecho `NULL`.
-9. `FichaEsporotricose` / `EsporotricoseLista` antigos (legados).
-10. Medicamentos fictícios com vínculo que a suíte não consegue remover.
-11. `package.json` aponta `db:backfill` para `prisma/backfill-acessos.js`, **que não existe** (script quebrado).
-12. `.env.example` lista `GESTOR_USERNAME`, mas não `GESTOR_LOGIN`/`GESTOR_NOME` com comentário; o `.env.local` real é que define `GESTOR_LOGIN`.
-13. Não há `npm test`: testes são scripts avulsos contra o banco de desenvolvimento.
-14. A senha do `.env.local` (`GESTOR_SENHA`) pode **não** ser a atual; se for necessário acessar, usar a redefinição segura.
+5. Warnings de lint pré-existentes (0 erros).
+6. "Dados do Paciente" no PDF da Junta: ajuste pendente.
+7. Um registro de Esporotricose (`ESP-MWV5ACBY`) com desfecho `NULL`.
+8. Medicamentos fictícios com vínculo que a suíte não consegue remover.
+9. `package.json` aponta `db:backfill` para `prisma/backfill-acessos.js`, **que não existe** (script quebrado).
+10. `.env.example` lista `GESTOR_USERNAME`, mas não `GESTOR_LOGIN`/`GESTOR_NOME` com comentário; o `.env.local` real é que define `GESTOR_LOGIN`.
+11. Não há `npm test`: testes são scripts avulsos contra o banco de desenvolvimento.
+12. A senha do `.env.local` (`GESTOR_SENHA`) pode **não** ser a atual; se for necessário acessar, usar a redefinição segura.
 
 ## 6. Decisões técnicas importantes
 - Banco de desenvolvimento sem dados reais; arquitetura definitiva autorizada.
@@ -87,6 +85,5 @@ Retrato do projeto no commit **`8c7825b`** (HEAD local de `main`). Contexto gera
 2. Corrigir `db:backfill` (remover ou recriar o script) e atualizar `.env.example` (`GESTOR_LOGIN`, `GESTOR_NOME`).
 3. Resolver as falhas das suítes de fiscalização e importação de pacientes.
 4. Definir se `movimentacoes/documentos/acompanhamento` serão construídas ou removidas do catálogo.
-5. Decidir sobre telas legadas do CCZ (Esporotricose).
-6. Preparar pipeline de deploy na VPS (Node + PostgreSQL + processo gerenciado + proxy reverso HTTPS) e rotina de backup (`INSTALACAO_E_DEPLOY.md`).
-7. Considerar framework de testes automatizados com banco de teste isolado.
+5. Preparar pipeline de deploy na VPS (Node + PostgreSQL + processo gerenciado + proxy reverso HTTPS) e rotina de backup (`INSTALACAO_E_DEPLOY.md`).
+6. Considerar framework de testes automatizados com banco de teste isolado.
