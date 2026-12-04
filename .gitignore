@@ -52,6 +52,10 @@ next-env.d.ts
 test-*.mjs
 test-*.js
 
+# Scripts de depuracao descartaveis (nao versionar)
+dbg-*
+*.dbg.mjs
+
 # Documentação temporária (descomentar se não quiser committar)
 # DOCUMENTACAO_PROJETO.md
 # ACOES_CORRETIVAS.md
