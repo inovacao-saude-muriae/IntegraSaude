@@ -748,13 +748,14 @@ export default function CadastroPessoas({
               onChange={(e) => setForm({ ...form, cpf: maskCpf(e.target.value) })}
               placeholder={isCpfProvisorio(form.cpfChave) ? "CPF não informado" : "000.000.000-00"}
               disabled={!(modo === "novo" || cpfProvisorioAtual)}
-              aria-describedby="cpf-hint"
+              aria-describedby={cpfProvisorioAtual ? "cpf-hint" : undefined}
             />
-            <small id="cpf-hint" className={styles.hint}>
-              {cpfProvisorioAtual
-                ? "Informe o CPF oficial para substituir o cadastro provisório."
-                : "Em branco, a pessoa é cadastrada como “CPF não informado” e o número pode ser incluído depois."}
-            </small>
+            {/* O aviso só existe no cadastro provisório (CPF pendente). */}
+            {cpfProvisorioAtual && (
+              <small id="cpf-hint" className={styles.hint}>
+                Informe o CPF oficial para substituir o cadastro provisório.
+              </small>
+            )}
           </div>
           <div className={styles.field}>
             <label htmlFor="cns">CNS (Cartão SUS)</label>
