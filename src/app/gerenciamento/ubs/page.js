@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { getAuxiliaryData } from "@/app/regulacao/actions";
 import CadastroUbs from "./CadastroUbs";
+import { useUbsPerm } from "./UbsPermProvider";
 import styles from "../GerenciamentoCadastro.module.css";
 
 const FORM_UBS = { nome: "", cnes: "" };
@@ -16,6 +17,7 @@ export default function UbsPage() {
     pessoas: [],
   });
   const [formUbs, setFormUbs] = useState(FORM_UBS);
+  const { podeImportar } = useUbsPerm();
 
   // Mantido para o componente filho invocar após criar/editar registros
   const reloadData = useCallback(async () => {
@@ -52,6 +54,7 @@ export default function UbsPage() {
         setFormUbs={setFormUbs}
         auxData={auxData}
         reloadData={reloadData}
+        podeImportar={podeImportar}
       />
     </div>
   );

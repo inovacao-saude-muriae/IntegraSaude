@@ -13,7 +13,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { MODULOS } from "@/lib/permissions";
-import { requirePermissao } from "@/lib/auth";
+import { requireImportacao } from "@/lib/auth";
 import { registrarAuditoria } from "@/lib/audit";
 import { revalidatePath } from "next/cache";
 import { normalizarNomeCaixaAlta } from "@/lib/nomeCaixaAlta";
@@ -119,7 +119,7 @@ async function classificar(linhas) {
 /** Prévia: classifica sem gravar nada. */
 export async function analisarImportacaoMedicos(linhas) {
   try {
-    await requirePermissao(MODULOS.REGULACAO, FUNCIONALIDADE, "importar");
+    await requireImportacao(MODULOS.REGULACAO, FUNCIONALIDADE);
     const { registros, resumo } = await classificar(linhas);
     return { success: true, registros, resumo };
   } catch (error) {
@@ -134,11 +134,7 @@ export async function analisarImportacaoMedicos(linhas) {
  */
 export async function importarMedicos(linhas) {
   try {
-    const user = await requirePermissao(
-      MODULOS.REGULACAO,
-      FUNCIONALIDADE,
-      "importar",
-    );
+    const user = await requireImportacao(MODULOS.REGULACAO, FUNCIONALIDADE);
     const { registros, resumo } = await classificar(linhas);
     const novos = registros.filter((r) => r.situacao === "NOVO");
 

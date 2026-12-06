@@ -17,6 +17,9 @@ export default function CadastroUbs({
   setFormUbs,
   auxData = { ubsList: [] },
   reloadData = () => {},
+  // Importação por planilha: exclusiva do ADMINISTRADOR do módulo. O layout
+  // decide no servidor e passa por prop; o backend revalida.
+  podeImportar = false,
 }) {
   const confirm = useConfirm();
   const notify = useNotify();
@@ -103,9 +106,11 @@ export default function CadastroUbs({
         >
           Adicionar novo
         </BotaoAcao>
-        <BotaoAcao variante="import" onClick={() => setImportarAberto(true)}>
-          <Upload size={16} /> Importar Excel
-        </BotaoAcao>
+        {podeImportar && (
+          <BotaoAcao variante="import" onClick={() => setImportarAberto(true)}>
+            <Upload size={16} /> Importar Excel
+          </BotaoAcao>
+        )}
       </BarraAcoesCadastro>
 
       {importarAberto && (

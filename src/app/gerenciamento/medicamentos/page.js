@@ -5,6 +5,7 @@ import { Upload } from "lucide-react";
 import Medicamentos from "@/app/camara-tecnica/farmacia-judicial/Medicamentos";
 import BotaoAcao from "@/components/BotaoAcao";
 import ImportarMedicamentosModal from "./ImportarMedicamentosModal";
+import { useMedicamentosPerm } from "./MedicamentosPermProvider";
 import {
   getCatalogoCompleto,
   createMedicamento,
@@ -18,6 +19,8 @@ export default function MedicamentosPage() {
   const [catalogoCompleto, setCatalogoCompleto] = useState([]);
   const [loading, setLoading] = useState(true);
   const [importarAberto, setImportarAberto] = useState(false);
+  // Importar planilha: exclusivo do ADMINISTRADOR (decisão vem do layout).
+  const { podeImportar } = useMedicamentosPerm();
 
   const carregar = useCallback(async () => {
     setLoading(true);
@@ -68,9 +71,11 @@ export default function MedicamentosPage() {
         onDeleteMedicamento={handleDelete}
         loading={loading}
         acaoImportar={
-          <BotaoAcao variante="import" onClick={() => setImportarAberto(true)}>
-            <Upload size={16} /> Importar Excel
-          </BotaoAcao>
+          podeImportar ? (
+            <BotaoAcao variante="import" onClick={() => setImportarAberto(true)}>
+              <Upload size={16} /> Importar Excel
+            </BotaoAcao>
+          ) : null
         }
       />
 

@@ -25,7 +25,8 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { prisma } from "@/lib/prisma";
-import { requireAcessoPessoas } from "@/lib/auth";
+import { requireImportacao } from "@/lib/auth";
+import { MODULOS } from "@/lib/permissions";
 import { registrarAuditoria } from "@/lib/audit";
 import { revalidatePath } from "next/cache";
 import { soDigitos, validarCpf, normalizarPessoa, gravarEnderecoTx } from "@/lib/pessoa";
@@ -310,7 +311,7 @@ async function classificar(linhas) {
 /** Prévia: classifica sem gravar nada. */
 export async function analisarImportacaoPessoas(linhas) {
   try {
-    await requireAcessoPessoas();
+    await requireImportacao(MODULOS.GESTAO, "pessoas");
     const { registros, resumo } = await classificar(linhas);
     // Devolve ao cliente apenas o necessário para a conferência (dados mascarados).
     return { success: true, registros, resumo };
@@ -327,7 +328,7 @@ export async function analisarImportacaoPessoas(linhas) {
  */
 export async function importarPessoas(linhas) {
   try {
-    const user = await requireAcessoPessoas();
+    const user = await requireImportacao(MODULOS.GESTAO, "pessoas");
     const { registros, resumo } = await classificar(linhas);
     // Um único registro por CPF: repetidos no arquivo são gravados uma vez só
     // (o CPF é a chave da Pessoa Central). Evita conflito dentro do lote.

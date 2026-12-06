@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { getAuxiliaryData } from "@/app/regulacao/actions";
 import CadastroMedicos from "./CadastroMedicos";
+import { useMedicosPerm } from "./MedicosPermProvider";
 import styles from "../GerenciamentoCadastro.module.css";
 
 const FORM_MEDICO = {
@@ -22,6 +23,9 @@ export default function MedicosPage() {
     pessoas: [],
   });
   const [formMedico, setFormMedico] = useState(FORM_MEDICO);
+  // Importar planilha é exclusivo do ADMINISTRADOR do módulo: vem do layout,
+  // que decide no servidor. Sem a prop, o botão não aparece.
+  const { podeImportar } = useMedicosPerm();
 
   // Função para recarregar manualmente (passada para os filhos)
   const reloadData = useCallback(async () => {
@@ -58,6 +62,7 @@ export default function MedicosPage() {
         setFormMedico={setFormMedico}
         auxData={auxData}
         reloadData={reloadData}
+        podeImportar={podeImportar}
       />
     </div>
   );

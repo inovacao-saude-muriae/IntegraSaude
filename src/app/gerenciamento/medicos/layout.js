@@ -1,9 +1,11 @@
 import {
   usuarioEhAdminModulo,
+  usuarioPodeImportar,
   MODULOS,
 } from "@/lib/permissions";
 import AcessoNegadoModulo from "@/components/AcessoNegadoModulo";
 import { contextoDeLayoutOuLogin } from "@/lib/guardaLayout";
+import { MedicosPermProvider } from "./MedicosPermProvider";
 
 // Médicos: GESTOR ∨ REGULACAO/ADMIN (design §4.4).
 export default async function MedicosLayout({ children }) {
@@ -16,5 +18,15 @@ export default async function MedicosLayout({ children }) {
     return <AcessoNegadoModulo modulo="Médicos" />;
   }
 
-  return children;
+  // Importar planilha: exclusivo do ADMINISTRADOR (a página é client e
+  // recebe a decisão por prop — sem isso o botão apareceria para todos).
+  const podeImportar = await usuarioPodeImportar(
+    ctx.user,
+    MODULOS.REGULACAO,
+    "medicos",
+  );
+
+  return (
+    <MedicosPermProvider podeImportar={podeImportar}>{children}</MedicosPermProvider>
+  );
 }

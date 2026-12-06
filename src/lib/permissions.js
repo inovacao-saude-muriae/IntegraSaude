@@ -181,6 +181,21 @@ function temAcessoServicoJuntaPuro(ctx, servicoJunta) {
   );
 }
 
+// Pode IMPORTAR PLANILHA (Excel/CSV): exige o perfil ADMINISTRADOR no vínculo
+// do módulo. A permissão `importar` é do pacote do ADMINISTRADOR, mas o
+// vínculo pode ter sido gravado antes dela existir no catálogo (é o caso do
+// vínculo do Gerenciamento) — por isso o critério é o PERFIL, não a lista.
+//
+// `importar` não é criar um registro avulso — é gravar em lote e reescrever o
+// catálogo. Por isso o Operador não recebe: quem importa é o administrador
+// daquele módulo, e só ele.
+function podeImportarPuro(ctx, modulo) {
+  if (!ctx || !modulo) return false;
+  return vinculosAtivos(ctx, modulo).some(
+    (vinculo) => vinculo.perfil === PERFIS_CATALOGO.ADMINISTRADOR,
+  );
+}
+
 // É ADMINISTRADOR em qualquer módulo (usado por getAuxiliaryData).
 function ehAdminDeAlgumModuloPuro(ctx) {
   if (!ctx) return false;
@@ -257,6 +272,16 @@ export function normalizarServicoId(valor) {
   return texto === "" ? null : texto;
 }
 
+/**
+ * Pode importar planilha no módulo?
+ * Regra única da importação: perfil ADMINISTRADOR no vínculo do módulo. Vale
+ * para o botão da tela e para a guarda do servidor — não há duas regras.
+ */
+export async function usuarioPodeImportar(userOuCpf, modulo) {
+  const ctx = await resolverContexto(userOuCpf);
+  return podeImportarPuro(ctx, modulo);
+}
+
 // Existe vínculo ativo ADMINISTRADOR em qualquer módulo.
 export async function usuarioEhAdminDeAlgumModulo(userOuCpf) {
   const ctx = await resolverContexto(userOuCpf);
@@ -270,6 +295,7 @@ export const _puras = {
   ehAdminModuloPuro,
   temAcessoServicoJuntaPuro,
   ehAdminDeAlgumModuloPuro,
+  podeImportarPuro,
   temPermissaoPura,
   permissoesDoVinculo,
   escopoAlcancaServico,

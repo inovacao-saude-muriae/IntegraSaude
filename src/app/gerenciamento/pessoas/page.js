@@ -1,6 +1,7 @@
 import {
   carregarContextoAcesso,
   usuarioTemPermissao,
+  usuarioPodeImportar,
   MODULOS,
 } from "@/lib/permissions";
 import CadastroPessoas from "@/components/CadastroPessoas/CadastroPessoas";
@@ -20,8 +21,9 @@ export default async function PessoasPage() {
         usuarioTemPermissao(ctx.user, MODULOS.GESTAO, "pessoas", "reativar"),
         // Registrar/corrigir FALECIDO é permissão de EDIÇÃO do cadastro central.
         usuarioTemPermissao(ctx.user, MODULOS.GESTAO, "pessoas", "editar"),
-        // Importação por planilha: mesma permissão de criação do cadastro.
-        usuarioTemPermissao(ctx.user, MODULOS.GESTAO, "pessoas", "criar"),
+        // Importação por planilha: exclusiva do ADMINISTRADOR (permissão
+        // `importar` E perfil ADMINISTRADOR no vínculo da Gestão Geral).
+        usuarioPodeImportar(ctx.user, MODULOS.GESTAO, "pessoas"),
       ])
     : [false, false, false, false, false];
 

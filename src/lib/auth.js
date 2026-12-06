@@ -7,6 +7,7 @@ import {
   usuarioTemAcessoServicoJunta,
   usuarioEhAdminDeAlgumModulo,
   usuarioTemPermissao,
+  usuarioPodeImportar,
 } from "@/lib/permissions";
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -224,6 +225,32 @@ export async function requirePermissao(modulo, funcionalidade, permissao, servic
     });
     throw Object.assign(
       new Error("Acesso negado: você não tem permissão para esta operação."),
+      { status: 403 },
+    );
+  }
+  return user;
+}
+
+/**
+ * Guarda da IMPORTAÇÃO DE PLANILHA (Excel/CSV).
+ *
+ * Regra única: permissão `importar` E perfil ADMINISTRADOR no vínculo do
+ * módulo. Toda operação de importação passa por aqui — prévia e gravação —
+ * então não há como importar chamando a action direto, e conceder `importar`
+ * a um Operador não abre a importação.
+ */
+export async function requireImportacao(modulo, funcionalidade) {
+  const user = await carregarUsuarioSessao();
+  const ok = await usuarioPodeImportar(user, modulo);
+  if (!ok) {
+    await registrarAcessoNegado(user, {
+      recurso: `Importacao:${modulo}${funcionalidade ? `:${funcionalidade}` : ""}`,
+      descricao: `Acesso negado à importação de planilha em ${modulo}`,
+    });
+    throw Object.assign(
+      new Error(
+        "Acesso negado: a importação de planilha é exclusiva do administrador do módulo.",
+      ),
       { status: 403 },
     );
   }

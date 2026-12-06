@@ -2,6 +2,7 @@ import {
   usuarioTemAcessoModulo,
   usuarioEhAdminModulo,
   usuarioTemPermissao,
+  usuarioPodeImportar,
   MODULOS,
 } from "@/lib/permissions";
 import AcessoNegadoModulo from "@/components/AcessoNegadoModulo";
@@ -30,13 +31,14 @@ export default async function RegulacaoLayout({ children }) {
   const podeInativarProcedimentos = await usuarioTemPermissao(
     ctx.user, MODULOS.REGULACAO, "procedimentos", "inativar",
   );
-  // Importação de PEDIDOS por planilha (Regulação › Pedidos).
-  const podeImportarPedidos = await usuarioTemPermissao(
-    ctx.user, MODULOS.REGULACAO, "lista_espera", "importar",
+  // Importação de PEDIDOS por planilha (Regulação › Pedidos). Importar
+  // planilha é exclusivo do ADMINISTRADOR do módulo — ver usuarioPodeImportar.
+  const podeImportarPedidos = await usuarioPodeImportar(
+    ctx.user, MODULOS.REGULACAO, "lista_espera",
   );
   // Importação por planilha do catálogo de Exames e Procedimentos.
-  const podeImportarProcedimentos = await usuarioTemPermissao(
-    ctx.user, MODULOS.REGULACAO, "procedimentos", "importar",
+  const podeImportarProcedimentos = await usuarioPodeImportar(
+    ctx.user, MODULOS.REGULACAO, "procedimentos",
   );
   const podeGerenciarCatalogo =
     (await usuarioTemPermissao(ctx.user, MODULOS.REGULACAO, "procedimentos", "editar")) ||

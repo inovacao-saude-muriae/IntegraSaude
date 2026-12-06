@@ -17,7 +17,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { MODULOS } from "@/lib/permissions";
-import { requireAdminModulo } from "@/lib/auth";
+import { requireImportacao } from "@/lib/auth";
 import { registrarAuditoria } from "@/lib/audit";
 import { revalidatePath } from "next/cache";
 import { normalizarNomeCaixaAlta } from "@/lib/nomeCaixaAlta";
@@ -208,7 +208,7 @@ async function classificar(linhas) {
 /** Prévia: classifica sem gravar nada. */
 export async function analisarImportacaoMedicamentos(linhas) {
   try {
-    await requireAdminModulo(MODULOS.FARMACIA);
+    await requireImportacao(MODULOS.FARMACIA, "medicamentos");
     const { registros, resumo } = await classificar(linhas);
     return { success: true, registros, resumo };
   } catch (error) {
@@ -220,7 +220,7 @@ export async function analisarImportacaoMedicamentos(linhas) {
 /** Grava somente os NOVOS válidos, em lotes. Idempotente pela chave nome+concentração+tipo. */
 export async function importarMedicamentos(linhas) {
   try {
-    const user = await requireAdminModulo(MODULOS.FARMACIA);
+    const user = await requireImportacao(MODULOS.FARMACIA, "medicamentos");
     const { registros, resumo } = await classificar(linhas);
     const novos = registros.filter((r) => r.situacao === "NOVO");
 
