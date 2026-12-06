@@ -7,7 +7,10 @@ import "@/components/cadastros/padraoCadastro.css";
 
 // `podeInativar` vem do servidor (layout da rota, via podeExecutar). A tela
 // nunca decide sozinha: só mostra o botão; o backend valida de novo.
-export default function ServicosEspecialidadesTab({ podeInativar = false }) {
+export default function ServicosEspecialidadesTab({
+  podeInativar = false,
+  podeImportar = false,
+}) {
   const [data, setData] = useState({ servicos: [], linhas: [] });
 
   // Mantido com useCallback para ser passado ao componente filho sem re-renders desnecessários
@@ -41,6 +44,7 @@ export default function ServicosEspecialidadesTab({ podeInativar = false }) {
         data={data}
         reloadData={reloadData}
         podeInativar={podeInativar}
+        podeImportar={podeImportar}
       />
     </div>
   );

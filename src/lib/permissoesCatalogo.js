@@ -220,7 +220,9 @@ export const MODULOS_CATALOGO = {
     escopoServico: SERVICOS_JUNTA,
     funcionalidades: [
       { chave: 'novo_pedido', nome: 'Novo Pedido', permissoes: [V, C, E] },
-      { chave: 'servicos', nome: 'Serviços', permissoes: [V, C, E, EXP, "inativar"] },
+      // "importar" = carregar planilha (.xlsx/.csv) de Serviços + Especialidades
+      // (duas colunas) para junta_servicos/junta_especialidades.
+      { chave: 'servicos', nome: 'Serviços', permissoes: [V, C, E, EXP, "inativar", "importar"] },
       { chave: 'agendas', nome: 'Agendas', permissoes: [V, C, E, X] },
       { chave: 'prontuario', nome: 'Prontuário', permissoes: [V, EXP] },
       { chave: 'dashboard', nome: 'Dashboard', permissoes: [V, EXP] },
@@ -380,7 +382,7 @@ const PACOTES = {
     // agendamentos e atendimentos.
     [PERFIS.ADMINISTRADOR]: {
       novo_pedido: [V, C, E],
-      servicos: [V, C, E, EXP, "inativar"],
+      servicos: [V, C, E, EXP, "inativar", "importar"],
       agendas: [V, C, E, X],
       prontuario: [V, EXP],
       dashboard: [V, EXP],

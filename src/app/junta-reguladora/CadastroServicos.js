@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import { Upload } from "lucide-react";
 import "@/components/cadastros/padraoCadastro.css";
 import ModalConfirmacaoExclusao from "@/app/regulacao/Modals/ModalConfirmacaoExclusao";
 import { useConfirm, useNotify } from "@/components/ConfirmDialog";
@@ -18,6 +19,7 @@ import {
   alterarSituacaoServico,
   alterarSituacaoEspecialidade,
 } from "./servicosActions";
+import ImportarServicosModal from "@/app/gerenciamento/servicos-especialidades/ImportarServicosModal";
 
 const FORM_VAZIO = {
   linha: null, // linha em edição (com especialidadeId / servicoId)
@@ -33,12 +35,16 @@ export default function CadastroServicos({
   data = { servicos: [], linhas: [] },
   reloadData = () => {},
   podeInativar = false,
+  // Importação por planilha: exclusiva do ADMINISTRADOR do módulo. O layout
+  // decide no servidor e passa por prop; o backend revalida.
+  podeImportar = false,
 }) {
   const confirm = useConfirm();
   const notify = useNotify();
 
   const [deleteConfig, setDeleteConfig] = useState(null);
   const [form, setForm] = useState(FORM_VAZIO);
+  const [importarAberto, setImportarAberto] = useState(false);
   const [filterServicoId, setFilterServicoId] = useState("");
   const [situacao, setSituacao] = useState("ativos");
   const [alternando, setAlternando] = useState(""); // chave do registro em mudança
@@ -242,7 +248,19 @@ export default function CadastroServicos({
           >
             Adicionar novo
           </BotaoAcao>
+          {podeImportar && (
+            <BotaoAcao variante="import" onClick={() => setImportarAberto(true)}>
+              <Upload size={16} /> Importar Excel
+            </BotaoAcao>
+          )}
         </BarraAcoesCadastro>
+
+        {importarAberto && (
+          <ImportarServicosModal
+            onFechar={() => setImportarAberto(false)}
+            onImportado={() => reloadData()}
+          />
+        )}
 
         {/* FORMULÁRIO */}
         <form onSubmit={submit} className="cadForm">
