@@ -5,7 +5,7 @@ import { useRouter, usePathname } from "next/navigation";
 import { logoutAction } from "@/app/actions/auth";
 import styles from "./Header.module.css";
 
-export default function Header({ onToggleSidebar }) {
+export default function Header({ onToggleSidebar, sidebarWidth }) {
   const router = useRouter();
   const pathname = usePathname();
   const [userData, setUserData] = useState({
@@ -89,7 +89,10 @@ export default function Header({ onToggleSidebar }) {
       : "U";
 
   return (
-    <header className={styles.header}>
+    <header
+      className={styles.header}
+      style={sidebarWidth ? { left: sidebarWidth, width: `calc(100% - ${sidebarWidth})` } : undefined}
+    >
       {/* BOTÃO HAMBURGER (visível apenas em mobile) */}
       <button
         type="button"

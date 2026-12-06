@@ -14,6 +14,9 @@ export default function ClientLayout({ children }) {
   // não sugerir navegação que o servidor vai negar.
   const isTrocarSenha = pathname === "/trocar-senha";
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  // Largura real da Sidebar (300px expandida / 76px recolhida). O Header é
+  // preso a ela, então precisa saber quando o menu é recolhido.
+  const [sidebarCompacto, setSidebarCompacto] = useState(false);
 
   if (isLoginPage || isTrocarSenha) {
     return <ConfirmProvider>{children}</ConfirmProvider>;
@@ -31,11 +34,14 @@ export default function ClientLayout({ children }) {
     <ConfirmProvider>
       <div style={{ display: "flex", flexDirection: "column", minHeight: "100vh", width: "100%" }}>
         {/* Header fixo no topo com z-index alto */}
-        <Header onToggleSidebar={toggleSidebar} />
+        <Header
+          onToggleSidebar={toggleSidebar}
+          sidebarWidth={sidebarCompacto ? "var(--sidebar-collapsed-width, 76px)" : "var(--sidebar-width, 300px)"}
+        />
 
         {/* Estrutura inferior posicionada abaixo do Header */}
         <div style={{ display: "flex", flex: 1, width: "100%" }}>
-          <Sidebar isOpen={sidebarOpen} onClose={closeSidebar} />
+          <Sidebar isOpen={sidebarOpen} onClose={closeSidebar} onCompactChange={setSidebarCompacto} />
           
           {/* Backdrop para mobile */}
           {sidebarOpen && (

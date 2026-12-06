@@ -695,7 +695,7 @@ function construirMenu(me) {
     .filter((section) => section.items.length > 0);
 }
 
-function MenuContent({ isOpen, onClose }) {
+function MenuContent({ isOpen, onClose, onCompactChange }) {
   const [carregando, setCarregando] = useState(true);
   const [me, setMe] = useState(null);
 
@@ -732,7 +732,14 @@ function MenuContent({ isOpen, onClose }) {
   const menuComPerfil = useMemo(() => construirMenu(me), [me]);
   const menuAtual = carregando ? construirMenu(null) : menuComPerfil;
 
-  return <MenuRender menuSections={menuAtual} isOpen={isOpen} onClose={onClose} />;
+  return (
+    <MenuRender
+      menuSections={menuAtual}
+      isOpen={isOpen}
+      onClose={onClose}
+      onCompactChange={onCompactChange}
+    />
+  );
 }
 
 // Chave do sessionStorage com os grupos abertos.
@@ -760,7 +767,7 @@ function salvarEstado(estado) {
   }
 }
 
-function MenuRender({ menuSections, isOpen, onClose }) {
+function MenuRender({ menuSections, isOpen, onClose, onCompactChange }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -769,6 +776,12 @@ function MenuRender({ menuSections, isOpen, onClose }) {
   const currentSubTab = searchParams.get("subTab") || "";
 
   const [compact, setCompact] = useState(false);
+
+  // O modo compacto muda a largura da Sidebar: Header e conteúdo precisam
+  // acompanhar, senão o Header fica preso a 300px e invade a página.
+  useEffect(() => {
+    if (onCompactChange) onCompactChange(compact);
+  }, [compact, onCompactChange]);
   // Estado de expansão PERSISTIDO: a Sidebar desmonta ao trocar de rota entre
   // árvores diferentes (ex.: /regulacao → /gerenciamento/*), e um estado local
   // voltaria ao inicial. Guardado por aba (sessionStorage) ele sobrevive à
@@ -1390,10 +1403,10 @@ function MenuRender({ menuSections, isOpen, onClose }) {
   );
 }
 
-export default function Sidebar({ isOpen, onClose }) {
+export default function Sidebar({ isOpen, onClose, onCompactChange }) {
   return (
     <Suspense fallback={null}>
-      <MenuContent isOpen={isOpen} onClose={onClose} />
+      <MenuContent isOpen={isOpen} onClose={onClose} onCompactChange={onCompactChange} />
     </Suspense>
   );
 }
