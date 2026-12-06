@@ -121,7 +121,7 @@ export default function ConsultarFichaGrs({ onEditar } = {}) {
 
         <div className={styles.separadorFiltros} />
 
-        <div className={styles.acoesFiltros}>
+        <div className={styles.filtrosAcoes}>
           <button
             type="submit"
             className={styles.btnPrimario}

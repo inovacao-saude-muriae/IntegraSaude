@@ -357,7 +357,7 @@ export default function ConsultarLeishmaniose({
 
           <div className={styles.separadorFiltros} />
 
-          <div className={styles.acoesFiltros}>
+          <div className={styles.filtrosAcoes}>
             <button
               type="submit"
               className={styles.btnPrimario}

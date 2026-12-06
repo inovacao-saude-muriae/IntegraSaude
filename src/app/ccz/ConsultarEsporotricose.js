@@ -234,7 +234,7 @@ export default function ConsultarEsporotricose() {
 
           <div className={styles.separadorFiltros} />
 
-          <div className={styles.acoesFiltros}>
+          <div className={styles.filtrosAcoes}>
             <button type="submit" className={styles.btnPrimario} disabled={consultando}>
               <Filter size={16} strokeWidth={2.5} aria-hidden="true" />
               {consultando ? "Filtrando…" : "Filtrar"}

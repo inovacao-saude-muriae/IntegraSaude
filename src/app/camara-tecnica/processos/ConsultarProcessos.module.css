@@ -66,10 +66,14 @@
   box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.08);
 }
 
+/* Linha de ações dos filtros: FORA do grid, abaixo do separador e alinhada à
+   DIREITA (mesmo padrão da Consulta da Farmácia Judicial). Usada por todas as
+   consultas do CCZ e pelos demais cadastros que reaproveitam este CSS. */
 .filtrosAcoes {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 0.5rem;
 }
 
