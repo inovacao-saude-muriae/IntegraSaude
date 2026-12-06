@@ -401,8 +401,8 @@ export default function DashboardGerencial() {
                 />
                 <Card
                   titulo="Maior espera pendente"
-                  valor={`${nf(ind.maiorEsperaPendente)} d`}
-                  nota="Pendente → hoje"
+                  valor={`${Math.round(Number(ind.maiorEsperaPendente) || 0)} d`}
+                  nota="Pendente → hoje (dias inteiros)"
                   variante="card_inativo"
                 />
               </div>

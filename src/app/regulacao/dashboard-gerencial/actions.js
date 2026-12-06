@@ -275,7 +275,9 @@ export async function obterDashboardGerencial(filtros = {}) {
       // Tempo de espera dos PENDENTES (entrada → hoje).
       prisma.$queryRaw(Prisma.sql`
         SELECT
-          COALESCE(MAX(GREATEST(EXTRACT(EPOCH FROM (now() - data_solicitacao)) / 86400, 0)), 0)::numeric(10,1) AS maior,
+          -- Dias INTEIROS (arredondado, nunca negativo): o indicador mostra
+          -- "Maior espera pendente" em dias cheios, sem casa decimal.
+          COALESCE(ROUND(MAX(GREATEST(EXTRACT(EPOCH FROM (now() - data_solicitacao)) / 86400, 0)))::int, 0) AS maior,
           COALESCE(ROUND(AVG(GREATEST(EXTRACT(EPOCH FROM (now() - data_solicitacao)) / 86400, 0)))::int, 0) AS media
         FROM (${universo}) u
         WHERE status IN ('Aguardando','Devolvido') AND data_solicitacao IS NOT NULL`),
