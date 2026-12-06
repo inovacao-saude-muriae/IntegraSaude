@@ -259,7 +259,7 @@ export default function ImportarMedicamentosModal({ onFechar, onImportado }) {
 
           {previa && !resultado && (
             <>
-              <div className={styles.resumo}>
+              <div className={`${styles.resumo} ${styles.resumoLargo}`}>
                 <div>
                   <span>Medicamentos</span>
                   <strong>{previa.resumo.total}</strong>

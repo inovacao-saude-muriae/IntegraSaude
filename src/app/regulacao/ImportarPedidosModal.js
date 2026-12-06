@@ -314,7 +314,7 @@ export default function ImportarPedidosModal({ onFechar, onImportado }) {
 
           {resumo && (
             <>
-              <div className={styles.resumoGrid}>
+              <div className={`${styles.resumoGrid} ${styles.resumoGridLargo}`}>
                 <div><span>Total de linhas</span><strong>{resumo.totalLinhas}</strong></div>
                 <div className={styles.ok}><span>Válidos</span><strong>{resumo.validos}</strong></div>
                 <div className={styles.warn}><span>Válidos com advertência</span><strong>{resumo.comAdvertencia}</strong></div>
