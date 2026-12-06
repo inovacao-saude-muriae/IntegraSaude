@@ -247,8 +247,11 @@
   border-bottom: 1px solid #e2e8f0;
 }
 
-.formSectionTitle:first-of-type {
-  margin-top: 0;
+/* O título de seção separa blocos de campos dentro do MESMO .camposBloco
+   (ex.: Dados pessoais → Endereço). Sem folga acima, ele encostava no campo
+   anterior — mesmo padrão de respiro dos outros formulários (1rem). */
+.formSectionTitle:not(:first-of-type) {
+  margin-top: 1rem;
 }
 
 /* Bloco cinza que agrupa os campos (dados pessoais + endereço) */
