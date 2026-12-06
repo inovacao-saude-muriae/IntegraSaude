@@ -380,7 +380,7 @@ export default function ProcessosJudiciaisPage({
             className={`paginaAba ${aba === "consultar" ? "paginaAbaAtiva" : ""}`}
             onClick={() => setAba("consultar")}
           >
-            <Search size={16} style={{ marginRight: "0.5rem" }} aria-hidden="true" />
+            <Search size={16} aria-hidden="true" />
             Consultar Processos
           </button>
         </div>

@@ -879,8 +879,11 @@
   border-color: #4a6fa5;
 }
 
+/* Espaçamento entre ícone e rótulo vem SÓ do gap do .paginaAba: margem
+   inline no ícone somava com o gap e cada aba ficava com um vão diferente. */
 .paginaAba svg {
   flex-shrink: 0;
+  margin: 0;
 }
 
 @media (max-width: 768px) {
