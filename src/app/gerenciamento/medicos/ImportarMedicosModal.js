@@ -68,7 +68,8 @@ function interpretarCrm(valor) {
     )
     .replace(/[^0-9A-Z]/g, "")
     .replace(/^CRM/, "");
-  return { crm: numero, uf: uf || "MG" };
+  // Sem UF no texto a UF fica vazia: quem decide o padrão é a importação.
+  return { crm: numero, uf: uf || "" };
 }
 
 export default function ImportarMedicosModal({ onFechar, onImportado }) {
@@ -108,9 +109,9 @@ export default function ImportarMedicosModal({ onFechar, onImportado }) {
         return;
       }
       const mapa = mapearColunas(linhas[0]);
-      if (mapa.nome < 0 || mapa.crm < 0) {
+      if (mapa.nome < 0) {
         setErro(
-          "Não foi possível localizar as colunas 'Nome do Profissional' e 'CRM-MG' na primeira linha da planilha.",
+          "Não foi possível localizar a coluna 'Nome do Profissional' na primeira linha da planilha.",
         );
         return;
       }
@@ -119,14 +120,23 @@ export default function ImportarMedicosModal({ onFechar, onImportado }) {
       for (let i = 1; i < linhas.length; i += 1) {
         const linha = linhas[i] || [];
         const nome = String(linha[mapa.nome] ?? "").trim();
-        const crmBruto = String(linha[mapa.crm] ?? "").trim();
+        // Coluna de CRM ausente na planilha: o campo entra em branco.
+        const crmBruto =
+          mapa.crm >= 0 ? String(linha[mapa.crm] ?? "").trim() : "";
         const especialidade =
           mapa.especialidade >= 0
             ? String(linha[mapa.especialidade] ?? "").trim()
             : "";
         if (!nome && !crmBruto && !especialidade) continue;
         const { crm, uf } = interpretarCrm(crmBruto);
-        registros.push({ linha: i + 1, nome, crm, uf, especialidade });
+        // Sem CRM não há UF (ela acompanha o número do conselho).
+        registros.push({
+          linha: i + 1,
+          nome,
+          crm,
+          uf: crm ? uf || "MG" : "",
+          especialidade,
+        });
       }
 
       if (!registros.length) {
@@ -287,11 +297,11 @@ export default function ImportarMedicosModal({ onFechar, onImportado }) {
                   </thead>
                   <tbody>
                     {previa.registros.map((r) => (
-                      <tr key={`${r.linha}-${r.crm}`}>
+                      <tr key={`${r.linha}-${r.nome}`}>
                         <td>{r.linha}</td>
                         <td>{r.nome || "—"}</td>
-                        <td>{r.crm ? `${r.crm}/${r.ufCrm}` : "—"}</td>
-                        <td>{r.especialidade || "—"}</td>
+                        <td>{r.crm ? `${r.crm}/${r.ufCrm}` : ""}</td>
+                        <td>{r.especialidade || ""}</td>
                         <td>
                           <span className={classeSituacao(r.situacao)}>
                             {r.situacao}

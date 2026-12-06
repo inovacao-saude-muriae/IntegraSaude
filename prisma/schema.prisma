@@ -153,10 +153,12 @@ model Procedimento {
 
 model Medico {
   id                 Int           @id @default(autoincrement())
-  crm                String        @db.VarChar(20)
-  ufCrm              String        @map("uf_crm") @db.Char(2)
+  // CRM, UF e Especialidade são opcionais: a importação por planilha pode
+  // não trazer os campos, e eles entram em branco.
+  crm                String?       @db.VarChar(20)
+  ufCrm              String?       @map("uf_crm") @db.Char(2)
   nome               String        @db.VarChar(150)
-  especialidade      String        @db.VarChar(100)
+  especialidade      String?       @db.VarChar(100)
   ativo              Boolean       @default(true)
   createdAt          DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
   tipo               String?

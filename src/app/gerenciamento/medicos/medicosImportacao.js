@@ -55,16 +55,19 @@ async function classificar(linhas) {
     const numeroLinha = Number(linha?.linha) || indice + 2;
     const nome = normalizarNome(linha?.nome);
     const crm = normalizarCrm(linha?.crm);
-    const uf = normalizarTexto(linha?.uf || "MG").toUpperCase().slice(0, 2) || "MG";
+    // A UF só existe junto do CRM: sem CRM, fica em branco.
+    const uf = normalizarTexto(linha?.uf).toUpperCase().slice(0, 2);
     const especialidade = normalizarTexto(linha?.especialidade);
     const problemas = [];
 
     if (!nome) problemas.push("Nome do profissional não informado.");
     else if (nome.length < 5) problemas.push("Nome incompleto.");
-    if (!crm) problemas.push("CRM não informado.");
-    else if (crm.length < 3 || crm.length > 20)
+    // CRM e Especialidade são OPCIONAIS na importação: a planilha pode não
+    // trazer os dois, e o registro entra em branco. Só o formato é validado
+    // quando o valor vem preenchido.
+    if (crm && (crm.length < 3 || crm.length > 20))
       problemas.push("CRM fora do tamanho aceito (3 a 20 caracteres).");
-    if (!/^[A-Z]{2}$/.test(uf)) problemas.push("UF inválida.");
+    if (uf && !/^[A-Z]{2}$/.test(uf)) problemas.push("UF inválida.");
     if (especialidade.length > 100)
       problemas.push("Especialidade/observação acima de 100 caracteres.");
 
@@ -72,11 +75,15 @@ async function classificar(linhas) {
     let detalhe = problemas.join(" ");
 
     if (situacao === "NOVO") {
-      const chave = `${crm}|${uf}`;
+      // Sem CRM não há chave CRM/UF: a comparação cai para o nome, senão toda
+      // linha sem CRM seria tratada como a mesma pessoa.
+      const chave = crm ? `${crm}|${uf}` : `nome|${nome}`;
       const anterior = vistos.get(chave);
       if (anterior) {
         situacao = "DUPLICADO";
-        detalhe = `CRM ${crm}/${uf} repetido no arquivo (linha ${anterior}).`;
+        detalhe = crm
+          ? `CRM ${crm}/${uf} repetido no arquivo (linha ${anterior}).`
+          : `Profissional repetido no arquivo (linha ${anterior}).`;
       } else {
         vistos.set(chave, numeroLinha);
         const existente = mapaExistentes.get(chave);
