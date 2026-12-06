@@ -3,8 +3,10 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // MEDICAMENTOS — Importar Excel (.xlsx / .csv)
 //
-// Colunas: Medicamento · Concentração · Tipo · Data do cadastro
+// Colunas: Medicamento · Concentração · Tipo
 //          (+ Volume do Frasco (mL), OPCIONAL quando a planilha já trouxer)
+// A data do cadastro NÃO vem da planilha: o registro recebe a data da
+// importação (padrão do banco).
 //
 // A planilha é lida neste ambiente: nada é enviado a serviços externos.
 // Renderizado em PORTAL no <body>, acima do sidebar e do cabeçalho.
@@ -31,7 +33,6 @@ const CAMPOS = [
   { campo: "nome", apelidos: ["medicamento", "nomemedicamento", "nomedomedicamento", "nome", "produto"] },
   { campo: "concentracao", apelidos: ["concentracao", "dosagem", "concentracaodosagem"] },
   { campo: "tipo", apelidos: ["tipo", "tipomedicamento", "formafarmaceutica", "apresentacao"] },
-  { campo: "dataCadastro", apelidos: ["datadocadastro", "datacadastro", "datadecadastro", "data"] },
   // Coluna opcional: se existir, o volume do frasco já entra preenchido.
   { campo: "volumeFrascoMl", apelidos: ["volumedofrascoml", "volumedofrasco", "volumefrasco", "volumeml", "volume"], opcional: true },
 ];
@@ -87,10 +88,10 @@ export default function ImportarMedicamentosModal({ onFechar, onImportado }) {
         return;
       }
       const mapa = mapearColunas(linhas[0]);
-      if (mapa.nome < 0 || mapa.concentracao < 0 || mapa.tipo < 0 || mapa.dataCadastro < 0) {
+      if (mapa.nome < 0 || mapa.concentracao < 0 || mapa.tipo < 0) {
         setErro(
-          "Não foi possível localizar as quatro colunas na primeira linha: " +
-            "'Medicamento', 'Concentração', 'Tipo' e 'Data do cadastro'.",
+          "Não foi possível localizar as três colunas na primeira linha: " +
+            "'Medicamento', 'Concentração' e 'Tipo'.",
         );
         return;
       }
@@ -102,15 +103,13 @@ export default function ImportarMedicamentosModal({ onFechar, onImportado }) {
         const nome = ler(mapa.nome);
         const concentracao = ler(mapa.concentracao);
         const tipo = ler(mapa.tipo);
-        const dataCadastro = ler(mapa.dataCadastro);
         const volumeFrascoMl = ler(mapa.volumeFrascoMl);
-        if (!nome && !concentracao && !tipo && !dataCadastro) continue;
+        if (!nome && !concentracao && !tipo) continue;
         registros.push({
           linha: i + 1,
           nome,
           concentracao,
           tipo,
-          dataCadastro,
           volumeFrascoMl,
         });
       }
@@ -153,7 +152,7 @@ export default function ImportarMedicamentosModal({ onFechar, onImportado }) {
   /** Relatório de inconsistências em CSV (gerado no próprio navegador). */
   const baixarRelatorio = () => {
     const linhas = [
-      ["Linha", "Medicamento", "Concentração", "Tipo", "Data do cadastro", "Situação", "Motivo"],
+      ["Linha", "Medicamento", "Concentração", "Tipo", "Situação", "Motivo"],
       ...previa.registros
         .filter((r) => r.situacao !== "NOVO" || r.pendenteVolume)
         .map((r) => [
@@ -161,7 +160,6 @@ export default function ImportarMedicamentosModal({ onFechar, onImportado }) {
           r.nome,
           r.concentracao,
           r.tipo,
-          r.dataCadastro,
           r.pendenteVolume && r.situacao === "NOVO" ? "PENDENTE_VOLUME" : r.situacao,
           r.detalhe || "",
         ]),
@@ -235,7 +233,6 @@ export default function ImportarMedicamentosModal({ onFechar, onImportado }) {
             <li><strong>Medicamento</strong> — ex.: Dipirona Sódica</li>
             <li><strong>Concentração</strong> — ex.: 500 mg</li>
             <li><strong>Tipo</strong> — Comprimido, Bisnaga, Frasco, Ampola, Sachê ou Unidade</li>
-            <li><strong>Data do cadastro</strong> — ex.: 31/12/2026</li>
             <li><strong>Volume do Frasco (mL)</strong> — opcional; sem ele o Frasco fica pendente</li>
           </ul>
 
@@ -297,7 +294,6 @@ export default function ImportarMedicamentosModal({ onFechar, onImportado }) {
                       <th>Medicamento</th>
                       <th>Concentração</th>
                       <th>Tipo</th>
-                      <th>Data</th>
                       <th>Situação</th>
                     </tr>
                   </thead>
@@ -308,7 +304,6 @@ export default function ImportarMedicamentosModal({ onFechar, onImportado }) {
                         <td>{r.nome || "—"}</td>
                         <td>{r.concentracao || "—"}</td>
                         <td>{r.tipo || "—"}</td>
-                        <td>{r.dataCadastro || "—"}</td>
                         <td>
                           <span className={classeSituacao(r)}>
                             {r.pendenteVolume && r.situacao === "NOVO"

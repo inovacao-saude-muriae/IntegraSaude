@@ -61,51 +61,6 @@ function separarConcentracao(entrada) {
   return { valor: m[1].replace(/\./g, "").replace(",", "."), unidade: (m[2] || "").toLowerCase() };
 }
 
-/** Data do arquivo → Date (aceita "31/12/2026", "2026-12-31", serial do Excel). */
-function interpretarData(entrada) {
-  const texto = String(entrada ?? "").trim();
-  if (!texto) return { data: null, invalida: false };
-
-  const br = texto.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  if (br) {
-    const [, d, m, a] = br;
-    const data = new Date(Date.UTC(Number(a), Number(m) - 1, Number(d), 12));
-    const valida =
-      data.getUTCFullYear() === Number(a) &&
-      data.getUTCMonth() === Number(m) - 1 &&
-      data.getUTCDate() === Number(d);
-    return { data: valida ? data : null, invalida: !valida };
-  }
-
-  const iso = texto.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (iso) {
-    const [, a, m, d] = iso;
-    const data = new Date(Date.UTC(Number(a), Number(m) - 1, Number(d), 12));
-    const valida =
-      data.getUTCFullYear() === Number(a) &&
-      data.getUTCMonth() === Number(m) - 1 &&
-      data.getUTCDate() === Number(d);
-    return { data: valida ? data : null, invalida: !valida };
-  }
-
-  // Serial do Excel (dias desde 1899-12-30).
-  if (/^\d{5}(\.\d+)?$/.test(texto)) {
-    const dias = Math.floor(Number(texto));
-    const base = Date.UTC(1899, 11, 30, 12);
-    return { data: new Date(base + dias * 86400000), invalida: false };
-  }
-
-  return { data: null, invalida: true };
-}
-
-function formatarData(data) {
-  if (!data) return "";
-  const d = new Date(data);
-  const dia = String(d.getUTCDate()).padStart(2, "0");
-  const mes = String(d.getUTCMonth() + 1).padStart(2, "0");
-  return `${dia}/${mes}/${d.getUTCFullYear()}`;
-}
-
 /**
  * Valida e classifica as linhas.
  * Situações: NOVO | EXISTENTE | DUPLICADO | INVALIDO.
@@ -125,7 +80,6 @@ async function classificar(linhas) {
     const nome = normalizarNomeCaixaAlta(linha?.nome);
     const tipo = resolverTipo(linha?.tipo);
     const concentracao = separarConcentracao(linha?.concentracao);
-    const { data, invalida: dataInvalida } = interpretarData(linha?.dataCadastro);
     const volumeTexto = String(linha?.volumeFrascoMl ?? "").replace(/\D/g, "");
     const volumeFrascoMl = volumeTexto ? Number(volumeTexto) : null;
     const problemas = [];
@@ -134,7 +88,6 @@ async function classificar(linhas) {
     else if (nome.length < 3) problemas.push("Nome do medicamento incompleto.");
     else if (nome.length > 150) problemas.push("Nome acima de 150 caracteres.");
     if (!tipo) problemas.push(`Tipo inválido (aceitos: ${TIPOS_ACEITOS.join(", ")}).`);
-    if (dataInvalida) problemas.push("Data do cadastro inválida.");
 
     // Concentração vazia é permitida e participa da verificação de duplicidade.
     const dosagem = concentracao.valor
@@ -179,8 +132,6 @@ async function classificar(linhas) {
       nome,
       concentracao: dosagem,
       tipo: tipo || String(linha?.tipo ?? ""),
-      dataCadastro: formatarData(data),
-      dataIso: data ? data.toISOString() : null,
       volumeFrascoMl,
       pendenteVolume,
       medicamentoId: medicoExistenteId,
@@ -237,9 +188,8 @@ export async function importarMedicamentos(linhas) {
             dosagem: r.concentracao,
             volumeFrascoMl: r.volumeFrascoMl,
             ativo: true,
-            // Data do cadastro vinda da planilha, preservada; sem ela, a data
-            // técnica do servidor (default do banco).
-            ...(r.dataIso ? { createdAt: new Date(r.dataIso) } : {}),
+            // Data do cadastro: a da importação (default do banco). Não vem
+            // mais da planilha.
           })),
           skipDuplicates: true,
         });
@@ -257,7 +207,6 @@ export async function importarMedicamentos(linhas) {
                 dosagem: r.concentracao,
                 volumeFrascoMl: r.volumeFrascoMl,
                 ativo: true,
-                ...(r.dataIso ? { createdAt: new Date(r.dataIso) } : {}),
               },
             });
             inseridos += 1;
