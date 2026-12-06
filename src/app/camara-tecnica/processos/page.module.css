@@ -41,11 +41,16 @@
   border-bottom: 1px solid #e2e8f0;
 }
 
+/* Abas de "Realizar Bloqueio": MESMA medida da `.paginaAba` do padrão de
+   cadastro (que já é usada em Novo Processo e nas consultas do CCZ) — com o
+   `gap: 0.4rem` entre o ícone e o rótulo. Sem ele o botão, por ser flex sem
+   gap, encostava a lupa na palavra. */
 .aba,
 .abaAtiva {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 0.4rem;
   height: 40px;
   padding: 0 1.1rem;
   background-color: #ffffff;
