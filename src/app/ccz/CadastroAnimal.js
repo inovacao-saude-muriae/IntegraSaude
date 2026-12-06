@@ -2,6 +2,10 @@
 
 import { useState, useEffect, useRef } from "react";
 import styles from "./CadastroAnimal.module.css";
+// Barra de ações do padrão de cadastro (o mesmo de Pacientes):
+// "Adicionar novo" à esquerda e o separador abaixo dos botões.
+import BotaoAcao from "@/components/BotaoAcao";
+import BarraAcoesCadastro from "@/components/cadastros/BarraAcoesCadastro";
 import { useConfirm, useNotify } from "@/components/ConfirmDialog";
 import { documentoPaciente } from "@/app/regulacao/constants";
 import {
@@ -162,6 +166,27 @@ export default function CadastroAnimal({
 
   const iniciarEdicao = () => {
     setModoEdicao(true);
+  };
+
+  // "Adicionar novo" da barra de ações (mesmo comportamento de Pacientes):
+  // limpa o formulário e volta ao cadastro; aberto pela ficha (animalInicial),
+  // sai da edição devolvendo o controle à galeria.
+  const novoAnimal = () => {
+    if (editando) {
+      onCancelar?.();
+      return;
+    }
+    setAnimalCarregado(null);
+    setForm(FORM_VAZIO);
+    setModoEdicao(false);
+    setFotoErro("");
+    setAnimaisResultados([]);
+    setAnimaisDropAberto(false);
+    setTutorNome("");
+    setTutorTermo("");
+    setTutorSituacao("");
+    setTutorDropAberto(false);
+    setErro("");
   };
 
   const cancelarOperacao = () => {
@@ -366,7 +391,15 @@ export default function CadastroAnimal({
     <div className={styles.container}>
       {erro && <div className={styles.alertErro}>{erro}</div>}
 
-      <form onSubmit={salvar} className={styles.formCard}>
+      <form onSubmit={salvar} className={`${styles.card} ${styles.formCard}`}>
+        {/* Mesma barra de ações de Pacientes: botões à esquerda e o separador
+            abaixo deles, dentro do card único do formulário. */}
+        <BarraAcoesCadastro>
+          <BotaoAcao variante="create" onClick={novoAnimal}>
+            Adicionar novo
+          </BotaoAcao>
+        </BarraAcoesCadastro>
+
         <div className={styles.camposBloco}>
           <div className={styles.formSectionTitle}>Identificação</div>
           <div className={styles.grid}>
