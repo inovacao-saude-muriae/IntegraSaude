@@ -24,7 +24,7 @@
   background: #f8fafc;
   border: 1px solid #e2e8f0;
   border-radius: 10px;
-  font-size: 0.8rem;
+  font-size: var(--fs-texto);
   color: #334155;
 }
 
@@ -46,7 +46,7 @@
   margin: 0;
   padding: 0.75rem 0.9rem;
   border-radius: 10px;
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
 }
 
 .estado {
@@ -83,13 +83,13 @@
 
 .vazio p {
   margin: 0.25rem 0 0;
-  font-size: 0.95rem;
+  font-size: var(--fs-texto);
   font-weight: 700;
   color: #475569;
 }
 
 .vazio span {
-  font-size: 0.8rem;
+  font-size: var(--fs-texto);
 }
 
 .aviso {
@@ -101,7 +101,7 @@
   background: #fffbeb;
   border: 1px solid #fde68a;
   border-radius: 10px;
-  font-size: 0.8rem;
+  font-size: var(--fs-texto);
   color: #92400e;
 }
 
@@ -122,7 +122,7 @@
   height: 38px;
   padding: 0 0.9rem;
   border-radius: 8px;
-  font-size: 0.82rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
   cursor: pointer;
   transition: background-color 0.15s ease, border-color 0.15s ease;
@@ -165,7 +165,7 @@
   margin: 0;
   padding-bottom: 0.5rem;
   border-bottom: 1px solid #e2e8f0;
-  font-size: 0.85rem;
+  font-size: var(--fs-titulo-card);
   font-weight: 800;
   color: #0a2639;
   text-transform: uppercase;
@@ -174,7 +174,7 @@
 
 .subtitulo {
   margin: 0.75rem 0 0;
-  font-size: 0.78rem;
+  font-size: var(--fs-rotulo);
   font-weight: 700;
   color: #475569;
   text-transform: uppercase;
@@ -206,7 +206,7 @@
 }
 
 .cardModulo {
-  font-size: 0.68rem;
+  font-size: var(--fs-rotulo);
   font-weight: 700;
   color: #64748b;
   text-transform: uppercase;
@@ -222,7 +222,7 @@
 }
 
 .cardRotulo {
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   color: #475569;
 }
 
@@ -252,7 +252,7 @@
   border: 0;
   cursor: pointer;
   text-align: left;
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
   font-weight: 700;
   color: #0a2639;
 }
@@ -263,13 +263,13 @@
 
 .secaoTotal {
   margin-left: auto;
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   color: #64748b;
 }
 
 .secaoSeta {
-  font-size: 1rem;
+  font-size: var(--fs-texto);
   color: #64748b;
   width: 1rem;
   text-align: center;
@@ -296,7 +296,7 @@
   width: 100%;
   min-width: 100%;
   border-collapse: collapse;
-  font-size: 0.78rem;
+  font-size: var(--fs-texto);
 }
 
 /* Em telas estreitas a tabela rola DENTRO do wrapper, nunca a página. */
@@ -351,7 +351,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.3rem;
-  font-size: 0.72rem;
+  font-size: var(--fs-rotulo);
   font-weight: 700;
   color: #475569;
   min-width: 0;
@@ -362,7 +362,7 @@
   padding: 0 0.7rem;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
-  font-size: 0.82rem;
+  font-size: var(--fs-campo);
   color: #1f2a37;
   background: #ffffff;
   min-width: 0;

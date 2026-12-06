@@ -73,7 +73,7 @@
 .monogram {
   display: none;
   color: #9cebdc;
-  font-size: 19px;
+  font-size: var(--fs-titulo-card);
   font-weight: 750;
   margin: auto;
   letter-spacing: .02em;
@@ -123,7 +123,7 @@
   background: transparent;
   color: inherit;
   font: inherit;
-  font-size: 15px;
+  font-size: var(--fs-texto);
   text-align: left;
   text-decoration: none;
   cursor: pointer;
@@ -236,7 +236,7 @@
   min-height: 44px;
   padding: 8px 10px;
   font-family: inherit;
-  font-size: 13px;
+  font-size: var(--fs-texto);
   color: #d8e9ee;
   text-decoration: none;
   border-radius: 7px;
@@ -301,7 +301,7 @@
   min-height: 40px;
   padding: 6px 10px;
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: var(--fs-rotulo);
   color: #cfe4ea;
   text-decoration: none;
   border-radius: 7px;
@@ -333,7 +333,7 @@
 
 .nivel3List .subMenuItemLink {
   min-height: 38px;
-  font-size: 12.5px;
+  font-size: var(--fs-rotulo);
   padding: 6px 10px;
 }
 
@@ -394,7 +394,7 @@
   color: #f4fcff;
   border: 1px solid #547d8b;
   border-radius: 7px;
-  font-size: 13px;
+  font-size: var(--fs-texto);
   white-space: nowrap;
   box-shadow: 0 2px 8px rgba(0,0,0,.35);
 }

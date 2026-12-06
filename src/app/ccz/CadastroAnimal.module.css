@@ -10,7 +10,7 @@
   border: 1px solid #fecaca;
   padding: 0.75rem 1rem;
   border-radius: 8px;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
 }
 
 /* CARD */
@@ -35,7 +35,7 @@
 }
 
 .cardHeaderTitle {
-  font-size: 1rem;
+  font-size: var(--fs-titulo-secao);
   font-weight: 600;
   color: #1e293b;
 }
@@ -47,7 +47,7 @@
   padding: 0.6rem 1.1rem;
   border-radius: 8px;
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   cursor: pointer;
   white-space: nowrap;
   transition: background-color 0.2s ease;
@@ -58,7 +58,7 @@
 }
 
 .formSectionTitle {
-  font-size: 0.8rem;
+  font-size: var(--fs-titulo-secao);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.03em;
@@ -114,7 +114,7 @@
 .colTercos { grid-column: span 3; }
 
 .field label {
-  font-size: 0.72rem;
+  font-size: var(--fs-rotulo);
   font-weight: 500;
   color: #334155;
 }
@@ -126,7 +126,7 @@
   height: 40px;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
-  font-size: 0.875rem;
+  font-size: var(--fs-campo);
   outline: none;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
   background-color: #fff;
@@ -229,7 +229,7 @@
   padding: 0.6rem 0.85rem;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
-  font-size: 0.875rem;
+  font-size: var(--fs-campo);
   outline: none;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
   background-color: #fff;
@@ -260,7 +260,7 @@
 }
 
 .rowLabel {
-  font-size: 0.72rem;
+  font-size: var(--fs-rotulo);
   font-weight: 500;
   color: #334155;
 }
@@ -297,7 +297,7 @@
   align-items: center;
   justify-content: center;
   color: #94a3b8;
-  font-size: 0.72rem;
+  font-size: var(--fs-rotulo);
   text-align: center;
   background-color: #fff;
 }
@@ -332,12 +332,12 @@
 }
 
 .hint {
-  font-size: 0.75rem;
+  font-size: var(--fs-texto);
   color: #64748b;
 }
 
 .hintErro {
-  font-size: 0.75rem;
+  font-size: var(--fs-texto);
   color: #dc2626;
 }
 
@@ -356,7 +356,7 @@
   padding: 0.6rem 1.2rem;
   border-radius: 8px;
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   cursor: pointer;
   transition: background-color 0.2s ease;
 }
@@ -377,7 +377,7 @@
   padding: 0.55rem 1.1rem;
   border-radius: 8px;
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   cursor: pointer;
 }
 
@@ -397,7 +397,7 @@
   padding: 0.6rem 1.2rem;
   border-radius: 8px;
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   cursor: pointer;
   transition: background-color 0.2s ease, border-color 0.2s ease;
 }
@@ -422,7 +422,7 @@
   padding: 0.6rem 1.2rem;
   border-radius: 8px;
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   cursor: pointer;
   transition: all 0.2s ease;
 }
@@ -493,7 +493,7 @@
   transform: translateY(-50%);
   right: 0.85rem;
   color: #64748b;
-  font-size: 0.7rem;
+  font-size: var(--fs-rotulo);
   cursor: pointer;
   user-select: none;
 }
@@ -520,7 +520,7 @@
 .patientTableDropdown {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.82rem;
+  font-size: var(--fs-texto);
 }
 
 .patientTableDropdown thead {
@@ -534,7 +534,7 @@
   padding: 0.55rem 0.75rem;
   color: #475569;
   font-weight: 700;
-  font-size: 0.72rem;
+  font-size: var(--fs-rotulo);
   border-bottom: 1px solid #e2e8f0;
   white-space: nowrap;
 }
@@ -589,7 +589,7 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
   color: #334155;
   cursor: pointer;
 }
@@ -629,7 +629,7 @@
 .visitaData {
   font-weight: 700;
   color: #1e293b;
-  font-size: 0.9rem;
+  font-size: var(--fs-texto);
   white-space: nowrap;
   display: flex;
   align-items: center;
@@ -638,7 +638,7 @@
 
 .visitaData::before {
   content: "📅";
-  font-size: 1rem;
+  font-size: var(--fs-texto);
 }
 
 .visitaObs {
@@ -650,7 +650,7 @@
   padding: 0.65rem 0.85rem;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   outline: none;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
   background-color: #f8fafc;
@@ -676,7 +676,7 @@
   border: 1px solid #fecaca;
   padding: 0.4rem 0.85rem;
   border-radius: 7px;
-  font-size: 0.78rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
@@ -717,7 +717,7 @@
   align-items: center;
   justify-content: center;
   font-weight: 600;
-  font-size: 1.1rem;
+  font-size: var(--fs-titulo-card);
   transition: all 0.3s ease;
 }
 
@@ -743,7 +743,7 @@
 }
 
 .stepLabel {
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   color: #64748b;
   font-weight: 500;
 }

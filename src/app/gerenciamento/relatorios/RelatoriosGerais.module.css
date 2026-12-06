@@ -27,7 +27,7 @@
 }
 .modulosDetalhe > h3 {
   margin: 0 0 1rem;
-  font-size: 1.05rem;
+  font-size: var(--fs-titulo-card);
   color: #0f172a;
 }
 .moduloBloco {
@@ -35,7 +35,7 @@
 }
 .moduloTitulo {
   margin: 0 0 0.5rem;
-  font-size: 0.95rem;
+  font-size: var(--fs-titulo-card);
   font-weight: 700;
   color: #2563eb;
   padding-bottom: 0.4rem;
@@ -43,7 +43,7 @@
 }
 .moduloSub {
   margin: 0.75rem 0 0.4rem;
-  font-size: 0.78rem;
+  font-size: var(--fs-rotulo);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.03em;
@@ -51,7 +51,7 @@
 }
 .moduloInfoLinha {
   margin: 0.25rem 0;
-  font-size: 0.88rem;
+  font-size: var(--fs-texto);
   color: #334155;
 }
 .tabelaWrapper {
@@ -62,14 +62,14 @@
 .tabela {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
 }
 .tabela thead th {
   background-color: transparent;
   color: #64748b;
   text-align: left;
   font-weight: 700;
-  font-size: 0.78rem;
+  font-size: var(--fs-rotulo);
   padding: 0.55rem 0.75rem;
   white-space: nowrap;
   border-bottom: 1px solid #e2e8f0;
@@ -85,20 +85,20 @@
 .eyebrow {
   margin: 0 0 0.35rem;
   color: #516f8a;
-  font-size: 0.72rem;
+  font-size: var(--fs-rotulo);
   font-weight: 800;
   letter-spacing: 0.08em;
 }
 .header h1 {
   margin: 0;
   color: #0f172a;
-  font-size: 1.65rem;
+  font-size: var(--fs-titulo-pagina);
   letter-spacing: -0.02em;
 }
 .subtitle {
   margin: 0.45rem 0 0;
   color: #64748b;
-  font-size: 0.9rem;
+  font-size: var(--fs-texto);
 }
 .headerMetric {
   padding: 0.75rem 1rem;
@@ -114,7 +114,7 @@
 .headerMetric span,
 .panelHeading span {
   color: #64748b;
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
 }
 .notice {
   display: flex;
@@ -125,7 +125,7 @@
   border: 1px solid #dbe5ed;
   border-radius: 8px;
   background: #f8fafc;
-  font-size: 0.82rem;
+  font-size: var(--fs-texto);
 }
 .notice strong {
   color: #334155;
@@ -147,7 +147,7 @@
   background: #fff;
   color: #1e293b;
   font: inherit;
-  font-size: 0.85rem;
+  font-size: var(--fs-campo);
   outline: none;
 }
 .toolbar input {
@@ -182,7 +182,7 @@
 .detailHeader h2 {
   margin: 0;
   color: #0f172a;
-  font-size: 1rem;
+  font-size: var(--fs-titulo-card);
 }
 .panelHeading span {
   display: block;
@@ -210,7 +210,7 @@
   background: #fff;
   color: #405b73;
   font: inherit;
-  font-size: 0.72rem;
+  font-size: var(--fs-rotulo);
   font-weight: 700;
   cursor: pointer;
 }
@@ -228,7 +228,7 @@
 }
 .pageNumber {
   color: #64748b;
-  font-size: 0.72rem;
+  font-size: var(--fs-rotulo);
   text-align: center;
   white-space: nowrap;
 }
@@ -263,12 +263,12 @@
 .avatar {
   width: 32px;
   height: 32px;
-  font-size: 0.8rem;
+  font-size: var(--fs-texto);
 }
 .largeAvatar {
   width: 48px;
   height: 48px;
-  font-size: 1.1rem;
+  font-size: var(--fs-titulo-card);
 }
 .userText {
   display: flex;
@@ -280,7 +280,7 @@
 .userText strong {
   overflow: hidden;
   color: #334155;
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -289,12 +289,12 @@
 .detailHeader small,
 .activityRow small {
   color: #64748b;
-  font-size: 0.74rem;
+  font-size: var(--fs-rotulo);
 }
 .status {
   padding: 0.2rem 0.45rem;
   border-radius: 5px;
-  font-size: 0.68rem;
+  font-size: var(--fs-rotulo);
   font-weight: 700;
 }
 .active {
@@ -308,7 +308,7 @@
 .empty,
 .feedback {
   color: #64748b;
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
 }
 .emptyDetail {
   padding: 3rem 1rem;
@@ -316,7 +316,7 @@
 }
 .emptyDetail p {
   color: #64748b;
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
   line-height: 1.5;
 }
 .detailIcon {
@@ -358,13 +358,13 @@
 .stats strong {
   overflow: hidden;
   color: #334155;
-  font-size: 0.82rem;
+  font-size: var(--fs-texto);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .stats span {
   color: #64748b;
-  font-size: 0.68rem;
+  font-size: var(--fs-rotulo);
 }
 .systemSummary {
   padding-top: 1rem;
@@ -372,7 +372,7 @@
 .systemSummary h3 {
   margin: 0 0 0.75rem;
   color: #0f172a;
-  font-size: 0.95rem;
+  font-size: var(--fs-titulo-card);
 }
 .systemCards {
   display: grid;
@@ -391,12 +391,12 @@
 }
 .systemCard strong {
   color: #405b73;
-  font-size: 0.82rem;
+  font-size: var(--fs-texto);
 }
 .systemCard span,
 .systemCard small {
   color: #64748b;
-  font-size: 0.72rem;
+  font-size: var(--fs-rotulo);
   line-height: 1.4;
 }
 .systemCard span {
@@ -418,14 +418,14 @@
 .activityHeading h3 {
   margin: 0 0 0.7rem;
   color: #334155;
-  font-size: 0.85rem;
+  font-size: var(--fs-titulo-card);
 }
 .activityHeading span {
   padding: 0.15rem 0.4rem;
   border-radius: 5px;
   background: #e2e8f0;
   color: #475569;
-  font-size: 0.7rem;
+  font-size: var(--fs-rotulo);
   font-weight: 700;
 }
 .activityRow {
@@ -447,7 +447,7 @@
 }
 .activityRow strong {
   color: #475569;
-  font-size: 0.8rem;
+  font-size: var(--fs-texto);
 }
 .auditPending {
   display: flex;
@@ -458,7 +458,7 @@
   border: 1px dashed #cbd5e1;
   border-radius: 7px;
   color: #64748b;
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
 }
 .auditPending strong {
   color: #475569;
@@ -483,7 +483,7 @@
 
 .buscaLabel {
   display: block;
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
   font-weight: 700;
   color: #334155;
   margin-bottom: 0.5rem;
@@ -502,7 +502,7 @@
   border: 1px solid #cbd5e1;
   border-radius: 8px;
   font: inherit;
-  font-size: 0.9rem;
+  font-size: var(--fs-texto);
   color: #1e293b;
   background-color: #ffffff;
   outline: none;
@@ -518,7 +518,7 @@
 .arrowIcon {
   position: absolute;
   right: 0.85rem;
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   color: #64748b;
   cursor: pointer;
   user-select: none;
@@ -548,7 +548,7 @@
 .patientTableDropdown {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.825rem;
+  font-size: var(--fs-texto);
   text-align: left;
 }
 
@@ -613,13 +613,13 @@
 .reportHeaderBar h2 {
   margin: 0;
   color: #0f172a;
-  font-size: 1.1rem;
+  font-size: var(--fs-titulo-card);
 }
 
 .reportHeaderBar .patientMeta {
   margin: 0.35rem 0 0;
   color: #64748b;
-  font-size: 0.82rem;
+  font-size: var(--fs-texto);
 }
 
 .exportBtn {
@@ -632,7 +632,7 @@
   border-radius: 8px;
   padding: 0.6rem 1.2rem;
   font: inherit;
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
@@ -664,7 +664,7 @@
 }
 
 .fichaCampo label {
-  font-size: 0.7rem;
+  font-size: var(--fs-rotulo);
   font-weight: 700;
   color: #64748b;
   text-transform: uppercase;
@@ -673,7 +673,7 @@
 
 .fichaCampo span {
   color: #1e293b;
-  font-size: 0.9rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
   word-break: break-word;
 }
@@ -686,7 +686,7 @@
 .timeline h3 {
   margin: 0 0 0.85rem;
   color: #0f172a;
-  font-size: 0.95rem;
+  font-size: var(--fs-titulo-card);
 }
 
 .timelineGroup {
@@ -699,7 +699,7 @@
   gap: 0.5rem;
   margin-bottom: 0.5rem;
   color: #334155;
-  font-size: 0.82rem;
+  font-size: var(--fs-texto);
   font-weight: 800;
 }
 
@@ -709,7 +709,7 @@
   border-radius: 6px;
   background: #eff6ff;
   color: #2563eb;
-  font-size: 0.72rem;
+  font-size: var(--fs-rotulo);
   font-weight: 700;
 }
 
@@ -742,12 +742,12 @@
 
 .timelineBody strong {
   color: #334155;
-  font-size: 0.82rem;
+  font-size: var(--fs-texto);
 }
 
 .timelineBody .descricao {
   color: #475569;
-  font-size: 0.8rem;
+  font-size: var(--fs-texto);
 }
 
 .timelineBody .metaLine {
@@ -755,7 +755,7 @@
   gap: 0.6rem;
   flex-wrap: wrap;
   color: #64748b;
-  font-size: 0.72rem;
+  font-size: var(--fs-rotulo);
 }
 
 .statusBadge {
@@ -763,7 +763,7 @@
   border-radius: 5px;
   background: #e2e8f0;
   color: #475569;
-  font-size: 0.7rem;
+  font-size: var(--fs-rotulo);
   font-weight: 700;
 }
 
@@ -778,13 +778,13 @@
 .emptyReport h2 {
   margin: 0 0 0.5rem;
   color: #0f172a;
-  font-size: 1rem;
+  font-size: var(--fs-titulo-card);
 }
 
 .emptyReport p {
   margin: 0;
   color: #64748b;
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
 }
 
 @media (max-width: 760px) {

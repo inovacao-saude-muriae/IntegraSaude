@@ -34,7 +34,7 @@
 }
 
 .searchLabel {
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
   font-weight: 700;
   color: #334155;
   margin-bottom: 0.5rem;
@@ -57,7 +57,7 @@
   padding: 0.75rem 1rem;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
-  font-size: 0.9rem;
+  font-size: var(--fs-texto);
   outline: none;
   background-color: #ffffff;
 }
@@ -164,7 +164,7 @@
   padding: 0.85rem 1.1rem;
   cursor: pointer;
   border-bottom: 1px solid #f1f5f9;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   color: #334155;
 }
 
@@ -184,7 +184,7 @@
   border-radius: 8px;
   padding: 0.75rem 1rem;
   margin-top: 0.35rem;
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
   color: #2563eb;
   font-weight: 600;
 }
@@ -204,7 +204,7 @@
 }
 
 .sectionHeaderTitle {
-  font-size: 0.8rem;
+  font-size: var(--fs-titulo-secao);
   font-weight: 800;
   color: #475569;
   text-transform: uppercase;
@@ -254,7 +254,7 @@
 }
 
 .fieldGroup label {
-  font-size: 0.825rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   color: #475569;
 }
@@ -266,7 +266,7 @@
   padding: 0.65rem 0.85rem;
   border: 1px solid #e2e8f0;
   border-radius: 8px;
-  font-size: 0.875rem;
+  font-size: var(--fs-campo);
   color: #1e293b;
   background-color: #ffffff;
   outline: none;
@@ -298,7 +298,7 @@
   border: 1px dashed #93c5fd;
   padding: 0.6rem 1rem;
   border-radius: 8px;
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
   cursor: pointer;
 }
@@ -372,7 +372,7 @@
 }
 
 .searchLabel {
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
   font-weight: 700;
   color: #334155;
   margin-bottom: 0.5rem;
@@ -395,7 +395,7 @@
   padding: 0.75rem 1rem;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
-  font-size: 0.9rem;
+  font-size: var(--fs-texto);
   outline: none;
   background-color: #ffffff;
 }
@@ -502,7 +502,7 @@
   padding: 0.85rem 1.1rem;
   cursor: pointer;
   border-bottom: 1px solid #f1f5f9;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   color: #334155;
 }
 
@@ -522,7 +522,7 @@
   border-radius: 8px;
   padding: 0.75rem 1rem;
   margin-top: 0.35rem;
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
   color: #2563eb;
   font-weight: 600;
 }
@@ -542,7 +542,7 @@
 }
 
 .sectionHeaderTitle {
-  font-size: 0.8rem;
+  font-size: var(--fs-titulo-secao);
   font-weight: 800;
   color: #475569;
   text-transform: uppercase;
@@ -593,7 +593,7 @@
 }
 
 .fieldGroup label {
-  font-size: 0.825rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   color: #475569;
 }
@@ -604,7 +604,7 @@
   padding: 0.65rem 0.85rem;
   border: 1px solid #e2e8f0;
   border-radius: 8px;
-  font-size: 0.875rem;
+  font-size: var(--fs-campo);
   color: #1e293b;
   background-color: #ffffff;
   outline: none;
@@ -622,7 +622,7 @@
 }
 
 .fieldHint {
-  font-size: 0.75rem;
+  font-size: var(--fs-texto);
   color: #b45309;
 }
 
@@ -653,7 +653,7 @@
   border: 1px dashed #93c5fd;
   padding: 0.6rem 1rem;
   border-radius: 8px;
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
   cursor: pointer;
 }
@@ -724,7 +724,7 @@
 }
 
 .summaryLabel {
-  font-size: 0.7rem;
+  font-size: var(--fs-rotulo);
   text-transform: uppercase;
   letter-spacing: 0.03em;
   color: #0369a1;
@@ -732,13 +732,13 @@
 }
 
 .personSummary strong {
-  font-size: 0.95rem;
+  font-size: var(--fs-texto);
   color: #0f172a;
 }
 
 .helperNote {
   margin-top: 0.5rem;
-  font-size: 0.75rem;
+  font-size: var(--fs-texto);
   color: #64748b;
 }
 
@@ -763,7 +763,7 @@
   padding: 0.65rem 2rem 0.65rem 0.85rem;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   color: #334155;
   background-color: #ffffff;
   outline: none;
@@ -779,7 +779,7 @@
 .arrowIcon {
   position: absolute;
   right: 0.85rem;
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   color: #64748b;
   cursor: pointer;
   user-select: none;
@@ -808,7 +808,7 @@
 .patientTableDropdown {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.825rem;
+  font-size: var(--fs-texto);
   text-align: left;
 }
 
@@ -863,7 +863,7 @@
 /* ── DADOS DA PESSOA (somente leitura, estilo cadastro de Pessoas) ─────── */
 .dataTitle {
   margin: 0.5rem 0 0.25rem;
-  font-size: 1.15rem;
+  font-size: var(--fs-titulo-card);
   font-weight: 800;
   color: #0f172a;
 }
@@ -872,7 +872,7 @@
   margin: 1rem 0 0.5rem;
   padding-bottom: 0.4rem;
   border-bottom: 1px solid #e2e8f0;
-  font-size: 0.75rem;
+  font-size: var(--fs-titulo-secao);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -907,7 +907,7 @@
 .field.colUf { grid-column: span 2; }
 
 .field label {
-  font-size: 0.825rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   color: #475569;
 }
@@ -917,7 +917,7 @@
   padding: 0.65rem 0.85rem;
   border: 1px solid #e2e8f0;
   border-radius: 8px;
-  font-size: 0.875rem;
+  font-size: var(--fs-campo);
   color: #334155;
   background-color: #f8fafc;
   box-sizing: border-box;
@@ -941,7 +941,7 @@
 
 /* Subtítulo "Endereço" — fonte azul-acinzentada, caixa alta, com respiro + linha */
 .enderecoSubtitulo {
-  font-size: 0.8rem;
+  font-size: var(--fs-texto);
   font-weight: 700;
   color: #475569;
   text-transform: uppercase;
@@ -958,7 +958,7 @@
 }
 
 .identHeader h4 {
-  font-size: 0.85rem;
+  font-size: var(--fs-titulo-secao);
   font-weight: 800;
   color: #1e293b;
   text-transform: uppercase;
@@ -981,7 +981,7 @@
 /* Título da aba ativa (mesmo texto/posição do Novo Processo dos Processos). */
 .tituloAba {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: var(--fs-titulo-card);
   font-weight: 700;
   color: #0f172a;
 }
@@ -989,7 +989,7 @@
 .erroEdicao {
   padding: 0.7rem 1rem;
   border-radius: 8px;
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
   background-color: #fef2f2;
   color: #b91c1c;
@@ -1004,7 +1004,7 @@
 
 /* Título vindo do componente compartilhado de identificação. */
 .tituloSecao.tituloSecao {
-  font-size: 0.8rem;
+  font-size: var(--fs-texto);
   font-weight: 800;
   color: #475569;
   text-transform: uppercase;

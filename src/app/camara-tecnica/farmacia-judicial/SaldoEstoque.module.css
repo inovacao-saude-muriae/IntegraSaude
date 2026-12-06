@@ -7,7 +7,7 @@
 }
 
 .sectionTitle {
-  font-size: 1.15rem;
+  font-size: var(--fs-titulo-card);
   font-weight: 700;
   color: #0f172a;
   margin-top: 0;
@@ -18,7 +18,7 @@
   text-align: center;
   padding: 3rem;
   color: #64748b;
-  font-size: 0.9rem;
+  font-size: var(--fs-texto);
 }
 
 .tableWrapper {
@@ -30,7 +30,7 @@
 .table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
 }
 
 .table th {
@@ -63,7 +63,7 @@
   display: inline-block;
   padding: 0.25rem 0.65rem;
   border-radius: 999px;
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   font-weight: 700;
   white-space: nowrap;
 }
@@ -85,7 +85,7 @@
   border: 1px solid #93c5fd;
   padding: 0.4rem 0.85rem;
   border-radius: 8px;
-  font-size: 0.8rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
   cursor: pointer;
   transition: background-color 0.15s, color 0.15s;
@@ -102,7 +102,7 @@
   border: 1px solid #93c5fd;
   padding: 0.35rem 0.75rem;
   border-radius: 8px;
-  font-size: 0.78rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   cursor: pointer;
 }
@@ -118,7 +118,7 @@
   border: none;
   padding: 0.35rem 0.75rem;
   border-radius: 8px;
-  font-size: 0.78rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   cursor: pointer;
 }
@@ -134,7 +134,7 @@
   border: 1px solid #cbd5e1;
   padding: 0.35rem 0.75rem;
   border-radius: 8px;
-  font-size: 0.78rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   cursor: pointer;
 }
@@ -151,7 +151,7 @@
   border: 1.5px solid #81c784 !important;
   border-radius: 8px !important;
   padding: 0.55rem 1.1rem !important;
-  font-size: 0.875rem !important;
+  font-size: var(--fs-texto) !important;
   font-weight: 600 !important;
   cursor: pointer !important;
   white-space: nowrap !important;
@@ -218,21 +218,21 @@
 
 .modalTitle {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: var(--fs-titulo-card);
   font-weight: 800;
   color: #0f172a;
 }
 
 .modalSubtitle {
   margin: 0.15rem 0 0;
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
   color: #64748b;
 }
 
 .modalClose {
   background: none;
   border: none;
-  font-size: 1rem;
+  font-size: var(--fs-texto);
   color: #64748b;
   cursor: pointer;
   padding: 0.25rem 0.5rem;
@@ -277,7 +277,7 @@
   padding: 0.5rem 0.65rem;
   border: 1px solid #cbd5e1;
   border-radius: 6px;
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
   color: #1e293b;
   background-color: #ffffff;
   box-sizing: border-box;
@@ -329,7 +329,7 @@
   padding: 0.6rem 1.1rem;
   border-radius: 8px;
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   cursor: pointer;
   white-space: nowrap;
   transition: background-color 0.2s ease;
@@ -370,7 +370,7 @@
 }
 
 .fieldGroup label {
-  font-size: 0.825rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   color: #475569;
 }
@@ -381,7 +381,7 @@
   padding: 0.65rem 0.85rem;
   border: 1px solid #e2e8f0;
   border-radius: 8px;
-  font-size: 0.875rem;
+  font-size: var(--fs-campo);
   color: #1e293b;
   background-color: #ffffff;
   outline: none;
@@ -443,13 +443,13 @@
 
 .ajusteTitle {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: var(--fs-titulo-card);
   font-weight: 800;
 }
 
 .ajusteSubtitle {
   margin: 0.15rem 0 0;
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
   color: #cbd5e1;
   text-transform: uppercase;
   letter-spacing: 0.03em;
@@ -458,7 +458,7 @@
 .ajusteClose {
   background: none;
   border: none;
-  font-size: 1rem;
+  font-size: var(--fs-texto);
   color: #e2e8f0;
   cursor: pointer;
   padding: 0.25rem 0.5rem;
@@ -484,7 +484,7 @@
   border-radius: 8px 8px 0 0;
   background-color: rgba(255, 255, 255, 0.08);
   color: #cbd5e1;
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
   cursor: pointer;
   transition: background-color 0.15s, color 0.15s;
@@ -512,7 +512,7 @@
 .ajusteBody .table {
   table-layout: fixed;
   width: 100%;
-  font-size: 0.8rem;
+  font-size: var(--fs-texto);
 }
 
 .ajusteBody .table th,
@@ -572,14 +572,14 @@
 }
 
 .saldoLabel {
-  font-size: 0.7rem;
+  font-size: var(--fs-rotulo);
   font-weight: 700;
   color: #64748b;
   letter-spacing: 0.03em;
 }
 
 .saldoLabelNovo {
-  font-size: 0.7rem;
+  font-size: var(--fs-rotulo);
   font-weight: 700;
   color: #15803d;
   letter-spacing: 0.03em;
@@ -595,7 +595,7 @@
 .saldoInput {
   width: 100%;
   text-align: center;
-  font-size: 1.75rem;
+  font-size: var(--fs-titulo-pagina);
   font-weight: 800;
   color: #15803d;
   border: 1px solid #86efac;
@@ -612,7 +612,7 @@
 }
 
 .saldoUnidade {
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   color: #94a3b8;
 }
 
@@ -629,7 +629,7 @@
   padding: 0.65rem 0.85rem;
   border: 1px solid #e2e8f0;
   border-radius: 8px;
-  font-size: 0.875rem;
+  font-size: var(--fs-campo);
   color: #1e293b;
   background-color: #ffffff;
   outline: none;
@@ -645,7 +645,7 @@
 
 .ajusteNote {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: var(--fs-texto);
   color: #64748b;
 }
 
@@ -656,7 +656,7 @@
   padding: 0.65rem 1.5rem;
   border-radius: 8px;
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   cursor: pointer;
   transition: background-color 0.15s;
 }

@@ -26,7 +26,7 @@
     background: #ffffff;
     color: #334155;
     font-family: 'Segoe UI', Arial, sans-serif;
-    font-size: 12.5px;
+    font-size: var(--fs-rotulo);
     line-height: 1.5;
   }
 
@@ -48,27 +48,27 @@
 
   .printCabecalho h1 {
     margin: 0;
-    font-size: 18px;
+    font-size: var(--fs-titulo-pagina);
     font-weight: 700;
     color: #1e3a5f;
   }
 
   .printCabecalho h2 {
     margin: 0;
-    font-size: 15px;
+    font-size: var(--fs-titulo-card);
     font-weight: 700;
     color: #1e3a5f;
   }
 
   .printCabecalho p {
     margin: 2px 0 0;
-    font-size: 12px;
+    font-size: var(--fs-rotulo);
     color: #64748b;
   }
 
   .printMeta {
     text-align: right;
-    font-size: 10.5px;
+    font-size: var(--fs-rotulo);
     color: #64748b;
     display: flex;
     flex-direction: column;
@@ -89,7 +89,7 @@
   }
 
   .printSecaoTitulo {
-    font-size: 10.5px;
+    font-size: var(--fs-rotulo);
     text-transform: uppercase;
     color: #4a6fa5;
     font-weight: 700;
@@ -116,7 +116,7 @@
   }
 
   .printValor {
-    font-size: 12.5px;
+    font-size: var(--fs-rotulo);
     color: #1e293b;
     font-weight: 600;
   }
@@ -134,7 +134,7 @@
     background: transparent;
     color: #1e3a5f;
     padding: 8px 12px;
-    font-size: 10px;
+    font-size: var(--fs-rotulo);
     text-transform: uppercase;
     text-align: left;
     border-bottom: 1px solid #eef2f7;
@@ -143,7 +143,7 @@
   .printTable td {
     padding: 8px 12px;
     border-bottom: 1px solid #eef2f7;
-    font-size: 12px;
+    font-size: var(--fs-rotulo);
   }
 
   .printTable tr:nth-child(even) td {
@@ -162,7 +162,7 @@
     border-left: 3px solid #4a6fa5;
     border-radius: 6px;
     padding: 8px 12px;
-    font-size: 12px;
+    font-size: var(--fs-rotulo);
     color: #475569;
     margin-top: 12px;
   }

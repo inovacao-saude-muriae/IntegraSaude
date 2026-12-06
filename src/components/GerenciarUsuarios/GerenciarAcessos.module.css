@@ -23,7 +23,7 @@
   border: none;
   background: none;
   padding: 10px 16px;
-  font-size: 14px;
+  font-size: var(--fs-texto);
   font-weight: 600;
   color: #5b6472;
   border-radius: 10px 10px 0 0;
@@ -50,7 +50,7 @@
   padding: 10px 14px;
   border: 1px solid #d5dce6;
   border-radius: 10px;
-  font-size: 14px;
+  font-size: var(--fs-texto);
   background: #fff;
 }
 .campo:focus { outline: 2px solid #b9d4f7; border-color: #0d4f9e; }
@@ -62,7 +62,7 @@
   color: #1f2a37;
   padding: 10px 16px;
   border-radius: 10px;
-  font-size: 14px;
+  font-size: var(--fs-texto);
   font-weight: 600;
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s;
@@ -110,12 +110,12 @@
   box-shadow: 0 0 0 3px rgba(13, 79, 158, 0.1);
 }
 .nomeUsuario {
-  font-size: 15px;
+  font-size: var(--fs-texto);
   font-weight: 700;
   color: #101828;
 }
 .metaUsuario {
-  font-size: 12.5px;
+  font-size: var(--fs-rotulo);
   color: #667085;
   margin-top: 3px;
 }
@@ -129,7 +129,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 11.5px;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   padding: 3px 9px;
   border-radius: 999px;
@@ -144,7 +144,7 @@
   text-decoration: line-through;
 }
 .semAcesso {
-  font-size: 12px;
+  font-size: var(--fs-rotulo);
   color: #98a2b3;
   font-style: italic;
 }
@@ -168,7 +168,7 @@
   box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
 }
 .cartaoTitulo {
-  font-size: 13px;
+  font-size: var(--fs-texto);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -178,7 +178,7 @@
 
 /* Área 1 — identificação */
 .identCpf {
-  font-size: 12.5px;
+  font-size: var(--fs-rotulo);
   color: #667085;
   font-variant-numeric: tabular-nums;
 }
@@ -192,9 +192,9 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px 16px;
-  font-size: 13px;
+  font-size: var(--fs-texto);
 }
-.identRotulo { color: #667085; font-size: 12px; }
+.identRotulo { color: #667085; font-size: var(--fs-rotulo); }
 .identValor { color: #1f2a37; font-weight: 600; }
 
 .statusAtivo,
@@ -202,7 +202,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: var(--fs-rotulo);
   font-weight: 700;
   padding: 3px 10px;
   border-radius: 999px;
@@ -238,18 +238,18 @@
   opacity: 0.72;
 }
 .moduloNome {
-  font-size: 14px;
+  font-size: var(--fs-texto);
   font-weight: 700;
   color: #101828;
 }
 .moduloResumo {
-  font-size: 12px;
+  font-size: var(--fs-rotulo);
   color: #667085;
   margin-top: 2px;
 }
 .seta {
   color: #98a2b3;
-  font-size: 16px;
+  font-size: var(--fs-texto);
   line-height: 1;
 }
 
@@ -292,13 +292,13 @@
   flex-wrap: wrap;
 }
 .configModulo {
-  font-size: 17px;
+  font-size: var(--fs-titulo-card);
   font-weight: 700;
   color: #101828;
   margin: 0;
 }
 .configSub {
-  font-size: 12.5px;
+  font-size: var(--fs-rotulo);
   color: #667085;
   margin-top: 2px;
 }
@@ -310,7 +310,7 @@
   background: #fcfdff;
 }
 .blocoTitulo {
-  font-size: 12px;
+  font-size: var(--fs-titulo-card);
   font-weight: 700;
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -338,8 +338,8 @@
   box-shadow: 0 0 0 2px rgba(13, 79, 158, 0.1);
   background: #f3f8ff;
 }
-.perfilNome { font-size: 13.5px; font-weight: 700; color: #101828; }
-.perfilDesc { font-size: 11.5px; color: #667085; margin-top: 3px; line-height: 1.35; }
+.perfilNome { font-size: var(--fs-texto); font-weight: 700; color: #101828; }
+.perfilDesc { font-size: var(--fs-rotulo); color: #667085; margin-top: 3px; line-height: 1.35; }
 
 .escopos {
   display: grid;
@@ -357,8 +357,8 @@
   cursor: pointer;
 }
 .escopoEscolhido { border-color: #0d4f9e; background: #f3f8ff; }
-.escopoNome { font-size: 13px; font-weight: 700; color: #101828; }
-.escopoDesc { font-size: 11.5px; color: #667085; margin-top: 2px; }
+.escopoNome { font-size: var(--fs-texto); font-weight: 700; color: #101828; }
+.escopoDesc { font-size: var(--fs-rotulo); color: #667085; margin-top: 2px; }
 
 .servicos {
   display: flex;
@@ -374,7 +374,7 @@
   border: 1px solid #dce3ec;
   border-radius: 999px;
   background: #fff;
-  font-size: 12.5px;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   color: #1f2a37;
   cursor: pointer;
@@ -405,19 +405,19 @@
   border-radius: 999px;
   background: #fef3c7;
   color: #92400e;
-  font-size: 10.5px;
+  font-size: var(--fs-rotulo);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.02em;
 }
 .aviso {
   margin-top: 8px;
-  font-size: 12px;
+  font-size: var(--fs-texto);
   color: #a52525;
 }
 .dica {
   margin-top: 8px;
-  font-size: 12px;
+  font-size: var(--fs-texto);
   color: #667085;
 }
 
@@ -439,8 +439,8 @@
   align-items: center;
   flex-wrap: wrap;
 }
-.funcNome { font-size: 13px; font-weight: 700; color: #101828; }
-.funcResumo { font-size: 11.5px; color: #667085; }
+.funcNome { font-size: var(--fs-texto); font-weight: 700; color: #101828; }
+.funcResumo { font-size: var(--fs-rotulo); color: #667085; }
 .permissoes {
   display: flex;
   flex-wrap: wrap;
@@ -455,7 +455,7 @@
   border-radius: 8px;
   border: 1px solid #e0e5ee;
   background: #fff;
-  font-size: 12px;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   color: #5b6472;
   cursor: pointer;
@@ -481,7 +481,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 14px;
-  font-size: 11.5px;
+  font-size: var(--fs-rotulo);
   color: #667085;
   margin-bottom: 10px;
 }
@@ -505,7 +505,7 @@
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  font-size: 13px;
+  font-size: var(--fs-texto);
   padding: 7px 0;
   border-bottom: 1px dashed #eef1f6;
 }
@@ -519,7 +519,7 @@
 .okBox {
   border-radius: 10px;
   padding: 11px 14px;
-  font-size: 13px;
+  font-size: var(--fs-texto);
   line-height: 1.45;
 }
 .avisoBox { background: #fff8e6; border: 1px solid #f0dca8; color: #6d4c00; }
@@ -538,12 +538,12 @@
   padding: 28px;
   text-align: center;
   color: #98a2b3;
-  font-size: 13.5px;
+  font-size: var(--fs-texto);
 }
 .carregando {
   padding: 18px;
   color: #667085;
-  font-size: 13px;
+  font-size: var(--fs-texto);
 }
 
 /* ── Colunas da área de trabalho ──────────────────────────────────────── */
@@ -582,8 +582,8 @@
   color: #fff;
   flex: 0 0 auto;
 }
-.painelTitulo { font-size: 17px; font-weight: 700; margin: 0; color: #fff; line-height: 1.3; }
-.painelSub { font-size: 12.5px; color: #c8dbe4; margin-top: 4px; }
+.painelTitulo { font-size: var(--fs-titulo-card); font-weight: 700; margin: 0; color: #fff; line-height: 1.3; }
+.painelSub { font-size: var(--fs-rotulo); color: #c8dbe4; margin-top: 4px; }
 .painelResumo {
   display: flex;
   flex-wrap: wrap;
@@ -591,7 +591,7 @@
   margin-top: 8px;
 }
 .painelMedalha {
-  font-size: 11px;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   padding: 2px 9px;
   border-radius: 999px;
@@ -600,7 +600,7 @@
   border: 1px solid rgba(255, 255, 255, 0.18);
 }
 .painelSemModulo {
-  font-size: 11px;
+  font-size: var(--fs-rotulo);
   font-style: italic;
   color: #ffd9a8;
 }
@@ -612,7 +612,7 @@
   width: 32px;
   height: 32px;
   border-radius: 9px;
-  font-size: 18px;
+  font-size: var(--fs-titulo-card);
   line-height: 1;
   cursor: pointer;
   flex: 0 0 auto;

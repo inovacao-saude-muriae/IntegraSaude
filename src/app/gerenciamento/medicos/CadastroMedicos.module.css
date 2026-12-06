@@ -46,7 +46,7 @@
 .suggestionsDropdown li {
   padding: 0.75rem 1rem;
   cursor: pointer;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   color: #334155;
   border-bottom: 1px solid #f1f5f9;
   transition: background-color 0.15s;
@@ -110,7 +110,7 @@
 }
 
 .formSectionHeader h4 {
-  font-size: 0.85rem;
+  font-size: var(--fs-titulo-secao);
   font-weight: 700;
   color: #334155;
   text-transform: uppercase;
@@ -131,7 +131,7 @@
 }
 
 .fieldGroup label {
-  font-size: 0.83rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   color: #475569;
 }
@@ -142,7 +142,7 @@
   padding: 0.65rem 0.85rem;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
-  font-size: 0.9rem;
+  font-size: var(--fs-campo);
   color: #1e293b;
   outline: none;
   background-color: #ffffff;
@@ -189,7 +189,7 @@
   border: none;
   padding: 0.65rem 1.5rem;
   border-radius: 8px;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
   cursor: pointer;
   transition: background-color 0.2s;
@@ -203,7 +203,7 @@
   border: none;
   padding: 0.65rem 1.5rem;
   border-radius: 8px;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
   cursor: pointer;
   transition: background-color 0.2s;
@@ -218,7 +218,7 @@
   padding: 0.6rem 1.1rem;
   border-radius: 8px;
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   cursor: pointer;
   white-space: nowrap;
   transition: background-color 0.2s ease;
@@ -233,7 +233,7 @@
   padding: 0.6rem 1.2rem;
   border-radius: 8px;
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   cursor: pointer;
 }
 
@@ -246,7 +246,7 @@
   padding: 0.6rem 1.2rem;
   border-radius: 8px;
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   cursor: pointer;
 }
 
@@ -277,7 +277,7 @@
   padding: 0.65rem 2rem 0.65rem 0.85rem;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
-  font-size: 0.9rem;
+  font-size: var(--fs-texto);
   color: #1e293b;
   background-color: #ffffff;
   outline: none;
@@ -295,7 +295,7 @@
   top: 50%;
   transform: translateY(-50%);
   right: 0.85rem;
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   color: #64748b;
   cursor: pointer;
   user-select: none;
@@ -324,7 +324,7 @@
 }
 
 .cardHeaderTitle {
-  font-size: 1rem;
+  font-size: var(--fs-titulo-secao);
   font-weight: 700;
   color: #0f172a;
   margin: 0;
@@ -353,7 +353,7 @@
 .medicoTableDropdown {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.825rem;
+  font-size: var(--fs-texto);
   text-align: left;
 }
 

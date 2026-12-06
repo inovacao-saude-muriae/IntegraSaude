@@ -34,7 +34,7 @@
 }
 
 .blocoTitulo {
-  font-size: 0.8rem;
+  font-size: var(--fs-titulo-card);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.03em;
@@ -108,7 +108,7 @@
 /* O indicador de etapas usa o mesmo componente da Esporotricose; aqui só
    reduzimos a escala do rótulo porque os nomes são mais longos. */
 :global(.leishWrapper) :global([class*="_stepLabel"]) {
-  font-size: 0.8rem;
+  font-size: var(--fs-texto);
   line-height: 1.2;
   text-align: center;
   max-width: 12rem;
@@ -244,7 +244,7 @@ input.campoInativo:read-only {
 
 .campoCheck label {
   margin: 0;
-  font-size: 0.82rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   color: #334155;
   white-space: nowrap;
@@ -254,7 +254,7 @@ input.campoInativo:read-only {
   padding: 0.42rem 0.6rem;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
-  font-size: 0.82rem;
+  font-size: var(--fs-texto);
   font-family: inherit;
   background: #fff;
   color: #1e293b;
@@ -304,14 +304,14 @@ input.campoInativo:read-only {
 
 .dropdownInfo {
   padding: 0.75rem 0.9rem;
-  font-size: 0.8rem;
+  font-size: var(--fs-texto);
   color: #64748b;
 }
 
 .dropdownTabela {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.78rem;
+  font-size: var(--fs-rotulo);
 }
 
 .dropdownTabela th {
@@ -319,7 +319,7 @@ input.campoInativo:read-only {
   padding: 0.55rem 0.75rem;
   background: #f8fafc;
   color: #475569;
-  font-size: 0.7rem;
+  font-size: var(--fs-rotulo);
   text-transform: uppercase;
   letter-spacing: 0.03em;
   border-bottom: 1px solid #e2e8f0;
@@ -387,7 +387,7 @@ input.campoInativo:read-only {
 }
 
 .tagVet {
-  font-size: 0.72rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   color: #2563eb;
   background: #eff6ff;
@@ -409,7 +409,7 @@ input.campoInativo:read-only {
   display: flex;
   align-items: center;
   gap: 0.45rem;
-  font-size: 0.8rem;
+  font-size: var(--fs-texto);
   color: #334155;
   cursor: pointer;
 }
@@ -453,5 +453,5 @@ input.campoInativo:read-only {
   border: 1px dashed #cbd5e1;
   border-radius: 8px;
   color: #475569;
-  font-size: 0.9rem;
+  font-size: var(--fs-texto);
 }

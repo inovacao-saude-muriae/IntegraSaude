@@ -7,7 +7,7 @@
 }
 
 .sectionTitle {
-  font-size: 1.15rem;
+  font-size: var(--fs-titulo-card);
   font-weight: 700;
   color: #0f172a;
   margin-top: 0;
@@ -28,7 +28,7 @@
 }
 
 .fieldGroup label {
-  font-size: 0.85rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   color: #475569;
 }
@@ -39,7 +39,7 @@
   padding: 0.65rem 0.85rem;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
-  font-size: 0.9rem;
+  font-size: var(--fs-campo);
   color: #1e293b;
   outline: none;
   background-color: #ffffff;
@@ -70,7 +70,7 @@
   border: none;
   padding: 0.75rem 1.75rem;
   border-radius: 8px;
-  font-size: 0.925rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
   cursor: pointer;
   transition: background-color 0.2s ease;

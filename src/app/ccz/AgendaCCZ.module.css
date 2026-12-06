@@ -17,7 +17,7 @@
 
 .title {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: var(--fs-titulo-pagina);
   font-weight: 700;
   color: #0f172a;
   display: flex;
@@ -30,13 +30,13 @@
   color: #2563eb;
   padding: 0.1rem 0.6rem;
   border-radius: 999px;
-  font-size: 0.9rem;
+  font-size: var(--fs-texto);
   border: 1px solid #bfdbfe;
 }
 
 .subtitle {
   margin: 0.25rem 0 0;
-  font-size: 0.8rem;
+  font-size: var(--fs-texto);
   color: #64748b;
 }
 
@@ -52,7 +52,7 @@
   border: 1px solid #cbd5e1;
   background: #ffffff;
   border-radius: 8px;
-  font-size: 1.1rem;
+  font-size: var(--fs-titulo-card);
   color: #334155;
   cursor: pointer;
   line-height: 1;
@@ -67,7 +67,7 @@
   text-align: center;
   font-weight: 700;
   color: #1e293b;
-  font-size: 0.95rem;
+  font-size: var(--fs-texto);
 }
 
 /* Legenda */
@@ -80,7 +80,7 @@
 
 .legProc,
 .legRet {
-  font-size: 0.72rem;
+  font-size: var(--fs-rotulo);
   font-weight: 700;
   padding: 0.15rem 0.6rem;
   border-radius: 999px;
@@ -99,7 +99,7 @@
 }
 
 .legEsporo {
-  font-size: 0.72rem;
+  font-size: var(--fs-rotulo);
   font-weight: 700;
   padding: 0.15rem 0.6rem;
   border-radius: 999px;
@@ -118,7 +118,7 @@
 
 .weekDay {
   text-align: center;
-  font-size: 0.72rem;
+  font-size: var(--fs-rotulo);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.03em;
@@ -163,7 +163,7 @@
 }
 
 .dayNumber {
-  font-size: 0.8rem;
+  font-size: var(--fs-texto);
   font-weight: 700;
   color: #334155;
 }
@@ -184,7 +184,7 @@
   border-left: 3px solid #2563eb;
   border-radius: 4px;
   padding: 2px 5px;
-  font-size: 0.68rem;
+  font-size: var(--fs-rotulo);
   line-height: 1.25;
   white-space: nowrap;
   overflow: hidden;
@@ -204,7 +204,7 @@
 }
 
 .moreEvents {
-  font-size: 0.66rem;
+  font-size: var(--fs-rotulo);
   color: #64748b;
   font-weight: 600;
   padding-left: 2px;
@@ -214,7 +214,7 @@
   text-align: center;
   padding: 1rem;
   color: #64748b;
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
 }
 
 /* ── Modal ── */
@@ -252,13 +252,13 @@
 
 .modalTitle {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: var(--fs-titulo-card);
   font-weight: 800;
 }
 
 .modalSubtitle {
   margin: 0.15rem 0 0;
-  font-size: 0.8rem;
+  font-size: var(--fs-texto);
   color: #e2e8f0;
 }
 
@@ -266,7 +266,7 @@
   background: none;
   border: none;
   color: #e2e8f0;
-  font-size: 1rem;
+  font-size: var(--fs-texto);
   cursor: pointer;
   padding: 0.25rem 0.5rem;
   border-radius: 6px;
@@ -284,7 +284,7 @@
 .vazioModal {
   text-align: center;
   color: #64748b;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   margin: 0;
 }
 
@@ -304,12 +304,12 @@
   border: 1px solid #e2e8f0;
   border-radius: 8px;
   padding: 0.6rem 0.85rem;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   color: #1e293b;
 }
 
 .diaItemSub {
-  font-size: 0.78rem;
+  font-size: var(--fs-rotulo);
   color: #64748b;
   margin-top: 1px;
 }
@@ -320,7 +320,7 @@
   border: 1px solid #bfdbfe;
   padding: 0.35rem 0.8rem;
   border-radius: 6px;
-  font-size: 0.78rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
@@ -341,7 +341,7 @@
   border: 1px solid #6ee7b7;
   padding: 0.35rem 0.8rem;
   border-radius: 6px;
-  font-size: 0.78rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
@@ -359,7 +359,7 @@
 .formField label {
   display: block;
   margin-bottom: 0.35rem;
-  font-size: 0.85rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   color: #334155;
 }
@@ -369,7 +369,7 @@
 .formField textarea {
   width: 100%;
   padding: 0.5rem 0.75rem;
-  font-size: 0.875rem;
+  font-size: var(--fs-campo);
   border: 1px solid #cbd5e1;
   border-radius: 6px;
   background: #ffffff;
@@ -397,7 +397,7 @@
   padding: 0.75rem 1rem;
   margin-bottom: 1rem;
   color: #991b1b;
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
   font-weight: 500;
 }
 
@@ -416,7 +416,7 @@
   color: #475569;
   padding: 0.5rem 1rem;
   border-radius: 6px;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
   cursor: pointer;
 }
@@ -431,7 +431,7 @@
   border: 1px solid #2563eb;
   padding: 0.5rem 1rem;
   border-radius: 6px;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
   cursor: pointer;
 }

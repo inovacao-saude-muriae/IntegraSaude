@@ -58,14 +58,14 @@
 
 .headerTexts h3 {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: var(--fs-titulo-card);
   font-weight: 800;
 }
 
 .headerTexts span {
   display: block;
   margin-top: 0.15rem;
-  font-size: 0.8rem;
+  font-size: var(--fs-texto);
   color: #cbd5e1;
 }
 
@@ -79,7 +79,7 @@
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  font-size: 1rem;
+  font-size: var(--fs-texto);
   color: #ffffff;
   cursor: pointer;
   display: flex;
@@ -113,7 +113,7 @@
 }
 
 .tetoAtualLabel {
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -142,7 +142,7 @@
   background: transparent;
   color: #475569;
   border-radius: 7px;
-  font-size: 0.83rem;
+  font-size: var(--fs-texto);
   font-weight: 700;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -166,7 +166,7 @@
 }
 
 .fieldGroup label {
-  font-size: 0.8125rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   color: #475569;
 }
@@ -194,7 +194,7 @@
 }
 
 .hint {
-  font-size: 0.75rem;
+  font-size: var(--fs-texto);
   color: #64748b;
 }
 
@@ -207,7 +207,7 @@
   background: #eff6ff;
   border: 1px solid #bfdbfe;
   border-radius: 12px;
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
   color: #1e40af;
 }
@@ -230,7 +230,7 @@
 
 .cancelBtn {
   padding: 0.65rem 1.35rem;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
   color: #475569;
   background-color: #ffffff;
@@ -247,7 +247,7 @@
 
 .saveBtn {
   padding: 0.65rem 1.5rem;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   font-weight: 700;
   color: #ffffff;
   background-color: #2563eb;

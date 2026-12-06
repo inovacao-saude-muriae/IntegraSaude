@@ -67,7 +67,7 @@
 }
 
 .cardSemFoto span {
-  font-size: 0.7rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -81,7 +81,7 @@
 }
 
 .cardNome {
-  font-size: 0.98rem;
+  font-size: var(--fs-texto);
   font-weight: 700;
   color: #0f2a4a;
   margin: 0;
@@ -92,7 +92,7 @@
 }
 
 .cardId {
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   color: #64748b;
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -110,7 +110,7 @@
   gap: 0.3rem;
   padding: 0.2rem 0.55rem;
   border-radius: 999px;
-  font-size: 0.72rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   background: #eff6ff;
   color: #1d4ed8;
@@ -128,7 +128,7 @@
   display: flex;
   align-items: center;
   gap: 0.35rem;
-  font-size: 0.78rem;
+  font-size: var(--fs-rotulo);
   color: #475569;
   border-top: 1px solid #f1f5f9;
   padding-top: 0.55rem;
@@ -149,7 +149,7 @@
   align-items: center;
   padding: 0.2rem 0.6rem;
   border-radius: 999px;
-  font-size: 0.72rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   border: 1px solid transparent;
   white-space: nowrap;
@@ -213,7 +213,7 @@
 }
 
 .fichaTopoTitulo {
-  font-size: 0.95rem;
+  font-size: var(--fs-texto);
   font-weight: 700;
   color: #0f2a4a;
   margin: 0;
@@ -232,7 +232,7 @@
   gap: 0.4rem;
   padding: 0.5rem 0.9rem;
   border-radius: 8px;
-  font-size: 0.82rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
   cursor: pointer;
   transition: background 0.15s ease, border-color 0.15s ease;
@@ -324,7 +324,7 @@
 }
 
 .cabecalhoNome {
-  font-size: 1.5rem;
+  font-size: var(--fs-titulo-pagina);
   font-weight: 700;
   color: #0f2a4a;
   margin: 0;
@@ -332,7 +332,7 @@
 }
 
 .cabecalhoSub {
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
   color: #64748b;
   font-weight: 600;
 }
@@ -356,7 +356,7 @@
   display: flex;
   align-items: center;
   gap: 0.45rem;
-  font-size: 0.82rem;
+  font-size: var(--fs-titulo-card);
   font-weight: 700;
   color: #0f2a4a;
   text-transform: uppercase;
@@ -384,7 +384,7 @@
 }
 
 .campo label {
-  font-size: 0.7rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   color: #64748b;
   text-transform: uppercase;
@@ -392,7 +392,7 @@
 }
 
 .campoValor {
-  font-size: 0.88rem;
+  font-size: var(--fs-texto);
   color: #1e293b;
   background: #f8fafc;
   border: 1px solid #e2e8f0;
@@ -417,7 +417,7 @@
   border-radius: 10px;
   background: #f8fafc;
   color: #64748b;
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
 }
 
 /* Histórico */
@@ -434,7 +434,7 @@
   background: #eff6ff;
   color: #1d4ed8;
   border: 1px solid #bfdbfe;
-  font-size: 0.7rem;
+  font-size: var(--fs-rotulo);
   font-weight: 700;
   letter-spacing: 0;
   text-transform: none;
@@ -500,7 +500,7 @@
   align-items: center;
   padding: 0.1rem 0.45rem;
   border-radius: 999px;
-  font-size: 0.68rem;
+  font-size: var(--fs-rotulo);
   font-weight: 700;
   letter-spacing: 0.02em;
   text-transform: uppercase;
@@ -515,7 +515,7 @@
   align-items: center;
   padding: 0.1rem 0.45rem;
   border-radius: 999px;
-  font-size: 0.68rem;
+  font-size: var(--fs-rotulo);
   font-weight: 700;
   letter-spacing: 0.02em;
   text-transform: uppercase;
@@ -545,7 +545,7 @@
   gap: 0.25rem;
   padding: 0.1rem 0.45rem;
   border-radius: 999px;
-  font-size: 0.68rem;
+  font-size: var(--fs-rotulo);
   font-weight: 700;
   letter-spacing: 0.02em;
   text-transform: uppercase;
@@ -583,7 +583,7 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 0.72rem;
+  font-size: var(--fs-rotulo);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -599,7 +599,7 @@
   border-radius: 999px;
   background: #e2e8f0;
   color: #475569;
-  font-size: 0.68rem;
+  font-size: var(--fs-rotulo);
   font-weight: 700;
   letter-spacing: 0;
 }
@@ -610,21 +610,21 @@
 }
 
 .itemVinculo {
-  font-size: 0.72rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   color: #6d28d9;
 }
 
 /* Desfecho final do caso, exibido junto da situação quando encerrado. */
 .itemDesfecho {
-  font-size: 0.72rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   color: #64748b;
   margin-left: 0.15rem;
 }
 
 .itemTitulo {
-  font-size: 0.88rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
   color: #1e293b;
   overflow: hidden;
@@ -633,7 +633,7 @@
 }
 
 .itemResumo {
-  font-size: 0.78rem;
+  font-size: var(--fs-rotulo);
   color: #64748b;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -646,7 +646,7 @@
   flex: 0 0 6.5rem;
   text-align: right;
   font-variant-numeric: tabular-nums;
-  font-size: 0.78rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   color: #475569;
   white-space: nowrap;
@@ -660,7 +660,7 @@
   border: 1px dashed #cbd5e1;
   border-radius: 10px;
   color: #64748b;
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
   background: #f8fafc;
 }
 
@@ -703,7 +703,7 @@
 }
 
 .detalheTopoTitulo {
-  font-size: 0.95rem;
+  font-size: var(--fs-texto);
   font-weight: 700;
   color: #0f2a4a;
   margin: 0;
@@ -724,7 +724,7 @@
   grid-column: 1 / -1;
   margin: 0;
   color: #64748b;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
 }
 
 /* Carregando / erro */
@@ -736,7 +736,7 @@
   gap: 0.6rem;
   padding: 3rem 1rem;
   color: #64748b;
-  font-size: 0.9rem;
+  font-size: var(--fs-texto);
 }
 
 .erro {
@@ -748,7 +748,7 @@
   background: #fef2f2;
   border: 1px solid #fecaca;
   color: #991b1b;
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
 }
 
 /* ── RESPONSIVO ──────────────────────────────────────────────────────────── */
@@ -794,7 +794,7 @@
   }
 
   .cabecalhoNome {
-    font-size: 1.25rem;
+    font-size: var(--fs-titulo-pagina);
   }
 }
 

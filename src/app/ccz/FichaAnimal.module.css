@@ -32,13 +32,13 @@
 
 .title {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: var(--fs-titulo-pagina);
   font-weight: 800;
 }
 
 .subtitle {
   margin: 0.15rem 0 0;
-  font-size: 0.8rem;
+  font-size: var(--fs-texto);
   color: #e2e8f0;
 }
 
@@ -46,7 +46,7 @@
   background: none;
   border: none;
   color: #e2e8f0;
-  font-size: 1rem;
+  font-size: var(--fs-texto);
   cursor: pointer;
   padding: 0.25rem 0.5rem;
   border-radius: 6px;
@@ -67,7 +67,7 @@
 .info,
 .erro {
   text-align: center;
-  font-size: 0.9rem;
+  font-size: var(--fs-texto);
   margin: 0;
 }
 
@@ -101,7 +101,7 @@
   align-items: center;
   justify-content: center;
   color: #94a3b8;
-  font-size: 0.7rem;
+  font-size: var(--fs-rotulo);
   background-color: #fff;
   flex-shrink: 0;
 }
@@ -114,7 +114,7 @@
 
 .animalNome {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: var(--fs-titulo-card);
   font-weight: 700;
   color: #0f172a;
 }
@@ -131,7 +131,7 @@
   border: 1px solid #e2e8f0;
   border-radius: 999px;
   padding: 0.15rem 0.65rem;
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
 }
 
@@ -143,7 +143,7 @@
 
 .secaoTitulo {
   margin: 0 0 0.75rem;
-  font-size: 0.8rem;
+  font-size: var(--fs-titulo-card);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.03em;
@@ -163,7 +163,7 @@
 }
 
 .dadoLabel {
-  font-size: 0.68rem;
+  font-size: var(--fs-rotulo);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.02em;
@@ -171,13 +171,13 @@
 }
 
 .dadoValor {
-  font-size: 0.9rem;
+  font-size: var(--fs-texto);
   color: #1e293b;
 }
 
 .semTutor {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
   color: #94a3b8;
   font-style: italic;
 }
@@ -191,7 +191,7 @@
 
 .obsTexto {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: var(--fs-texto);
   color: #334155;
   white-space: pre-wrap;
 }
@@ -222,14 +222,14 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
-  font-size: 0.78rem;
+  font-size: var(--fs-rotulo);
   color: #64748b;
   margin-bottom: 0.35rem;
 }
 
 .procTexto {
   margin: 0.2rem 0 0;
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
   color: #334155;
   white-space: pre-wrap;
 }
@@ -240,7 +240,7 @@
   display: inline-block;
   padding: 0.12rem 0.55rem;
   border-radius: 20px;
-  font-size: 0.72rem;
+  font-size: var(--fs-rotulo);
   font-weight: 700;
   white-space: nowrap;
 }
@@ -278,7 +278,7 @@
   padding: 0.6rem 1.3rem;
   border-radius: 8px;
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   cursor: pointer;
   transition: background-color 0.15s;
 }
@@ -294,7 +294,7 @@
   padding: 0.6rem 1.4rem;
   border-radius: 8px;
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   cursor: pointer;
 }
 
@@ -316,7 +316,7 @@
 }
 
 .campo label {
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   color: #475569;
 }
@@ -326,7 +326,7 @@
   padding: 0.55rem 0.75rem;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
-  font-size: 0.875rem;
+  font-size: var(--fs-campo);
   color: #1e293b;
   outline: none;
   background-color: #fff;
@@ -341,7 +341,7 @@
 
 .infoTutor {
   margin: 0 0 0.6rem;
-  font-size: 0.78rem;
+  font-size: var(--fs-rotulo);
   color: #0369a1;
   background-color: #e0f2fe;
   border: 1px solid #bae6fd;
@@ -351,7 +351,7 @@
 
 .cienciaTexto {
   margin: 0.75rem 0 0;
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
   color: #334155;
   background-color: #fef9c3;
   border: 1px solid #fde68a;
@@ -367,7 +367,7 @@
   border-top: 1px solid #94a3b8;
   width: 60%;
   text-align: center;
-  font-size: 0.82rem;
+  font-size: var(--fs-texto);
   color: #475569;
 }
 
@@ -378,7 +378,7 @@
   padding: 0.6rem 1.3rem;
   border-radius: 8px;
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   cursor: pointer;
 }
 

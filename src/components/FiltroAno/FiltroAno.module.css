@@ -12,7 +12,7 @@
 }
 
 .toolbarHint {
-  font-size: 0.8125rem;
+  font-size: var(--fs-texto);
   color: #475569;
 }
 
@@ -20,7 +20,7 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
 }
 
 .anoFiltroLabel {
@@ -34,7 +34,7 @@
   padding: 0.4rem 0.6rem;
   border: 1px solid #e2e8f0;
   border-radius: 8px;
-  font-size: 0.875rem;
+  font-size: var(--fs-campo);
   color: #1e293b;
   background-color: #ffffff;
   cursor: pointer;

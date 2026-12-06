@@ -7,7 +7,7 @@
 
 /* Título da tela (padrão dos demais módulos) */
 .cardTitle {
-  font-size: 1.15rem;
+  font-size: var(--fs-titulo-card);
   font-weight: 800;
   color: #0f172a;
   margin: 0 0 1.25rem 0;
@@ -42,7 +42,7 @@
 }
 
 .searchLabel {
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
   font-weight: 700;
   color: #334155;
   margin-bottom: 0.5rem;
@@ -84,7 +84,7 @@
 
 .helperNote {
   margin-top: 0.5rem;
-  font-size: 0.75rem;
+  font-size: var(--fs-texto);
   color: #64748b;
 }
 
@@ -109,7 +109,7 @@
   padding: 0.65rem 2rem 0.65rem 0.85rem;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   color: #334155;
   background-color: #ffffff;
   outline: none;
@@ -125,7 +125,7 @@
 .arrowIcon {
   position: absolute;
   right: 0.85rem;
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   color: #64748b;
   cursor: pointer;
   user-select: none;
@@ -154,7 +154,7 @@
 .patientTableDropdown {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.825rem;
+  font-size: var(--fs-texto);
   text-align: left;
 }
 
@@ -209,7 +209,7 @@
 /* DADOS DA PESSOA (somente leitura, estilo cadastro de Pessoas) */
 .dataTitle {
   margin: 0.5rem 0 0.25rem;
-  font-size: 1.15rem;
+  font-size: var(--fs-titulo-card);
   font-weight: 800;
   color: #0f172a;
 }
@@ -218,7 +218,7 @@
   margin: 1rem 0 0.5rem;
   padding-bottom: 0.4rem;
   border-bottom: 1px solid #e2e8f0;
-  font-size: 0.75rem;
+  font-size: var(--fs-titulo-secao);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -257,7 +257,7 @@
 .field.colUf { grid-column: span 2; }
 
 .field label {
-  font-size: 0.825rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   color: #475569;
 }
@@ -267,7 +267,7 @@
   padding: 0.65rem 0.85rem;
   border: 1px solid #e2e8f0;
   border-radius: 8px;
-  font-size: 0.875rem;
+  font-size: var(--fs-campo);
   color: #334155;
   background-color: #f8fafc;
   box-sizing: border-box;
@@ -288,7 +288,7 @@
 }
 
 .sectionHeaderTitle {
-  font-size: 0.85rem;
+  font-size: var(--fs-titulo-secao);
   font-weight: 800;
   color: #1e293b;
   text-transform: uppercase;
@@ -309,7 +309,7 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   color: #334155;
   cursor: pointer;
   padding: 0.5rem 0.75rem;
@@ -381,7 +381,7 @@
 
 /* Subtítulo "Endereço" — fonte azul-acinzentada, caixa alta, com respiro + linha */
 .enderecoSubtitulo {
-  font-size: 0.8rem;
+  font-size: var(--fs-texto);
   font-weight: 700;
   color: #475569;
   text-transform: uppercase;
@@ -398,7 +398,7 @@
 }
 
 .identHeader h4 {
-  font-size: 0.85rem;
+  font-size: var(--fs-titulo-secao);
   font-weight: 800;
   color: #1e293b;
   text-transform: uppercase;

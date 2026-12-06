@@ -15,7 +15,7 @@
 }
 
 .paginationInfo {
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   color: #64748b;
 }
 
@@ -41,7 +41,7 @@
   color: #475569;
   border: 1px solid #cbd5e1;
   border-radius: 6px;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   font-weight: 500;
   cursor: pointer;
   transition: all 0.2s;
@@ -78,7 +78,7 @@
   color: #475569;
   border: 1px solid #cbd5e1;
   border-radius: 6px;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   font-weight: 500;
   cursor: pointer;
   transition: all 0.2s;

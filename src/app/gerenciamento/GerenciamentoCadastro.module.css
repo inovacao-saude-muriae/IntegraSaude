@@ -1,5 +1,5 @@
 .cardTitle {
-  font-size: 1.15rem;
+  font-size: var(--fs-titulo-card);
   font-weight: 800;
   color: #0f172a;
   margin: 0;

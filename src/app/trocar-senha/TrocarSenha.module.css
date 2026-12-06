@@ -26,14 +26,14 @@
 }
 
 .title {
-  font-size: 1.75rem;
+  font-size: var(--fs-titulo-pagina);
   font-weight: 700;
   color: #1e293b;
   margin-bottom: 0.5rem;
 }
 
 .subtitle {
-  font-size: 0.9375rem;
+  font-size: var(--fs-texto);
   color: #64748b;
   line-height: 1.5;
   margin: 0;
@@ -50,7 +50,7 @@
   padding: 0.875rem 1rem;
   border-radius: 6px;
   margin-bottom: 1.5rem;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   line-height: 1.4;
 }
 
@@ -82,7 +82,7 @@
   padding: 0.75rem 1rem;
   border: 1px solid #cbd5e1;
   border-radius: 6px;
-  font-size: 0.9375rem;
+  font-size: var(--fs-texto);
   transition: all 0.2s ease;
 }
 
@@ -106,7 +106,7 @@
 }
 
 .requisitosTitle {
-  font-size: 0.8125rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
   color: #475569;
   margin: 0 0 0.625rem 0;
@@ -122,7 +122,7 @@
 }
 
 .requisitosList li {
-  font-size: 0.8125rem;
+  font-size: var(--fs-texto);
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -142,7 +142,7 @@
   padding: 0.875rem 1.5rem;
   background: #09665F;
   color: #ffffff;
-  font-size: 1rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
   border: none;
   border-radius: 6px;
@@ -174,7 +174,7 @@
   background-color: #eff6ff;
   border: 1px solid #bfdbfe;
   border-radius: 6px;
-  font-size: 0.8125rem;
+  font-size: var(--fs-texto);
   color: #1e40af;
 }
 
@@ -216,7 +216,7 @@
 
 .successTitle {
   text-align: center;
-  font-size: 1.5rem;
+  font-size: var(--fs-titulo-pagina);
   font-weight: 700;
   color: #1e293b;
   margin-bottom: 0.5rem;
@@ -224,7 +224,7 @@
 
 .successText {
   text-align: center;
-  font-size: 0.9375rem;
+  font-size: var(--fs-texto);
   color: #64748b;
   margin: 0;
 }
@@ -236,10 +236,10 @@
   }
 
   .title {
-    font-size: 1.5rem;
+    font-size: var(--fs-titulo-pagina);
   }
 
   .subtitle {
-    font-size: 0.875rem;
+    font-size: var(--fs-texto);
   }
 }

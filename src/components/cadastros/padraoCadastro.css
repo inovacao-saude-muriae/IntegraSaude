@@ -29,7 +29,7 @@
 }
 
 .cadCardTitle {
-  font-size: 1.15rem;
+  font-size: var(--fs-titulo-card);
   font-weight: 700;
   color: #0f172a;
   margin: 0;
@@ -68,7 +68,7 @@
   padding: 0.65rem 2rem 0.65rem 0.85rem;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
-  font-size: 0.9rem;
+  font-size: var(--fs-texto);
   color: #1e293b;
   background-color: #ffffff;
   outline: none;
@@ -84,7 +84,7 @@
 .cadBuscaSeta {
   position: absolute;
   right: 0.85rem;
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   color: #64748b;
   cursor: pointer;
   user-select: none;
@@ -218,7 +218,7 @@
   padding: 0.65rem 0.85rem;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
-  font-size: 0.9rem;
+  font-size: var(--fs-texto);
   color: #1e293b;
   outline: none;
   background-color: #ffffff;
@@ -265,7 +265,7 @@
   border: none;
   padding: 0.65rem 1.5rem;
   border-radius: 8px;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
   cursor: pointer;
   transition: background-color 0.2s;
@@ -281,7 +281,7 @@
   padding: 0.6rem 1.1rem;
   border-radius: 8px;
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   cursor: pointer;
   white-space: nowrap;
   transition: background-color 0.2s ease;
@@ -307,7 +307,7 @@
   padding: 0.6rem 1.1rem;
   border-radius: 8px;
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   cursor: pointer;
   white-space: nowrap;
   transition: background-color 0.2s ease;
@@ -330,7 +330,7 @@
 
 .cadCategoriaNome {
   color: #0f172a;
-  font-size: 0.9rem;
+  font-size: var(--fs-texto);
 }
 
 .cadLinhaSubordinada td:first-child {
@@ -357,7 +357,7 @@
   display: inline-block;
   margin-right: 0.45rem;
   color: #94a3b8;
-  font-size: 0.9rem;
+  font-size: var(--fs-texto);
 }
 
 .cadSubordinadoNome {
@@ -377,7 +377,7 @@
   padding: 0.6rem 1.2rem;
   border-radius: 8px;
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   cursor: pointer;
 }
 
@@ -390,7 +390,7 @@
   padding: 0.6rem 1.2rem;
   border-radius: 8px;
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   cursor: pointer;
 }
 
@@ -475,7 +475,7 @@
   padding: 0.5rem 0.85rem;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   color: #1e293b;
   background-color: #ffffff;
   outline: none;
@@ -500,7 +500,7 @@
   width: 100%;
   border-collapse: collapse;
   text-align: left;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
 }
 
 .cadTabela th {
@@ -549,7 +549,7 @@
   display: inline-block;
   padding: 0.2rem 0.6rem;
   border-radius: 999px;
-  font-size: 0.72rem;
+  font-size: var(--fs-rotulo);
   font-weight: 700;
   letter-spacing: 0.02em;
   white-space: nowrap;
@@ -619,7 +619,7 @@
   gap: 1rem;
   padding: 0.85rem 1.1rem;
   border-radius: 8px;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
   margin-bottom: 1rem;
 }
@@ -640,7 +640,7 @@
 .cadAvisoErro button {
   background: none;
   border: none;
-  font-size: 1.1rem;
+  font-size: var(--fs-titulo-card);
   line-height: 1;
   cursor: pointer;
   color: inherit;
@@ -671,7 +671,7 @@
 
 .cadPaginaTitulo {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: var(--fs-titulo-pagina);
   font-weight: 700;
   color: #0f172a;
   line-height: 1.2;
@@ -679,7 +679,7 @@
 
 .cadPaginaSubtitulo {
   margin: 0.25rem 0 0;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   color: #64748b;
   max-width: 70ch;
 }
@@ -691,7 +691,7 @@
   gap: 0.75rem;
   padding: 0.7rem 1rem;
   border-radius: 8px;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   font-weight: 500;
   margin-bottom: 0.75rem;
 }
@@ -711,7 +711,7 @@
 .cadAvisoFechar {
   background: transparent;
   border: none;
-  font-size: 1.1rem;
+  font-size: var(--fs-titulo-card);
   line-height: 1;
   cursor: pointer;
   color: inherit;
@@ -853,7 +853,7 @@
   border: 1px solid #cbd5e1;
   border-radius: 8px;
   font-family: inherit;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
   line-height: 1;
   cursor: pointer;
@@ -909,7 +909,7 @@
 /* Aviso de bloqueio exibido junto ao campo quando a pessoa é falecida. */
 .situacaoPessoaAviso {
   margin: 0.35rem 0 0;
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   line-height: 1.35;
   color: #b91c1c;
   font-weight: 600;
@@ -924,7 +924,7 @@
   background-color: #f1f5f9;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   box-sizing: border-box;
   cursor: default;
 }

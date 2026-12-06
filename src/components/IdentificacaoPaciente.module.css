@@ -19,12 +19,12 @@
 
 .helperNote {
   margin: 0.5rem 0 0;
-  font-size: 0.75rem;
+  font-size: var(--fs-texto);
   color: #64748b;
 }
 
 .formSectionHeader h4 {
-  font-size: 0.85rem;
+  font-size: var(--fs-titulo-secao);
   font-weight: 800;
   color: #1e293b;
   text-transform: uppercase;
@@ -46,7 +46,7 @@
 }
 
 .fieldGroup label {
-  font-size: 0.825rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   color: #475569;
 }
@@ -58,7 +58,7 @@
   padding: 0.65rem 0.85rem;
   border: 1px solid #e2e8f0;
   border-radius: 8px;
-  font-size: 0.875rem;
+  font-size: var(--fs-campo);
   color: #1e293b;
   outline: none;
   background-color: #ffffff;

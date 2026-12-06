@@ -46,7 +46,7 @@
   padding: 0.75rem 1.5rem;
   border-radius: 8px;
   font-weight: 600;
-  font-size: 0.9375rem;
+  font-size: var(--fs-texto);
   cursor: pointer;
   transition: background-color 0.2s;
 }
@@ -62,7 +62,7 @@
   padding: 0.75rem 1.5rem;
   border-radius: 8px;
   font-weight: 600;
-  font-size: 0.9375rem;
+  font-size: var(--fs-texto);
   cursor: pointer;
   transition: background-color 0.2s;
 }
@@ -109,7 +109,7 @@
 }
 
 .tituloBox h1 {
-  font-size: 1.5rem;
+  font-size: var(--fs-titulo-pagina);
   font-weight: 800;
   color: #0f172a;
   margin: 0;
@@ -118,7 +118,7 @@
 }
 
 .tituloBox h2 {
-  font-size: 1.125rem;
+  font-size: var(--fs-titulo-card);
   font-weight: 600;
   color: #475569;
   margin: 0.25rem 0 0;
@@ -137,7 +137,7 @@
 }
 
 .secao h3 {
-  font-size: 1rem;
+  font-size: var(--fs-titulo-card);
   font-weight: 700;
   color: #0f172a;
   text-transform: uppercase;
@@ -155,7 +155,7 @@
 
 .textoExplicativo p {
   margin: 0 0 1rem;
-  font-size: 0.9375rem;
+  font-size: var(--fs-texto);
   color: #1e293b;
 }
 
@@ -166,13 +166,13 @@
 /* INFORMAÇÕES BÁSICAS */
 .infoBasica p {
   margin: 0.5rem 0;
-  font-size: 0.9375rem;
+  font-size: var(--fs-texto);
   color: #334155;
 }
 
 /* LOCAL E DATA */
 .localData {
-  font-size: 0.9375rem;
+  font-size: var(--fs-texto);
   color: #334155;
   margin: 1rem 0;
 }
@@ -190,14 +190,14 @@
 }
 
 .headerTermos h2 {
-  font-size: 1.5rem;
+  font-size: var(--fs-titulo-card);
   font-weight: 700;
   color: #0f172a;
   margin: 0 0 0.5rem;
 }
 
 .subtitle {
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   color: #64748b;
   margin: 0;
 }
@@ -223,7 +223,7 @@
   padding: 0.875rem 2rem;
   border-radius: 8px;
   font-weight: 600;
-  font-size: 1rem;
+  font-size: var(--fs-texto);
   cursor: pointer;
   transition: background-color 0.2s;
   box-shadow: 0 2px 4px rgba(37, 99, 235, 0.2);
@@ -244,12 +244,12 @@
   font-weight: 600;
   color: #475569;
   min-width: 220px;
-  font-size: 0.9375rem;
+  font-size: var(--fs-texto);
 }
 
 .valor {
   color: #0f172a;
-  font-size: 0.9375rem;
+  font-size: var(--fs-texto);
   font-weight: 500;
 }
 
@@ -260,7 +260,7 @@
   border-radius: 6px;
   padding: 1rem;
   min-height: 80px;
-  font-size: 0.9375rem;
+  font-size: var(--fs-texto);
   color: #334155;
   white-space: pre-wrap;
 }
@@ -287,7 +287,7 @@
 
 .assinatura p {
   margin: 0.25rem 0;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   color: #64748b;
 }
 
@@ -307,7 +307,7 @@
 
 .rodape p {
   margin: 0.25rem 0;
-  font-size: 0.8125rem;
+  font-size: var(--fs-texto);
   color: #64748b;
 }
 

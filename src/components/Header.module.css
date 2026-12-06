@@ -50,7 +50,7 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   color: #4a6fa5;
   margin-left: 1rem;
 }
@@ -63,7 +63,7 @@
 }
 
 .breadcrumbIcon {
-  font-size: 1rem;
+  font-size: var(--fs-texto);
   line-height: 1;
 }
 
@@ -81,7 +81,7 @@
   border-radius: 50%;
   background:#4a6fa5;
   color: #ffffff;
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
   font-weight: 700;
   display: flex;
   align-items: center;
@@ -96,13 +96,13 @@
 }
 
 .userName {
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
   color: #4a6fa5;
 }
 
 .userRole {
-  font-size: 0.72rem;
+  font-size: var(--fs-rotulo);
   color:#4a6fa5;
 }
 

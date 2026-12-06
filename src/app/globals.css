@@ -57,6 +57,18 @@
   --sidebar-width-expanded: var(--sidebar-width);   /* compatibilidade */
   --sidebar-width-collapsed: var(--sidebar-collapsed-width);
   --header-height: 60px; /* ATUALIZADO: Agora alinhado aos 60px do Header */
+
+  /* ── Tipografia: FONTE ÚNICA ─────────────────────────────────────────────
+     Escala fixa do sistema. Nenhuma tela declara tamanho de texto próprio:
+     rótulo, campo, cabeçalho de tabela, título de seção e título de página
+     saem daqui. Mudar um valor aqui muda o sistema inteiro, sem divergência
+     entre módulos. */
+  --fs-rotulo: 0.75rem;      /* rótulos de campo e cabeçalho de tabela */
+  --fs-campo: 0.875rem;      /* input, select, textarea, célula de tabela */
+  --fs-texto: 0.875rem;      /* texto corrido, dicas e avisos */
+  --fs-titulo-secao: 0.875rem; /* título de bloco/seção dentro do card */
+  --fs-titulo-card: 1.05rem;   /* título do card e do painel */
+  --fs-titulo-pagina: 1.5rem;  /* h1 de página */
 }
 
 * {

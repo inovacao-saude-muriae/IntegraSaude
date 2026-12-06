@@ -11,13 +11,13 @@
 }
 
 .title {
-  font-size: 1.5rem;
+  font-size: var(--fs-titulo-pagina);
   font-weight: 700;
   color: #0f172a;
 }
 
 .subtitle {
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   color: #64748b;
 }
 
@@ -28,7 +28,7 @@
   border-radius: 8px;
   border: none;
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   cursor: pointer;
 }
 
@@ -51,19 +51,19 @@
 }
 
 .cardLabel {
-  font-size: 0.8rem;
+  font-size: var(--fs-texto);
   color: #64748b;
   font-weight: 500;
 }
 
 .cardNumber {
-  font-size: 1.75rem;
+  font-size: var(--fs-titulo-pagina);
   font-weight: 700;
   color: #0f172a;
 }
 
 .cardSubtext {
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   color: #94a3b8;
 }
 
@@ -91,7 +91,7 @@
 }
 
 .panel h2 {
-  font-size: 1.1rem;
+  font-size: var(--fs-titulo-card);
   color: #1e293b;
   font-weight: 600;
 }
@@ -115,19 +115,19 @@
 }
 
 .moduleItem strong, .logItem strong {
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   color: #334155;
 }
 
 .moduleItem p, .logItem p {
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   color: #64748b;
 }
 
 .badgeWarning {
   background-color: #fef3c7;
   color: #b45309;
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   padding: 0.25rem 0.5rem;
   border-radius: 6px;
   font-weight: 600;
@@ -136,13 +136,13 @@
 .badgeSuccess {
   background-color: #dcfce7;
   color: #15803d;
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   padding: 0.25rem 0.5rem;
   border-radius: 6px;
   font-weight: 600;
 }
 
 .logTime {
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   color: #94a3b8;
 }

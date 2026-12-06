@@ -83,7 +83,7 @@
   gap: 0.35rem;
   padding: 0.25rem 0.65rem;
   border-radius: 999px;
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   line-height: 1.2;
   white-space: nowrap;

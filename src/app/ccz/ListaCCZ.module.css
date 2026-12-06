@@ -22,7 +22,7 @@
 }
 
 .cardHeaderTitle {
-  font-size: 1rem;
+  font-size: var(--fs-titulo-secao);
   font-weight: 600;
   color: #1e293b;
 }
@@ -46,7 +46,7 @@
   padding: 0.55rem 0.85rem;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   outline: none;
   background-color: #fff;
   color: #1e293b;
@@ -63,7 +63,7 @@
   padding: 0.55rem 0.85rem;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   outline: none;
   min-width: 260px;
   box-sizing: border-box;
@@ -75,7 +75,7 @@
 }
 
 .vazio {
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
   color: #64748b;
   padding: 1.5rem;
   text-align: center;
@@ -93,7 +93,7 @@
 .table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
 }
 
 .table th {
@@ -102,7 +102,7 @@
   text-align: left;
   color: #475569;
   font-weight: 700;
-  font-size: 0.72rem;
+  font-size: var(--fs-rotulo);
   text-transform: uppercase;
   letter-spacing: 0.02em;
   border-bottom: 1px solid #e2e8f0;
@@ -131,7 +131,7 @@
   border: 1px solid #bfdbfe;
   border-radius: 20px;
   font-weight: 700;
-  font-size: 0.78rem;
+  font-size: var(--fs-rotulo);
 }
 
 .semTutor {
@@ -145,7 +145,7 @@
   border: 1px solid #93c5fd;
   padding: 0.4rem 0.9rem;
   border-radius: 7px;
-  font-size: 0.8rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
   cursor: pointer;
   transition: background-color 0.15s, color 0.15s;
@@ -160,7 +160,7 @@
   background: none;
   border: none;
   color: #64748b;
-  font-size: 0.9rem;
+  font-size: var(--fs-texto);
   cursor: pointer;
   padding: 0.2rem 0.3rem;
   line-height: 1;
@@ -183,7 +183,7 @@
 }
 
 .animaisTitulo {
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   text-transform: uppercase;
   letter-spacing: 0.03em;
   color: #475569;
@@ -192,7 +192,7 @@
 .subTable {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.82rem;
+  font-size: var(--fs-texto);
   background-color: #ffffff;
   border: 1px solid #e2e8f0;
   border-radius: 6px;
@@ -205,7 +205,7 @@
   text-align: left;
   color: #475569;
   font-weight: 600;
-  font-size: 0.68rem;
+  font-size: var(--fs-rotulo);
   text-transform: uppercase;
   border-bottom: 1px solid #e2e8f0;
   white-space: nowrap;
@@ -251,7 +251,7 @@
   align-items: center;
   justify-content: center;
   color: #94a3b8;
-  font-size: 1.5rem;
+  font-size: var(--fs-titulo-pagina);
   text-align: center;
   background-color: #f8fafc;
   flex-shrink: 0;
@@ -259,7 +259,7 @@
 
 /* Texto secundário (id/tutor abaixo do nome do animal) */
 .subText {
-  font-size: 0.72rem;
+  font-size: var(--fs-rotulo);
   color: #94a3b8;
   margin-top: 2px;
 }
@@ -271,7 +271,7 @@
   display: inline-block;
   padding: 0.15rem 0.6rem;
   border-radius: 20px;
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   font-weight: 700;
   white-space: nowrap;
 }
@@ -307,7 +307,7 @@
   border: 1px solid #bfdbfe;
   padding: 0.4rem 0.9rem;
   border-radius: 7px;
-  font-size: 0.8rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
@@ -328,7 +328,7 @@
 
 .fichaTitle {
   margin: 0 0 1rem 0;
-  font-size: 1rem;
+  font-size: var(--fs-texto);
   font-weight: 700;
   color: #1e293b;
   padding-bottom: 0.75rem;
@@ -339,7 +339,7 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 0.75rem;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
 }
 
 .fichaGrid strong {
@@ -367,7 +367,7 @@
   color: #065f46;
   padding: 0.25rem 0.6rem;
   border-radius: 999px;
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   border: 1px solid #6ee7b7;
 }
@@ -377,7 +377,7 @@
   color: #92400e;
   padding: 0.25rem 0.6rem;
   border-radius: 999px;
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   border: 1px solid #fcd34d;
 }
@@ -387,7 +387,7 @@
   color: #991b1b;
   padding: 0.25rem 0.6rem;
   border-radius: 999px;
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   border: 1px solid #fca5a5;
 }
@@ -397,7 +397,7 @@
   color: #1e40af;
   padding: 0.25rem 0.6rem;
   border-radius: 999px;
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   border: 1px solid #93c5fd;
 }
@@ -408,7 +408,7 @@
   border: 1px solid #0d9488;
   padding: 0.5rem 0.9rem;
   border-radius: 6px;
-  font-size: 0.8rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
@@ -425,7 +425,7 @@
   color: #0f766e;
   padding: 0.25rem 0.6rem;
   border-radius: 999px;
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   border: 1px solid #5eead4;
   white-space: nowrap;
@@ -437,7 +437,7 @@
   color: #92400e;
   padding: 0.25rem 0.6rem;
   border-radius: 999px;
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   border: 1px solid #fcd34d;
   white-space: nowrap;
@@ -475,7 +475,7 @@
 }
 
 .modalTitle {
-  font-size: 1.1rem;
+  font-size: var(--fs-titulo-card);
   font-weight: 700;
   color: #1e293b;
   margin: 0;
@@ -484,7 +484,7 @@
 .btnFechar {
   background: none;
   border: none;
-  font-size: 1.5rem;
+  font-size: var(--fs-titulo-pagina);
   color: #94a3b8;
   cursor: pointer;
   padding: 0.25rem 0.5rem;
@@ -513,7 +513,7 @@
   padding: 0.55rem 1.1rem;
   border-radius: 8px;
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   cursor: pointer;
   transition: background-color 0.2s ease;
 }
@@ -529,7 +529,7 @@
   padding: 0.6rem 1.2rem;
   border-radius: 8px;
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   cursor: pointer;
   transition: background-color 0.2s ease;
 }
@@ -549,7 +549,7 @@
   border: 1px solid #fecaca;
   padding: 0.75rem 1rem;
   border-radius: 8px;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   margin-bottom: 1rem;
 }
 
@@ -562,7 +562,7 @@
   padding: 0.5rem 0.9rem;
   border-radius: 6px;
   font-weight: 600;
-  font-size: 0.8rem;
+  font-size: var(--fs-texto);
   cursor: pointer;
   white-space: nowrap;
   transition: background-color 0.2s ease;
@@ -601,7 +601,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.2rem;
+  font-size: var(--fs-titulo-card);
   color: white;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
@@ -620,21 +620,21 @@
 }
 
 .timelineData {
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   color: #64748b;
   font-weight: 600;
   margin-bottom: 0.3rem;
 }
 
 .timelineTitulo {
-  font-size: 0.9rem;
+  font-size: var(--fs-texto);
   font-weight: 700;
   color: #1e293b;
   margin-bottom: 0.3rem;
 }
 
 .timelineDescricao {
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
   color: #475569;
   line-height: 1.4;
 }
@@ -671,11 +671,11 @@
 
 .relatorioHeader strong {
   color: #0f766e;
-  font-size: 0.9rem;
+  font-size: var(--fs-texto);
 }
 
 .relatorioProf {
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   color: #64748b;
   font-style: italic;
 }
@@ -684,7 +684,7 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 0.5rem;
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
 }
 
 .relatorioGrid div {
@@ -720,7 +720,7 @@
 }
 
 .relatorioSubtitulo {
-  font-size: 0.9rem;
+  font-size: var(--fs-texto);
   color: #64748b;
   margin: 0;
 }
@@ -735,7 +735,7 @@
 }
 
 .prontuarioTitulo {
-  font-size: 1rem;
+  font-size: var(--fs-texto);
   font-weight: 700;
   color: #1e293b;
   margin: 0 0 1rem 0;
@@ -776,14 +776,14 @@
 }
 
 .prontuarioCampo label {
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   color: #64748b;
   text-transform: none;
 }
 
 .prontuarioValor {
-  font-size: 0.9rem;
+  font-size: var(--fs-texto);
   color: #1e293b;
   padding: 0.5rem 0.75rem;
   background: #f8fafc;
@@ -802,7 +802,7 @@
 .historicoTabela table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
 }
 
 .historicoTabela thead {
@@ -851,18 +851,18 @@
   background: #f8fafc;
   border: 1px solid #e2e8f0;
   border-radius: 4px;
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
 }
 
 .relatorioBox strong {
   display: block;
   color: #1e293b;
   margin-bottom: 0.5rem;
-  font-size: 0.9rem;
+  font-size: var(--fs-texto);
 }
 
 .relatorioProf {
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   color: #64748b;
   margin-bottom: 0.5rem;
 }
@@ -872,7 +872,7 @@
   font-weight: 600;
   color: #64748b;
   margin: 0;
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
 }
 
 .relatorioDetalhesGrid {
@@ -882,7 +882,7 @@
 }
 
 .relatorioDetalhesGrid div {
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
   color: #475569;
 }
 
@@ -891,7 +891,7 @@
   font-weight: 600;
   color: #64748b;
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
 }
 
 .vazioText {
@@ -914,7 +914,7 @@
   }
   
   .historicoTabela {
-    font-size: 0.8rem;
+    font-size: var(--fs-texto);
   }
   
   .tipoCol {
@@ -931,7 +931,7 @@
   border: 1px solid #5eead4;
   padding: 0.4rem 0.9rem;
   border-radius: 7px;
-  font-size: 0.8rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
   cursor: pointer;
   transition: background-color 0.15s, color 0.15s;
@@ -993,7 +993,7 @@
 
 .cardFotoVazia {
   color: #94a3b8;
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   font-weight: 500;
 }
 
@@ -1015,14 +1015,14 @@
 
 .animalCardNome {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: var(--fs-texto);
   font-weight: 700;
   color: #1e293b;
   line-height: 1.3;
 }
 
 .animalCardId {
-  font-size: 0.7rem;
+  font-size: var(--fs-rotulo);
   color: #64748b;
   font-weight: 600;
 }
@@ -1041,7 +1041,7 @@
 }
 
 .infoLabel {
-  font-size: 0.65rem;
+  font-size: var(--fs-rotulo);
   font-weight: 700;
   color: #64748b;
   text-transform: uppercase;
@@ -1049,7 +1049,7 @@
 }
 
 .infoValue {
-  font-size: 0.8rem;
+  font-size: var(--fs-texto);
   color: #334155;
   font-weight: 500;
 }
@@ -1074,7 +1074,7 @@
   color: #2563eb;
   border: 1px solid #bfdbfe;
   border-radius: 6px;
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s;
@@ -1092,7 +1092,7 @@
   color: #475569;
   border: 1px solid #cbd5e1;
   border-radius: 6px;
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s;

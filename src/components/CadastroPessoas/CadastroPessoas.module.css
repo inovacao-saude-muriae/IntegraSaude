@@ -10,7 +10,7 @@
   border: 1px solid #fecaca;
   padding: 0.75rem 1rem;
   border-radius: 8px;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
 }
 
 /* CARDS */
@@ -38,7 +38,7 @@
 }
 
 .cardHeaderTitle {
-  font-size: 1rem;
+  font-size: var(--fs-titulo-secao);
   font-weight: 600;
   color: #1e293b;
 }
@@ -61,7 +61,7 @@
 /* Card de busca (autocomplete) */
 .searchLabel {
   display: block;
-  font-size: 0.8rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
   color: #334155;
   margin-bottom: 0.4rem;
@@ -81,7 +81,7 @@
   padding: 0.6rem 1.1rem;
   border-radius: 8px;
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   cursor: pointer;
   white-space: nowrap;
   transition: background-color 0.2s ease;
@@ -113,7 +113,7 @@
   padding: 0.6rem 2rem 0.6rem 0.85rem;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   color: #0f172a;
   background-color: #fff;
   outline: none;
@@ -144,7 +144,7 @@
   transform: translateY(-50%);
   right: 0.85rem;
   color: #64748b;
-  font-size: 0.7rem;
+  font-size: var(--fs-rotulo);
   cursor: pointer;
   user-select: none;
 }
@@ -170,7 +170,7 @@
 .patientTableDropdown {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.82rem;
+  font-size: var(--fs-texto);
 }
 
 .patientTableDropdown thead {
@@ -184,7 +184,7 @@
   color: #475569;
   font-weight: 600;
   text-align: left;
-  font-size: 0.72rem;
+  font-size: var(--fs-rotulo);
   text-transform: uppercase;
   letter-spacing: 0.02em;
   border-bottom: 1px solid #e2e8f0;
@@ -229,14 +229,14 @@
 }
 
 .cardHeader h2 {
-  font-size: 1rem;
+  font-size: var(--fs-titulo-card);
   font-weight: 600;
   color: #1e293b;
   margin-bottom: 0.75rem;
 }
 
 .formSectionTitle {
-  font-size: 0.8rem;
+  font-size: var(--fs-titulo-secao);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.03em;
@@ -278,7 +278,7 @@
 }
 
 .field label {
-  font-size: 0.72rem;
+  font-size: var(--fs-rotulo);
   font-weight: 500;
   color: #334155;
 }
@@ -288,7 +288,7 @@
   padding: 0.6rem 0.85rem;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
-  font-size: 0.875rem;
+  font-size: var(--fs-campo);
   outline: none;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
   background-color: #fff;
@@ -317,19 +317,19 @@
 }
 
 .hint {
-  font-size: 0.75rem;
+  font-size: var(--fs-texto);
   color: #64748b;
 }
 
 /* Marca de campo opcional no rótulo (ex.: CPF no cadastro novo). */
 .opcional {
   font-weight: 400;
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   color: #64748b;
 }
 
 .hintErro {
-  font-size: 0.75rem;
+  font-size: var(--fs-texto);
   color: #dc2626;
 }
 
@@ -349,7 +349,7 @@
   padding: 0.55rem 1.1rem;
   border-radius: 8px;
   font-weight: 600;
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
   cursor: pointer;
   transition: background-color 0.2s ease;
 }
@@ -385,14 +385,14 @@
 }
 
 .modalTitle {
-  font-size: 1.05rem;
+  font-size: var(--fs-titulo-card);
   font-weight: 700;
   color: #0f172a;
   margin-bottom: 0.6rem;
 }
 
 .modalText {
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   color: #475569;
   line-height: 1.5;
   margin-bottom: 1.25rem;
@@ -412,7 +412,7 @@
   padding: 0.6rem 1.2rem;
   border-radius: 8px;
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   cursor: pointer;
   transition: background-color 0.2s ease;
 }
@@ -433,7 +433,7 @@
   padding: 0.55rem 1.1rem;
   border-radius: 8px;
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   cursor: pointer;
 }
 
@@ -444,7 +444,7 @@
   padding: 0.55rem 1.1rem;
   border-radius: 8px;
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   cursor: pointer;
 }
 
@@ -459,7 +459,7 @@
   padding: 0.55rem 0.75rem;
   border: 1px solid #cbd5e0;
   border-radius: 6px;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   outline: none;
 }
 
@@ -475,7 +475,7 @@
 .table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
 }
 
 .table th {
@@ -483,7 +483,7 @@
   padding: 0.6rem 0.75rem;
   color: #64748b;
   font-weight: 600;
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   text-transform: uppercase;
   letter-spacing: 0.02em;
   border-bottom: 1px solid #e2e8f0;
@@ -509,7 +509,7 @@
   border: none;
   color: #2563eb;
   font-weight: 600;
-  font-size: 0.8rem;
+  font-size: var(--fs-texto);
   cursor: pointer;
   padding: 0.25rem 0.5rem;
 }
@@ -519,20 +519,20 @@
   border: none;
   color: #dc2626;
   font-weight: 600;
-  font-size: 0.8rem;
+  font-size: var(--fs-texto);
   cursor: pointer;
   padding: 0.25rem 0.5rem;
 }
 
 .tableFooter {
   margin-top: 0.75rem;
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   color: #94a3b8;
 }
 
 .emptyText {
   color: #64748b;
-  font-size: 0.9rem;
+  font-size: var(--fs-texto);
   padding: 1rem 0;
 }
 
@@ -568,7 +568,7 @@
   align-items: center;
   gap: 0.5rem;
   flex-wrap: wrap;
-  font-size: 0.8rem;
+  font-size: var(--fs-texto);
   border-radius: 8px;
   padding: 0.5rem 0.7rem;
   margin-bottom: 0.75rem;
@@ -588,7 +588,7 @@
 }
 
 .pillSituacao {
-  font-size: 0.7rem;
+  font-size: var(--fs-rotulo);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.03em;
@@ -599,7 +599,7 @@
 
 .tagAtiva,
 .tagInativa {
-  font-size: 0.7rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   padding: 0.1rem 0.45rem;
   border-radius: 999px;
@@ -622,7 +622,7 @@
   color: #334155;
   border-radius: 8px;
   padding: 0.5rem 0.9rem;
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
   font-weight: 500;
   cursor: pointer;
 }
@@ -639,7 +639,7 @@
 .modalNota {
   display: block;
   margin-top: 0.5rem;
-  font-size: 0.8rem;
+  font-size: var(--fs-texto);
   color: #475569;
   line-height: 1.45;
 }
@@ -649,7 +649,7 @@
   border: 1px solid #cbd5e1;
   border-radius: 8px;
   padding: 0.5rem 0.6rem;
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
   font-family: inherit;
   resize: vertical;
 }

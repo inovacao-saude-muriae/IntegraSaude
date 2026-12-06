@@ -8,7 +8,7 @@
 }
 
 .title {
-  font-size: 1.15rem;
+  font-size: var(--fs-titulo-pagina);
   font-weight: 700;
   color: #0f172a;
   margin-top: 0;
@@ -24,7 +24,7 @@
   color: #2563eb;
   padding: 0.25rem 0.75rem;
   border-radius: 20px;
-  font-size: 0.9rem;
+  font-size: var(--fs-texto);
   font-weight: 700;
   border: 1px solid #bfdbfe;
 }
@@ -43,7 +43,7 @@
 }
 
 .fieldGroup label {
-  font-size: 0.85rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   color: #475569;
 }
@@ -55,7 +55,7 @@
   padding: 0.65rem 0.85rem;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
-  font-size: 0.9rem;
+  font-size: var(--fs-campo);
   color: #1e293b;
   outline: none;
   background-color: #ffffff;
@@ -86,7 +86,7 @@
   border: none;
   padding: 0.75rem 1.75rem;
   border-radius: 8px;
-  font-size: 0.925rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
   cursor: pointer;
   transition: background-color 0.2s ease;
@@ -124,7 +124,7 @@
 }
 
 .datePicker label {
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.03em;
@@ -135,7 +135,7 @@
   padding: 0.5rem 0.7rem;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
-  font-size: 0.875rem;
+  font-size: var(--fs-campo);
   color: #1e293b;
   outline: none;
 }
@@ -146,7 +146,7 @@
 }
 
 .subtitle {
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
   color: #475569;
   margin: 0 0 1rem;
 }
@@ -156,7 +156,7 @@
   text-align: center;
   padding: 2.5rem 1rem;
   color: #64748b;
-  font-size: 0.9rem;
+  font-size: var(--fs-texto);
   background: #f8fafc;
   border: 1px dashed #cbd5e1;
   border-radius: 10px;
@@ -171,7 +171,7 @@
 .table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
 }
 
 .table th {
@@ -192,7 +192,7 @@
 }
 
 .subText {
-  font-size: 0.72rem;
+  font-size: var(--fs-rotulo);
   color: #94a3b8;
   margin-top: 1px;
 }
@@ -201,7 +201,7 @@
   padding: 0.45rem 0.6rem;
   border: 1px solid #cbd5e1;
   border-radius: 7px;
-  font-size: 0.82rem;
+  font-size: var(--fs-texto);
   color: #1e293b;
   background: #ffffff;
   outline: none;
@@ -213,7 +213,7 @@
   padding: 0.45rem 0.6rem;
   border: 1px solid #cbd5e1;
   border-radius: 7px;
-  font-size: 0.82rem;
+  font-size: var(--fs-texto);
   color: #1e293b;
   outline: none;
   box-sizing: border-box;
@@ -231,7 +231,7 @@
   border: none;
   padding: 0.45rem 0.9rem;
   border-radius: 7px;
-  font-size: 0.82rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
@@ -267,7 +267,7 @@
 }
 
 .registradoTag {
-  font-size: 0.78rem;
+  font-size: var(--fs-rotulo);
   font-weight: 700;
   color: #15803d;
 }
@@ -278,7 +278,7 @@
   border: 1px solid #93c5fd;
   padding: 0.4rem 0.8rem;
   border-radius: 7px;
-  font-size: 0.8rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
   cursor: pointer;
   transition: background-color 0.15s, color 0.15s;
@@ -298,7 +298,7 @@
   color: #2563eb;
   border: 1px solid #bfdbfe;
   border-radius: 7px;
-  font-size: 0.8rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
@@ -351,21 +351,21 @@
 
 .modalTitle {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: var(--fs-titulo-card);
   font-weight: 700;
   color: #0f172a;
 }
 
 .modalSubtitle {
   margin: 0.25rem 0 0;
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
   color: #64748b;
 }
 
 .modalClose {
   background: none;
   border: none;
-  font-size: 1.2rem;
+  font-size: var(--fs-titulo-card);
   color: #94a3b8;
   cursor: pointer;
   line-height: 1;
@@ -385,7 +385,7 @@
 }
 
 .modalLabel {
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
   color: #475569;
 }
@@ -395,7 +395,7 @@
   padding: 0.75rem 0.85rem;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
-  font-size: 0.9rem;
+  font-size: var(--fs-texto);
   color: #1e293b;
   outline: none;
   resize: vertical;
@@ -429,7 +429,7 @@
   border: none;
   padding: 0.6rem 1.4rem;
   border-radius: 8px;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
   cursor: pointer;
   transition: background-color 0.15s ease;

@@ -33,7 +33,7 @@
 
 .cardFiltrosHeader h2 {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: var(--fs-titulo-card);
   font-weight: 700;
   letter-spacing: 0.06em;
   color: #334155;
@@ -237,7 +237,7 @@
 
 .campoFiltro label,
 .rotuloPeriodo {
-  font-size: 0.78rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
   color: #475569;
   white-space: nowrap;
@@ -253,7 +253,7 @@
   border: 1px solid #cbd5e1;
   border-radius: 8px;
   background-color: #ffffff;
-  font-size: 0.85rem;
+  font-size: var(--fs-campo);
   color: #0f172a;
   width: 100%;
   min-width: 0;
@@ -280,7 +280,7 @@
 }
 
 .ate {
-  font-size: 0.78rem;
+  font-size: var(--fs-texto);
   color: #64748b;
   flex: 0 0 auto;
 }
@@ -304,7 +304,7 @@
   height: 40px;
   padding: 0 1.25rem;
   border-radius: 8px;
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
   cursor: pointer;
   border: 1px solid transparent;
@@ -344,7 +344,7 @@
 
 .secaoTitulo {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: var(--fs-titulo-card);
   font-weight: 700;
   color: #0f172a;
   padding-bottom: 0.5rem;
@@ -369,7 +369,7 @@
 }
 
 .cardTitulo {
-  font-size: 0.76rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   color: #64748b;
   text-transform: uppercase;
@@ -385,7 +385,7 @@
 }
 
 .cardNota {
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   color: #94a3b8;
 }
 
@@ -436,13 +436,13 @@
 
 .painelTitulo {
   margin: 0;
-  font-size: 0.88rem;
+  font-size: var(--fs-titulo-card);
   font-weight: 700;
   color: #0f172a;
 }
 
 .painelNota {
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   color: #94a3b8;
 }
 
@@ -467,7 +467,7 @@
 .legenda {
   display: flex;
   gap: 1rem;
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   color: #64748b;
 }
 
@@ -509,7 +509,7 @@
 }
 
 .barraNome {
-  font-size: 0.82rem;
+  font-size: var(--fs-texto);
   color: #334155;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -517,7 +517,7 @@
 }
 
 .barraValor {
-  font-size: 0.78rem;
+  font-size: var(--fs-rotulo);
   font-weight: 700;
   color: #0f172a;
   white-space: nowrap;
@@ -551,7 +551,7 @@
 }
 
 .roscaTotal {
-  font-size: 18px;
+  font-size: var(--fs-titulo-card);
   font-weight: 700;
   fill: #0f172a;
 }
@@ -573,7 +573,7 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 0.8rem;
+  font-size: var(--fs-texto);
   color: #334155;
 }
 
@@ -597,7 +597,7 @@
   flex-direction: column;
   gap: 0.5rem;
   color: #334155;
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
   line-height: 1.45;
 }
 
@@ -614,13 +614,13 @@
 
 .estadoInicial p {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
 }
 
 .vazio {
   padding: 1.5rem 0.5rem;
   text-align: center;
-  font-size: 0.82rem;
+  font-size: var(--fs-texto);
   color: #94a3b8;
 }
 
@@ -630,7 +630,7 @@
   background-color: #fef2f2;
   color: #b91c1c;
   border-radius: 8px;
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
 }
 
 .spinner {
@@ -650,7 +650,7 @@
 .tabela {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.82rem;
+  font-size: var(--fs-texto);
 }
 
 .tabela th,
@@ -662,7 +662,7 @@
 }
 
 .tabela th {
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   text-transform: uppercase;
   letter-spacing: 0.03em;
   color: #64748b;

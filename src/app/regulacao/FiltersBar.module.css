@@ -69,7 +69,7 @@
   border: none;
   background: transparent;
   outline: none;
-  font-size: 0.875rem;
+  font-size: var(--fs-campo);
   color: #0f172a;
 }
 
@@ -88,7 +88,7 @@
   display: inline-flex;
   align-items: center;
   padding: 0.5625rem 1rem;
-  font-size: 0.8125rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
   color: #334155;
   background-color: #ffffff;
@@ -114,7 +114,7 @@
 /* BOTÃO FILTRAR NO CABEÇALHO */
 .applyFilterBtnHeader {
   padding: 0.5625rem 1.25rem;
-  font-size: 0.8125rem;
+  font-size: var(--fs-texto);
   font-weight: 700;
   color: #ffffff;
   background-color: #2563eb;
@@ -131,7 +131,7 @@
 
 .clearFilterBtn {
   padding: 0.5625rem 1rem;
-  font-size: 0.8125rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
   color: #64748b;
   background-color: #ffffff;
@@ -164,7 +164,7 @@
 }
 
 .sectionTitle {
-  font-size: 0.75rem;
+  font-size: var(--fs-titulo-card);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -191,7 +191,7 @@
 }
 
 .fieldItem label {
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   color: #475569;
 }
@@ -199,7 +199,7 @@
 .fieldItem select {
   width: 100%;
   padding: 0.5rem 0.625rem;
-  font-size: 0.8125rem;
+  font-size: var(--fs-campo);
   color: #0f172a;
   background-color: #ffffff;
   border: 1px solid #cbd5e1;
@@ -238,7 +238,7 @@
 .dateRangeBox input[type="date"] {
   width: 100%;
   padding: 0.4375rem 0.5rem;
-  font-size: 0.8125rem;
+  font-size: var(--fs-texto);
   color: #0f172a;
   background-color: #ffffff;
   border: 1px solid #cbd5e1;
@@ -259,7 +259,7 @@
 }
 
 .dateRangeBox span {
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   color: #94a3b8;
   font-weight: 500;
 }
@@ -275,7 +275,7 @@
 
 .applyFilterBtn {
   padding: 0.625rem 1.5rem;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   font-weight: 700;
   color: #ffffff;
   background-color: #2563eb;
@@ -321,7 +321,7 @@
 .patientTable {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.8125rem;
+  font-size: var(--fs-texto);
   text-align: left;
 }
 

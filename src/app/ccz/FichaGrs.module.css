@@ -31,7 +31,7 @@
 
 .titulo {
   margin: 0;
-  font-size: 1.02rem;
+  font-size: var(--fs-titulo-card);
   font-weight: 700;
   letter-spacing: 0.01em;
   color: #0f172a;
@@ -39,7 +39,7 @@
 
 .subtitulo {
   margin: 0.3rem 0 0;
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
   color: #64748b;
 }
 
@@ -57,7 +57,7 @@
   gap: 0.5rem;
   padding: 0.75rem 1rem;
   border-radius: 8px;
-  font-size: 0.86rem;
+  font-size: var(--fs-texto);
 }
 
 .erro {
@@ -95,7 +95,7 @@
 }
 
 .grupoTitulo {
-  font-size: 0.72rem;
+  font-size: var(--fs-rotulo);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.03em;
@@ -114,7 +114,7 @@
   border-radius: 4px;
   background-color: #eff6ff;
   color: #1e3a8a;
-  font-size: 0.78rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
 }
 
@@ -212,7 +212,7 @@
   display: block;
   font-weight: 400;
   color: #64748b;
-  font-size: 0.68rem;
+  font-size: var(--fs-rotulo);
   line-height: 1.25;
 }
 

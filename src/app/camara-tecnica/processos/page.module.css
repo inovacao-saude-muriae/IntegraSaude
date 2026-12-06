@@ -53,7 +53,7 @@
   border: 1px solid #cbd5e1;
   border-radius: 8px;
   font-family: inherit;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
   line-height: 1;
   cursor: pointer;
@@ -83,7 +83,7 @@
 
 .secaoTitulo {
   margin: 0 0 1rem;
-  font-size: 1.05rem;
+  font-size: var(--fs-titulo-card);
   font-weight: 700;
   color: #0f172a;
 }
@@ -101,7 +101,7 @@
   padding: 0.55rem 0.75rem;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   color: #0f172a;
   background: #ffffff;
 }
@@ -119,7 +119,7 @@
 .tabela {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
 }
 
 .tabela thead th {
@@ -128,7 +128,7 @@
   background: #f8fafc;
   color: #475569;
   font-weight: 600;
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   text-transform: uppercase;
   letter-spacing: 0.03em;
   border-bottom: 1px solid #e2e8f0;
@@ -159,7 +159,7 @@
 .cpfCelula {
   display: inline;
   margin-left: 0.4rem;
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   color: #64748b;
   white-space: nowrap;
 }
@@ -178,7 +178,7 @@
   color: #334155;
   padding: 0.3rem 0.55rem;
   border-radius: 6px;
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
@@ -213,7 +213,7 @@
 .botaoPerigo {
   padding: 0.55rem 1rem;
   border-radius: 8px;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
   cursor: pointer;
   border: 1px solid transparent;
@@ -267,7 +267,7 @@
   padding: 1.5rem;
   text-align: center;
   color: #64748b;
-  font-size: 0.9rem;
+  font-size: var(--fs-texto);
 }
 
 .formulario {
@@ -290,7 +290,7 @@
 }
 
 .label {
-  font-size: 0.8rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
   color: #334155;
 }
@@ -299,7 +299,7 @@
   padding: 0.55rem 0.75rem;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   color: #0f172a;
   background: #ffffff;
   width: 100%;
@@ -316,7 +316,7 @@
   border: 1px solid #cbd5e1;
   border-radius: 8px;
   font-family: inherit;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   color: #0f172a;
   background: #ffffff;
   cursor: pointer;
@@ -335,7 +335,7 @@
 }
 
 .dica {
-  font-size: 0.75rem;
+  font-size: var(--fs-texto);
   color: #64748b;
 }
 
@@ -354,7 +354,7 @@
   gap: 0.75rem;
   padding: 0.7rem 1rem;
   border-radius: 8px;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   font-weight: 500;
 }
 
@@ -374,7 +374,7 @@
 .avisoErro button {
   background: transparent;
   border: none;
-  font-size: 1.1rem;
+  font-size: var(--fs-titulo-card);
   cursor: pointer;
   color: inherit;
   line-height: 1;
@@ -412,7 +412,7 @@
 
 .modalTitle {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: var(--fs-titulo-card);
   font-weight: 700;
   color: #0f172a;
 }
@@ -431,7 +431,7 @@
   grid-template-columns: 160px 1fr;
   gap: 0.4rem 0.75rem;
   margin: 0;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
 }
 
 .detalhes dt {
@@ -446,14 +446,14 @@
 
 .avisoTexto {
   margin: 0;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   color: #475569;
   line-height: 1.5;
 }
 
 .avisoTextoErro {
   margin: 0;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   color: #b91c1c;
   line-height: 1.5;
   background: #fef2f2;
@@ -509,7 +509,7 @@
 }
 
 .campoFiltro label {
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   color: #475569;
 }
@@ -519,7 +519,7 @@
   width: 100%;
   padding: 0.5rem 0.625rem;
   font-family: inherit;
-  font-size: 0.8125rem;
+  font-size: var(--fs-campo);
   color: #0f172a;
   background-color: #ffffff;
   border: 1px solid #cbd5e1;
@@ -560,7 +560,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 1.25rem;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   color: #475569;
 }
 
@@ -576,7 +576,7 @@
 }
 
 .periodo span {
-  font-size: 0.75rem;
+  font-size: var(--fs-texto);
   color: #64748b;
 }
 
@@ -595,7 +595,7 @@
 }
 
 .campoFiltroBusca label {
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   color: #475569;
 }
@@ -604,7 +604,7 @@
   width: 100%;
   padding: 0.5rem 0.625rem;
   font-family: inherit;
-  font-size: 0.8125rem;
+  font-size: var(--fs-campo);
   color: #0f172a;
   background-color: #ffffff;
   border: 1px solid #cbd5e1;
@@ -628,7 +628,7 @@
 }
 
 .sectionHeaderTitle {
-  font-size: 0.85rem;
+  font-size: var(--fs-titulo-secao);
   font-weight: 800;
   color: #1e293b;
   text-transform: uppercase;
@@ -641,7 +641,7 @@
 /* Título de seção do Novo Processo: classe duplicada vence
    .sectionHeaderTitle por especificidade sem afetar o Bloqueio. */
 .tituloSecao.tituloSecao {
-  font-size: 0.8rem;
+  font-size: var(--fs-texto);
   color: #475569;
 }
 
@@ -660,7 +660,7 @@
 }
 
 .fieldGroup label {
-  font-size: 0.825rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   color: #475569;
 }
@@ -672,7 +672,7 @@
   padding: 0.65rem 0.85rem;
   border: 1px solid #e2e8f0;
   border-radius: 8px;
-  font-size: 0.875rem;
+  font-size: var(--fs-campo);
   color: #1e293b;
   background-color: #ffffff;
   outline: none;
@@ -731,7 +731,7 @@
   display: inline-block;
   padding: 0.2rem 0.6rem;
   border-radius: 999px;
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   font-weight: 700;
   white-space: nowrap;
 }

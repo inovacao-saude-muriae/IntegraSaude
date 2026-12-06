@@ -41,7 +41,7 @@
 }
 
 .campoFiltro label {
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   color: #475569;
 }
@@ -51,7 +51,7 @@
   width: 100%;
   padding: 0.5rem 0.625rem;
   font-family: inherit;
-  font-size: 0.8125rem;
+  font-size: var(--fs-campo);
   color: #0f172a;
   background-color: #ffffff;
   border: 1px solid #cbd5e1;
@@ -84,7 +84,7 @@
   padding: 0.6rem 1.2rem;
   border-radius: 8px;
   font-family: inherit;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
   cursor: pointer;
   border: 1px solid transparent;
@@ -130,7 +130,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
   color: #475569;
 }
 
@@ -139,7 +139,7 @@
 .resumoPagina { color: #64748b; }
 
 /* Complemento discreto na mesma célula (ex.: ID do animal após o nome). */
-.celulaSecundaria { color: #64748b; font-size: 0.8125rem; }
+.celulaSecundaria { color: #64748b; font-size: var(--fs-texto); }
 
 .tabelaWrapper {
   overflow-x: auto;
@@ -150,7 +150,7 @@
 .tabela {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
 }
 
 .tabela th {
@@ -158,7 +158,7 @@
   padding: 0.7rem 0.9rem;
   background-color: #f8fafc;
   color: #475569;
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.03em;
@@ -186,7 +186,7 @@
   padding: 1.75rem;
   text-align: center;
   color: #64748b;
-  font-size: 0.9rem;
+  font-size: var(--fs-texto);
 }
 
 .paginacao {
@@ -195,7 +195,7 @@
   align-items: center;
   justify-content: flex-end;
   gap: 0.75rem;
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
   color: #475569;
 }
 
@@ -208,7 +208,7 @@
   gap: 0.75rem;
   padding: 0.7rem 1rem;
   border-radius: 8px;
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
 }
 
@@ -228,7 +228,7 @@
 .avisoErro button {
   background: none;
   border: none;
-  font-size: 1.1rem;
+  font-size: var(--fs-titulo-card);
   line-height: 1;
   cursor: pointer;
   color: inherit;
@@ -273,7 +273,7 @@
 
 .painelTopo h3 {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: var(--fs-titulo-card);
   font-weight: 700;
   color: #0f172a;
 }
@@ -308,7 +308,7 @@
 }
 
 .sectionHeaderTitle {
-  font-size: 0.85rem;
+  font-size: var(--fs-titulo-secao);
   font-weight: 800;
   color: #1e293b;
   text-transform: uppercase;
@@ -334,7 +334,7 @@
 /* Rótulo no padrão da Ficha do Animal: caixa alta, discreto e alinhado
    ao topo do campo em todas as colunas. */
 .campoLeitura label {
-  font-size: 0.7rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   color: #64748b;
   text-transform: uppercase;
@@ -348,7 +348,7 @@
   padding: 0.65rem 0.85rem;
   border: 1px solid #e2e8f0;
   border-radius: 8px;
-  font-size: 0.875rem;
+  font-size: var(--fs-campo);
   font-family: inherit;
   color: #1e293b;
   background-color: #f1f5f9;
@@ -366,7 +366,7 @@
 }
 
 .campoLeituraLargo label {
-  font-size: 0.825rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   color: #475569;
 }
@@ -376,7 +376,7 @@
   padding: 0.65rem 0.85rem;
   border: 1px solid #e2e8f0;
   border-radius: 8px;
-  font-size: 0.875rem;
+  font-size: var(--fs-campo);
   font-family: inherit;
   color: #1e293b;
   background-color: #f1f5f9;
@@ -393,7 +393,7 @@
   padding: 0 0.85rem;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   font-family: inherit;
   color: #1e293b;
   background-color: #ffffff;
@@ -442,7 +442,7 @@
 .vazio {
   margin: 0;
   color: #64748b;
-  font-size: 0.9rem;
+  font-size: var(--fs-texto);
 }
 
 @media (max-width: 1180px) {
@@ -464,7 +464,7 @@
   padding: 0.6rem 1.2rem;
   border-radius: 8px;
   font-family: inherit;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
   cursor: pointer;
   background-color: #eff6ff;
@@ -484,7 +484,7 @@
 }
 
 .campoFiltroBusca label {
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   color: #475569;
 }
@@ -493,7 +493,7 @@
   width: 100%;
   padding: 0.5rem 0.625rem;
   font-family: inherit;
-  font-size: 0.8125rem;
+  font-size: var(--fs-campo);
   color: #0f172a;
   background-color: #ffffff;
   border: 1px solid #cbd5e1;
@@ -525,7 +525,7 @@
 
 .cardFiltrosHeader h4 {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: var(--fs-titulo-secao);
   font-weight: 800;
   color: #475569;
   text-transform: uppercase;
@@ -568,7 +568,7 @@
   height: 2.5rem;
   padding: 0 0.65rem;
   font-family: inherit;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   line-height: normal;
   color: #1e293b;
   background-color: #ffffff;
@@ -589,7 +589,7 @@
   display: flex;
   align-items: center;
   height: 2.5rem;
-  font-size: 0.8125rem;
+  font-size: var(--fs-texto);
   line-height: 1;
   color: #64748b;
 }
@@ -603,7 +603,7 @@
 
 /* Campos do card seguem o container de identificação. */
 .gridFiltros .fieldGroup label {
-  font-size: 0.825rem;
+  font-size: var(--fs-rotulo);
   color: #475569;
 }
 
@@ -624,7 +624,7 @@
 .gridFiltros .fieldGroup input,
 .gridFiltros .fieldGroup select {
   padding: 0.65rem 0.85rem;
-  font-size: 0.875rem;
+  font-size: var(--fs-campo);
   border-color: #e2e8f0;
   border-radius: 8px;
   transition: border-color 0.2s, box-shadow 0.2s;
@@ -653,7 +653,7 @@
 
 .estadoInicial h3 {
   margin: 0.25rem 0 0;
-  font-size: 1rem;
+  font-size: var(--fs-titulo-card);
   font-weight: 700;
   color: #475569;
 }
@@ -661,7 +661,7 @@
 .estadoInicial p {
   margin: 0;
   max-width: 34rem;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   color: #64748b;
 }
 
@@ -717,7 +717,7 @@
   align-items: center;
   height: var(--filtro-rotulo-altura);
   margin: 0;
-  font-size: 0.825rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   line-height: var(--filtro-rotulo-altura);
   color: #475569;
@@ -736,7 +736,7 @@
   min-height: var(--filtro-altura);
   padding: 0 var(--filtro-padding-x);
   font-family: inherit;
-  font-size: 0.875rem;
+  font-size: var(--fs-campo);
   line-height: 1.25rem;
   color: #1e293b;
   background-color: #ffffff;
@@ -767,7 +767,7 @@
   height: var(--filtro-altura);
   min-height: var(--filtro-altura);
   padding: 0 3rem 0 var(--filtro-padding-x);
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   line-height: 1.25rem;
   border-color: #e2e8f0;
   background-color: #ffffff !important;
@@ -801,7 +801,7 @@
   align-items: center;
   height: var(--filtro-altura);
   line-height: 1;
-  font-size: 0.8125rem;
+  font-size: var(--fs-texto);
   color: #64748b;
 }
 
@@ -835,9 +835,9 @@
     width: auto;
     min-width: 0;
     padding: 0 0.4rem;
-    font-size: 0.8125rem;
+    font-size: var(--fs-texto);
   }
-  .periodo span { font-size: 0.75rem; }
+  .periodo span { font-size: var(--fs-texto); }
 }
 
 /* ── Situação do caso (Leishmaniose) ─────────────────────────────────────── */
@@ -852,7 +852,7 @@
   padding: 0 0.55rem;
   border-radius: 999px;
   border: 1px solid transparent;
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   line-height: 1;
   white-space: nowrap;
@@ -891,7 +891,7 @@
   border-radius: 8px;
   background-color: #15803d;
   color: #ffffff;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
   font-family: inherit;
   cursor: pointer;
@@ -921,7 +921,7 @@
   padding: 0.6rem 0.85rem;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   font-family: inherit;
   color: #1e293b;
   background-color: #ffffff;

@@ -16,7 +16,7 @@
 }
 
 .sectionTitle {
-  font-size: 1.15rem;
+  font-size: var(--fs-titulo-card);
   font-weight: 700;
   color: #0f172a;
   margin: 0;
@@ -29,7 +29,7 @@
   padding: 0.6rem 1.1rem;
   border-radius: 8px;
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   cursor: pointer;
   white-space: nowrap;
   transition: background-color 0.2s ease;
@@ -43,7 +43,7 @@
   text-align: center;
   padding: 3rem;
   color: #64748b;
-  font-size: 0.9rem;
+  font-size: var(--fs-texto);
 }
 
 .tableWrapper {
@@ -55,7 +55,7 @@
 .table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
 }
 
 .table th {
@@ -79,7 +79,7 @@
   border: 1px solid #93c5fd;
   padding: 0.35rem 0.85rem;
   border-radius: 8px;
-  font-size: 0.8rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
   cursor: pointer;
   transition: background-color 0.15s, color 0.15s;
@@ -121,7 +121,7 @@
 
 .modalTitle {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: var(--fs-titulo-card);
   font-weight: 800;
   color: #0f172a;
 }
@@ -129,7 +129,7 @@
 .modalClose {
   background: none;
   border: none;
-  font-size: 1rem;
+  font-size: var(--fs-texto);
   color: #64748b;
   cursor: pointer;
   padding: 0.25rem 0.5rem;
@@ -155,7 +155,7 @@
 }
 
 .fieldGroup label {
-  font-size: 0.825rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   color: #475569;
 }
@@ -166,7 +166,7 @@
   padding: 0.65rem 0.85rem;
   border: 1px solid #e2e8f0;
   border-radius: 8px;
-  font-size: 0.875rem;
+  font-size: var(--fs-campo);
   color: #1e293b;
   background-color: #ffffff;
   outline: none;
@@ -215,7 +215,7 @@
   padding: 0.65rem 1.1rem;
   border-radius: 8px;
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   cursor: pointer;
   transition: background-color 0.15s, color 0.15s;
 }
@@ -237,7 +237,7 @@
   padding: 0.65rem 1.35rem;
   border-radius: 8px;
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   cursor: pointer;
 }
 
@@ -253,7 +253,7 @@
   padding: 0.65rem 1.1rem;
   border-radius: 8px;
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   cursor: pointer;
 }
 
@@ -277,7 +277,7 @@
 }
 
 .volumeUnidade {
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
   color: #475569;
   flex-shrink: 0;
@@ -288,7 +288,7 @@
   display: inline-block;
   padding: 0.1rem 0.5rem;
   border-radius: 999px;
-  font-size: 0.72rem;
+  font-size: var(--fs-rotulo);
   font-weight: 700;
   background-color: #fef3c7;
   color: #92400e;

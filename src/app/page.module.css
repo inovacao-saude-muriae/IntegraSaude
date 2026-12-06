@@ -26,7 +26,7 @@
   color: #334155;
   padding: 0.25rem 0.75rem;
   border-radius: 9999px;
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
 }
 
@@ -47,7 +47,7 @@
   color: #991b1b;
   margin-bottom: 1.5rem;
   border-radius: 4px;
-  font-size: 0.9rem;
+  font-size: var(--fs-texto);
 }
 
 /* Grid de Cards (KPIs / Telemetria) */
@@ -95,7 +95,7 @@
 }
 
 .kpiTitle {
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   color: #64748b;
   font-weight: 500;
   margin-bottom: 0.5rem;
@@ -108,7 +108,7 @@
 }
 
 .kpiFooter {
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   color: #64748b;
   font-weight: 500;
   margin-top: 0.5rem;
@@ -130,7 +130,7 @@
 }
 
 .sectionTitle {
-  font-size: 1.1rem;
+  font-size: var(--fs-titulo-card);
   font-weight: 600;
   color: #1e293b;
   margin-bottom: 1rem;
@@ -161,14 +161,14 @@
 }
 
 .logRole {
-  font-size: 0.8rem;
+  font-size: var(--fs-texto);
   color: #64748b;
   margin-left: 0.5rem;
 }
 
 .logTime {
   color: #64748b;
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
 }
 
 .emptyLogText {
@@ -183,7 +183,7 @@
   align-items: center;
   min-height: 60vh;
   color: #64748b;
-  font-size: 0.95rem;
+  font-size: var(--fs-texto);
 }
 
 /* Responsividade */
@@ -218,7 +218,7 @@
 }
 
 .auditPanelSub {
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
   color: #64748b;
 }
 
@@ -259,7 +259,7 @@
 .auditOk .auditValue { color: #15803d; }
 
 .auditLabel {
-  font-size: 0.8rem;
+  font-size: var(--fs-texto);
   color: #475569;
   font-weight: 600;
 }
@@ -278,7 +278,7 @@
 }
 
 .welcomeTitle {
-  font-size: 1.875rem;
+  font-size: var(--fs-titulo-pagina);
   font-weight: 600;
   color: #0f172a;
   margin-bottom: 0.5rem;
@@ -291,7 +291,7 @@
 }
 
 .welcomeSubtitle {
-  font-size: 1rem;
+  font-size: var(--fs-texto);
   color: #64748b;
   font-weight: 400;
 }
@@ -354,7 +354,7 @@
   width: 52px;
   height: 52px;
   border-radius: 8px;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   font-weight: 700;
   letter-spacing: 0.5px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
@@ -385,7 +385,7 @@
 }
 
 .moduleDescription {
-  font-size: 0.9rem;
+  font-size: var(--fs-texto);
   color: #64748b;
   line-height: 1.5;
   margin: 0;
@@ -423,7 +423,7 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   color: #64748b;
 }
 
@@ -431,7 +431,7 @@
   font-weight: 600;
   color: #475569;
   text-transform: uppercase;
-  font-size: 0.8125rem;
+  font-size: var(--fs-texto);
   letter-spacing: 0.5px;
 }
 
@@ -454,11 +454,11 @@
   }
 
   .welcomeTitle {
-    font-size: 1.5rem;
+    font-size: var(--fs-titulo-pagina);
   }
 
   .welcomeSubtitle {
-    font-size: 0.9375rem;
+    font-size: var(--fs-texto);
   }
 
   .modulesGrid {
@@ -471,17 +471,17 @@
   }
 
   .moduleName {
-    font-size: 1.125rem;
+    font-size: var(--fs-titulo-card);
   }
 
   .moduleDescription {
-    font-size: 0.875rem;
+    font-size: var(--fs-texto);
   }
 
   .moduleBadge {
     width: 48px;
     height: 48px;
-    font-size: 0.8125rem;
+    font-size: var(--fs-texto);
   }
 }
 
@@ -524,13 +524,13 @@
 }
 .semModulosTitulo {
   margin: 0 0 6px;
-  font-size: 16px;
+  font-size: var(--fs-texto);
   font-weight: 700;
   color: #5a3f00;
 }
 .semModulosTexto {
   margin: 0;
-  font-size: 13.5px;
+  font-size: var(--fs-texto);
   line-height: 1.55;
   color: #6d4c00;
 }

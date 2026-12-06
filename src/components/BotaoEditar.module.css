@@ -7,7 +7,7 @@
   color: #2563eb;
   border: 1px solid #2563eb;
   border-radius: 8px;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
   line-height: 1;
   cursor: pointer;

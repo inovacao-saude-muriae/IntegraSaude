@@ -34,7 +34,7 @@
 }
 
 .header h1 {
-  font-size: 1.75rem;
+  font-size: var(--fs-titulo-pagina);
   font-weight: 800;
   color: #0f172a;
   margin: 0 0 0.25rem;
@@ -42,7 +42,7 @@
 }
 
 .header p {
-  font-size: 0.925rem;
+  font-size: var(--fs-texto);
   color: #64748b;
   margin: 0;
 }
@@ -57,7 +57,7 @@
   color: #ffffff;
   border: 1px solid #2563eb;
   border-radius: 8px;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s;
@@ -75,7 +75,7 @@
   padding: 0.8rem 1rem;
   margin: 1.25rem 0;
   border-radius: 8px;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   line-height: 1.45;
 }
 
@@ -107,7 +107,7 @@
   display: block;
   margin: 0;
   color: #334155;
-  font-size: 0.8rem;
+  font-size: var(--fs-texto);
   font-weight: 700;
 }
 
@@ -124,7 +124,7 @@
   border-radius: 7px;
   color: #1e293b;
   font: inherit;
-  font-size: 0.9rem;
+  font-size: var(--fs-texto);
   outline: none;
   box-sizing: border-box;
   transition:
@@ -157,13 +157,13 @@
   right: 0.75rem;
   transform: translateY(-50%);
   color: #516f8a;
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
 }
 
 .registeredBadge {
   color: #15803d;
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
 }
 
@@ -208,7 +208,7 @@
 }
 
 .formCardHeader h2 {
-  font-size: 1.25rem;
+  font-size: var(--fs-titulo-card);
   font-weight: 700;
   color: #0f172a;
   margin: 0;
@@ -253,7 +253,7 @@
 
 .subtitle {
   margin: 0 0 1rem 0;
-  font-size: 1rem;
+  font-size: var(--fs-texto);
   color: #334155;
   font-weight: 600;
 }
@@ -266,7 +266,7 @@
 
 .fieldLabel {
   display: block;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   margin-bottom: 0.25rem;
   color: #475569;
 }
@@ -295,7 +295,7 @@
   border-radius: 4px;
   margin-bottom: 1rem;
   color: #1e293b;
-  font-size: 0.9rem;
+  font-size: var(--fs-texto);
 }
 
 .select {
@@ -306,7 +306,7 @@
   border-radius: 7px;
   color: #1e293b;
   font: inherit;
-  font-size: 0.9rem;
+  font-size: var(--fs-texto);
   outline: none;
   background-color: #ffffff;
 }
@@ -325,7 +325,7 @@
 
 .roleSubtext {
   color: #64748b;
-  font-size: 0.78rem;
+  font-size: var(--fs-rotulo);
   line-height: 1.4;
 }
 
@@ -343,7 +343,7 @@
 
 .infoText {
   margin: 0 0 0.5rem 0;
-  font-size: 0.9rem;
+  font-size: var(--fs-texto);
   color: #1e3a8a;
   line-height: 1.5;
 }
@@ -355,7 +355,7 @@
 
 .infoSubtext {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: var(--fs-texto);
   color: #3b82f6;
   line-height: 1.4;
 }
@@ -371,7 +371,7 @@
   border-radius: 7px;
   font: inherit;
   font-weight: 700;
-  font-size: 0.9rem;
+  font-size: var(--fs-texto);
   cursor: pointer;
   transition: background 0.2s;
   margin-top: 0.5rem;
@@ -437,7 +437,7 @@
 }
 
 .sectionHeader h2 {
-  font-size: 1.125rem;
+  font-size: var(--fs-titulo-card);
   font-weight: 700;
   color: #1e3a8a;
   margin: 0;
@@ -449,7 +449,7 @@
 .refreshButton {
   height: 38px;
   padding: 0 0.9rem;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   border-radius: 8px;
   white-space: nowrap;
 }
@@ -497,7 +497,7 @@
   padding: 0;
   border: none;
   outline: none;
-  font-size: 0.9rem;
+  font-size: var(--fs-texto);
   color: #1e293b;
   background: transparent;
 }
@@ -513,7 +513,7 @@
   padding: 0 0.6rem;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   color: #334155;
   background: #ffffff;
   cursor: pointer;
@@ -579,7 +579,7 @@
   text-align: center;
   padding: 3rem 1rem;
   color: #64748b;
-  font-size: 0.95rem;
+  font-size: var(--fs-texto);
 }
 
 .tableContainer {
@@ -603,7 +603,7 @@
 .table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   table-layout: fixed;
 }
 
@@ -617,7 +617,7 @@
   text-align: left;
   font-weight: 600;
   color: #475569;
-  font-size: 0.8125rem;
+  font-size: var(--fs-rotulo);
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
@@ -658,20 +658,20 @@
 }
 
 .userUsername {
-  font-size: 0.8125rem;
+  font-size: var(--fs-texto);
   color: #64748b;
 }
 
 .roleLabel {
   font-weight: 600;
   color: #2563eb;
-  font-size: 0.8125rem;
+  font-size: var(--fs-texto);
   text-transform: uppercase;
   letter-spacing: 0.025em;
 }
 
 .cargoLabel {
-  font-size: 0.8125rem;
+  font-size: var(--fs-texto);
   color: #64748b;
   margin-top: 0.125rem;
 }
@@ -682,7 +682,7 @@
   border: 1.5px solid #2563eb;
   border-radius: 6px;
   color: #0f172a;
-  font-size: 0.8125rem;
+  font-size: var(--fs-texto);
   outline: none;
   background-color: #ffffff;
   font-weight: 500;
@@ -698,7 +698,7 @@
   display: inline-block;
   padding: 0.2rem 0.55rem;
   border-radius: 999px;
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.025em;
@@ -732,7 +732,7 @@
   padding: 0 0.55rem;
   border: 1px solid;
   border-radius: 6px;
-  font-size: 0.8125rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
   cursor: pointer;
   transition: background 0.15s, color 0.15s, border-color 0.15s;
@@ -793,7 +793,7 @@
   border-radius: 6px;
   background: transparent;
   color: #334155;
-  font-size: 0.8125rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
   text-align: left;
   cursor: pointer;
@@ -910,13 +910,13 @@
 
 .senhaCard h3 {
   margin: 0 0 0.5rem;
-  font-size: 1rem;
+  font-size: var(--fs-titulo-card);
   color: #92400e;
 }
 
 .senhaCard p {
   margin: 0 0 0.75rem;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   line-height: 1.5;
 }
 
@@ -935,7 +935,7 @@
   border: 1px dashed #b45309;
   border-radius: 8px;
   background: #ffffff;
-  font-size: 1.05rem;
+  font-size: var(--fs-titulo-card);
   font-weight: 700;
   letter-spacing: 0.04em;
   word-break: break-all;
@@ -957,7 +957,7 @@
 
 .credenciais dt {
   margin-bottom: 0.15rem;
-  font-size: 0.72rem;
+  font-size: var(--fs-rotulo);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -966,7 +966,7 @@
 
 .credenciais dd {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
   color: #78350f;
 }
@@ -980,7 +980,7 @@
 .btnFecharSenha {
   padding: 0.45rem 0.9rem;
   border-radius: 8px;
-  font-size: 0.8125rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
   cursor: pointer;
 }
@@ -1018,7 +1018,7 @@
   }
 
   .table {
-    font-size: 0.8125rem;
+    font-size: var(--fs-texto);
   }
 
   .table th,
@@ -1053,7 +1053,7 @@
   margin-top: 8px;
 }
 .etapa {
-  font-size: 12px;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   color: #667085;
   background: #eef2f7;
@@ -1081,7 +1081,7 @@
   color: #1f2a37;
   padding: 11px 18px;
   border-radius: 10px;
-  font-size: 14px;
+  font-size: var(--fs-texto);
   font-weight: 600;
   cursor: pointer;
 }
@@ -1095,7 +1095,7 @@
   background: #f3f8ff;
   border: 1px solid #cfe1f8;
   color: #12376b;
-  font-size: 13px;
+  font-size: var(--fs-texto);
   line-height: 1.5;
 }
 
@@ -1115,7 +1115,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 11px;
+  font-size: var(--fs-rotulo);
   line-height: 1.25;
   padding: 2px 7px;
   border-radius: 999px;
@@ -1127,7 +1127,7 @@
 .moduloTag strong {
   font-weight: 700;
   color: #0d4f9e;
-  font-size: 10.5px;
+  font-size: var(--fs-rotulo);
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }
@@ -1136,7 +1136,7 @@
   border: 1px dashed #c3d4e8;
   background: #ffffff;
   color: #1d4ed8;
-  font-size: 11px;
+  font-size: var(--fs-rotulo);
   font-weight: 700;
   line-height: 1.25;
   padding: 2px 8px;
@@ -1157,7 +1157,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   padding: 4px 10px;
   border-radius: 999px;
@@ -1178,7 +1178,7 @@
   text-align: left;
 }
 .statusPendente {
-  font-size: 11px;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   color: #7a5600;
   background: #fff8e6;
@@ -1189,18 +1189,18 @@
 .cpfCell {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  font-size: 0.8125rem;
+  font-size: var(--fs-texto);
 }
 /* Conta técnica: o identificador exibido é o login institucional. */
 .loginTecnico {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.8125rem;
+  font-size: var(--fs-texto);
   color: #334155;
   letter-spacing: 0.01em;
 }
 .cargoCell {
   color: #475467;
-  font-size: 0.8125rem;
+  font-size: var(--fs-texto);
   line-height: 1.35;
 }
 
@@ -1283,7 +1283,7 @@
     content: attr(data-rotulo);
     flex: 0 0 42%;
     text-align: left;
-    font-size: 11.5px;
+    font-size: var(--fs-rotulo);
     font-weight: 700;
     letter-spacing: 0.02em;
     text-transform: uppercase;

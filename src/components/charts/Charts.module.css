@@ -8,7 +8,7 @@
 
 .chartTitle {
   margin: 0 0 1rem 0;
-  font-size: 1rem;
+  font-size: var(--fs-texto);
   font-weight: 700;
   color: #1e293b;
 }
@@ -17,7 +17,7 @@
   text-align: center;
   padding: 3rem 1rem;
   color: #64748b;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   background: #f8fafc;
   border-radius: 8px;
   border: 1px dashed #cbd5e1;

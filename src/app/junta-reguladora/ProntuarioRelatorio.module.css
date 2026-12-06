@@ -8,7 +8,7 @@
 }
 
 .title {
-  font-size: 1.15rem;
+  font-size: var(--fs-titulo-pagina);
   font-weight: 800;
   color: #0f172a;
   margin-top: 0;
@@ -31,7 +31,7 @@
   padding: 0.65rem 0.85rem;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
-  font-size: 0.9rem;
+  font-size: var(--fs-campo);
   color: #1e293b;
   outline: none;
   background-color: #ffffff;
@@ -49,7 +49,7 @@
   border: none;
   padding: 0.65rem 1.5rem;
   border-radius: 8px;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
@@ -76,7 +76,7 @@
 
 .infoCard h4,
 .historySection h4 {
-  font-size: 0.95rem;
+  font-size: var(--fs-titulo-secao);
   font-weight: 700;
   color: #1e293b;
   margin-top: 0;
@@ -87,7 +87,7 @@
 
 .infoCard p {
   margin: 0.4rem 0;
-  font-size: 0.9rem;
+  font-size: var(--fs-texto);
   color: #334155;
 }
 
@@ -104,7 +104,7 @@
   border: 1px solid #bbf7d0;
   padding: 0.35rem 0.75rem;
   border-radius: 20px;
-  font-size: 0.8rem;
+  font-size: var(--fs-texto);
   font-weight: 700;
 }
 
@@ -116,7 +116,7 @@
 .table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   border: 1px solid #e2e8f0;
   border-radius: 8px;
   overflow: hidden;
@@ -166,7 +166,7 @@
   text-align: center;
   color: #64748b;
   padding: 2.5rem 1rem;
-  font-size: 0.9rem;
+  font-size: var(--fs-texto);
   background-color: #f8fafc;
   border: 1px dashed #cbd5e1;
   border-radius: 8px;
@@ -206,7 +206,7 @@
 }
 
 .filtroCampo label {
-  font-size: 0.72rem;
+  font-size: var(--fs-rotulo);
   font-weight: 700;
   color: #64748b;
   text-transform: uppercase;
@@ -217,7 +217,7 @@
   padding: 0.5rem 0.7rem;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
-  font-size: 0.875rem;
+  font-size: var(--fs-campo);
   color: #1e293b;
   background: #ffffff;
   outline: none;
@@ -230,7 +230,7 @@
 }
 
 .filtroInfo {
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
   color: #475569;
   padding-bottom: 0.55rem;
 }
@@ -242,7 +242,7 @@
   border: 1px solid #cbd5e1;
   border-radius: 8px;
   padding: 0.5rem 0.85rem;
-  font-size: 0.8rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
   cursor: pointer;
 }
@@ -255,7 +255,7 @@
   padding: 0.5rem 0.7rem;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   color: #1e293b;
   background: #ffffff;
   outline: none;
@@ -280,7 +280,7 @@
   border: none;
   border-radius: 8px;
   padding: 0.6rem 1.1rem;
-  font-size: 0.875rem;
+  font-size: var(--fs-texto);
   font-weight: 600;
   cursor: pointer;
   transition: background-color 0.15s;
@@ -291,7 +291,7 @@
 }
 
 .exportCaret {
-  font-size: 0.7rem;
+  font-size: var(--fs-rotulo);
 }
 
 .exportMenu {
@@ -315,7 +315,7 @@
   border: none;
   padding: 0.6rem 0.8rem;
   border-radius: 6px;
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
   color: #334155;
   cursor: pointer;
 }
@@ -332,7 +332,7 @@
 
 .buscaLabel {
   display: block;
-  font-size: 0.85rem;
+  font-size: var(--fs-texto);
   font-weight: 700;
   color: #334155;
   margin-bottom: 0.5rem;
@@ -350,7 +350,7 @@
   padding: 0.65rem 2rem 0.65rem 0.85rem;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
-  font-size: 0.9rem;
+  font-size: var(--fs-texto);
   color: #1e293b;
   background-color: #ffffff;
   outline: none;
@@ -366,7 +366,7 @@
 .arrowIcon {
   position: absolute;
   right: 0.85rem;
-  font-size: 0.75rem;
+  font-size: var(--fs-rotulo);
   color: #64748b;
   cursor: pointer;
   user-select: none;
@@ -395,7 +395,7 @@
 .patientTableDropdown {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.825rem;
+  font-size: var(--fs-texto);
   text-align: left;
 }
 
