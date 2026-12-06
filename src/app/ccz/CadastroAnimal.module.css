@@ -73,12 +73,15 @@
   margin-top: 0;
 }
 
+/* Bloco cinza que agrupa os campos. Sem `margin-top`: o respiro até as abas
+   já vem do `gap` do container (.leishWrapper, 1.5rem) — como em Pacientes,
+   o bloco fica a 16px do separador, não a 40px. */
 .camposBloco {
   background-color: #f8fafc;
   border: 1px solid #e2e8f0;
   border-radius: 10px;
   padding: 1.25rem;
-  margin-top: 1rem;
+  margin-top: 0;
 }
 
 /* GRID DE CAMPOS (12 colunas) */
