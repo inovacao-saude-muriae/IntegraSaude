@@ -699,6 +699,32 @@
   grid-column: 1 / -1;
 }
 
+/* Especialidade e Procedimento dividem a linha seguinte: 3 colunas não se
+   dividem ao meio, então cada um ocupa 2 de 6 (2fr + 2fr + 2fr vazio) — o
+   campo fica com a largura de meia linha, sem buraco no meio do bloco. */
+.gridProcesso:has(> .colMetade) {
+  grid-template-columns: repeat(6, 1fr);
+}
+
+/* Os três primeiros campos continuam com 1/3 da largura (2 de 6 colunas). */
+.gridProcesso:has(> .colMetade) > .fieldGroup:not(.colMetade) {
+  grid-column: span 2;
+}
+
+.gridProcesso > .colMetade {
+  grid-column: span 3;
+}
+
+@media (max-width: 900px) {
+  .gridProcesso:has(> .colMetade) {
+    grid-template-columns: 1fr;
+  }
+
+  .gridProcesso > .colMetade {
+    grid-column: 1 / -1;
+  }
+}
+
 /* Situação do processo na tabela de resultados */
 .statusAtivo,
 .statusInativo {

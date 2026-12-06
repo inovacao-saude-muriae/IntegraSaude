@@ -460,6 +460,8 @@ export default function ProcessosJudiciaisPage({
                 especialidade e procedimento; justificativa quando Inativo. */}
             <div className={styles.cardSection}>
               <h3 className={`${styles.sectionHeaderTitle} ${styles.tituloSecao}`}>INFORMAÇÕES DO PROCESSO</h3>
+              {/* Mesma distribuição do bloco da Farmácia Judicial: Pasta,
+                  Número e Status na primeira linha (3 colunas iguais). */}
               <div className={styles.gridProcesso}>
                 <div className={styles.fieldGroup}>
                   <label>Número do Processo *</label>
@@ -525,7 +527,7 @@ export default function ProcessosJudiciaisPage({
                   </span>
                 </div>
 
-                <div className={styles.fieldGroup}>
+                <div className={`${styles.fieldGroup} ${styles.colMetade}`}>
                   <label>Especialidade *</label>
                   <select
                     value={form.especialidadeId}
@@ -544,7 +546,7 @@ export default function ProcessosJudiciaisPage({
                   </span>
                 </div>
 
-                <div className={styles.fieldGroup}>
+                <div className={`${styles.fieldGroup} ${styles.colMetade}`}>
                   <label>Procedimento</label>
                   <select
                     value={form.procedimentoId}
