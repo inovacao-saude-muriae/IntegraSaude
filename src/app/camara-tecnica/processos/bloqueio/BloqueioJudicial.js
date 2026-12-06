@@ -687,21 +687,25 @@ export default function BloqueioJudicial({
                       />
                     </div>
                   </div>
+                </div>
 
-                  <div className={consultaStyles.filtrosAcoes}>
-                    <button type="submit" className={consultaStyles.btnPrimario} disabled={consultando}>
-                      <Filter size={16} strokeWidth={2.5} aria-hidden="true" />
-                      {consultando ? "Filtrando…" : "Filtrar"}
-                    </button>
-                    <button
-                      type="button"
-                      className={consultaStyles.btnGhost}
-                      onClick={limparFiltros}
-                      disabled={consultando}
-                    >
-                      Limpar filtros
-                    </button>
-                  </div>
+                {/* Separador entre os campos e a linha de ações (mesmo padrão
+                    da Consulta de Processos e da Farmácia Judicial). */}
+                <div className={consultaStyles.separadorFiltros} />
+
+                <div className={consultaStyles.filtrosAcoes}>
+                  <button type="submit" className={consultaStyles.btnPrimario} disabled={consultando}>
+                    <Filter size={16} strokeWidth={2.5} aria-hidden="true" />
+                    {consultando ? "Filtrando…" : "Filtrar"}
+                  </button>
+                  <button
+                    type="button"
+                    className={consultaStyles.btnGhost}
+                    onClick={limparFiltros}
+                    disabled={consultando}
+                  >
+                    Limpar filtros
+                  </button>
                 </div>
               </form>
 
