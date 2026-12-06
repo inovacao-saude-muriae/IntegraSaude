@@ -37,11 +37,7 @@ export default function LeishmanioseTab({
           className={`paginaAba ${aba === "CONSULTAR" ? "paginaAbaAtiva" : ""}`}
           onClick={() => setAba("CONSULTAR")}
         >
-          <Search
-            size={16}
-            style={{ marginRight: "0.5rem" }}
-            aria-hidden="true"
-          />
+          <Search size={16} aria-hidden="true" />
           Consultar Registros
         </button>
       </div>
