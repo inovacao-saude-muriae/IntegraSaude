@@ -594,18 +594,11 @@
   color: #64748b;
 }
 /* Separador entre o período e a linha de ações. */
+/* Separador entre os campos e a linha de ações: só o traço; o respiro vem do
+   `gap` do card, para não somar margem com padding. */
 .separadorFiltros {
   margin: 1rem 0 0.75rem;
   border-top: 1px solid #e2e8f0;
-}
-
-/* Linha 3: ações alinhadas à direita, fora do grid dos campos. */
-.acoesFiltros {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.5rem;
 }
 
 /* Campos do card seguem o container de identificação. */
@@ -679,11 +672,11 @@
   .colStatus,
   .colBairro,
   .colPeriodoCadastro,
-  .colFiltroVazio,
-  .gridFiltros > .filtrosAcoes {
+  .colFiltroVazio {
     grid-column: span 12;
   }
-  .gridFiltros > .filtrosAcoes { justify-content: flex-start; }
+  /* Em tela estreita as ações continuam fora do grid, alinhadas à esquerda. */
+  .cardFiltros .filtrosAcoes { justify-content: flex-start; }
 }
 
 /* ── ALINHAMENTO ÚNICO DOS FILTROS ─────────────────────────────────────────
@@ -812,20 +805,17 @@
   color: #64748b;
 }
 
-/* Ações na MESMA linha do período (alinhadas com os campos). */
-.gridFiltros > .filtrosAcoes {
+/* Linha de ações: FORA do grid, abaixo do separador, alinhada à direita —
+   mesmo padrão da Consulta da Farmácia Judicial. */
+.cardFiltros .filtrosAcoes {
   display: flex;
-  flex-direction: row;
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: 0.5rem;
-  grid-template-rows: none;
-  padding-top: calc(var(--filtro-rotulo-altura) + var(--filtro-rotulo-gap));
-  align-self: end;
 }
 
-.gridFiltros > .filtrosAcoes button {
+.cardFiltros .filtrosAcoes button {
   height: var(--filtro-altura);
   min-height: var(--filtro-altura);
   padding: 0 1.1rem;
