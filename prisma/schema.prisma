@@ -169,7 +169,9 @@ model Medico {
 
 model Ubs {
   id        Int           @id @default(autoincrement())
-  cnes      String        @unique @db.VarChar(45)
+  // CNES NÃO é único: a mesma unidade pode ser cadastrada mais de uma vez
+  // (mesmo CNES e mesmo nome). O identificador é o `id`.
+  cnes      String        @db.VarChar(45)
   nome      String        @db.VarChar(150)
   ativo     Boolean       @default(true)
   createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)

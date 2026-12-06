@@ -30,12 +30,19 @@ function normalizarNome(valor) {
   return normalizarNomeCaixaAlta(valor);
 }
 
-/** Valida e classifica as linhas recebidas do cliente. */
+/**
+ * Valida e classifica as linhas recebidas do cliente.
+ * CNES repetido NÃO é impedimento: a mesma unidade pode ser cadastrada mais
+ * de uma vez. A comparação com o que já existe é feita por CNES + nome — a
+ * combinação idêntica é marcada como já cadastrada (reimportação do mesmo
+ * arquivo não duplica), e um CNES igual com nome diferente entra como nova.
+ */
 async function classificar(linhas) {
   const registros = Array.isArray(linhas) ? linhas : [];
   const existentes = await prisma.ubs.findMany({ select: { id: true, cnes: true, nome: true } });
+  const chave = (cnes, nome) => `${normalizarCnes(cnes)}|${String(nome ?? "").trim().toUpperCase()}`;
   const mapaExistentes = new Map(
-    existentes.map((u) => [normalizarCnes(u.cnes), u]),
+    existentes.map((u) => [chave(u.cnes, u.nome), u]),
   );
 
   const vistos = new Map();
@@ -55,13 +62,14 @@ async function classificar(linhas) {
     let detalhe = problemas.join(" ");
 
     if (situacao === "NOVO") {
-      const anterior = vistos.get(cnes);
+      const k = chave(cnes, nome);
+      const anterior = vistos.get(k);
       if (anterior) {
         situacao = "DUPLICADO";
-        detalhe = `CNES ${cnes} repetido no arquivo (linha ${anterior}).`;
+        detalhe = `Mesma unidade (CNES ${cnes} e nome) repetida no arquivo (linha ${anterior}).`;
       } else {
-        vistos.set(cnes, numeroLinha);
-        const existente = mapaExistentes.get(cnes);
+        vistos.set(k, numeroLinha);
+        const existente = mapaExistentes.get(k);
         if (existente) {
           situacao = "EXISTENTE";
           detalhe = `Já cadastrada: ${existente.nome}.`;
@@ -96,9 +104,10 @@ export async function analisarImportacaoUbs(linhas) {
 }
 
 /**
- * Grava somente as unidades NOVAS e válidas, em lotes. Idempotente: o CNES é
- * único, então reimportar o mesmo arquivo não duplica e nunca sobrescreve o
- * nome de uma unidade já cadastrada.
+ * Grava somente as unidades NOVAS e válidas, em lotes. Idempotente pela
+ * combinação CNES + nome: reimportar o mesmo arquivo não duplica e nunca
+ * sobrescreve o nome de uma unidade já cadastrada. CNES repetido é aceito —
+ * duas linhas com o mesmo CNES e nomes diferentes entram como duas unidades.
  */
 export async function importarUbs(linhas) {
   try {
@@ -113,7 +122,6 @@ export async function importarUbs(linhas) {
       const lote = novos.slice(i, i + LOTE);
       const resultado = await prisma.ubs.createMany({
         data: lote.map((r) => ({ cnes: r.cnes, nome: r.nome })),
-        skipDuplicates: true,
       });
       inseridos += resultado.count;
       ignorados += lote.length - resultado.count;
