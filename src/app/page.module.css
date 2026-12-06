@@ -1,7 +1,7 @@
 /* ==================== HOMEPAGE CONTAINER ==================== */
 .homeContainer {
   padding: 2.5rem 1.5rem;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: inherit;
   max-width: 1400px;
   margin: 0 auto;
   min-height: 80vh;
@@ -10,7 +10,7 @@
 /* Container Principal (legacy - manter para compatibilidade) */
 .container {
   padding: 1.5rem;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: inherit;
   max-width: 1400px;
   margin: 0 auto;
 }

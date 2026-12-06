@@ -36,7 +36,7 @@
 }
 
 .cadCardSubtitle {
-  font-size: 0.83rem;
+  font-size: var(--fs-rotulo);
   color: #64748b;
 }
 
@@ -113,7 +113,7 @@
 .cadDropdownTabela {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.825rem;
+  font-size: var(--fs-rotulo);
   text-align: left;
 }
 
@@ -186,7 +186,7 @@
 }
 
 .cadFormSecaoTopo h4 {
-  font-size: 0.85rem;
+  font-size: var(--fs-titulo-secao);
   font-weight: 700;
   color: #334155;
   text-transform: uppercase;
@@ -207,7 +207,7 @@
 }
 
 .cadCampo label {
-  font-size: 0.83rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   color: #475569;
 }
@@ -241,7 +241,7 @@
 }
 
 .cadCampoDica {
-  font-size: 0.78rem;
+  font-size: var(--fs-rotulo);
   color: #64748b;
   margin: 0;
 }
@@ -362,7 +362,7 @@
 
 .cadSubordinadoNome {
   color: #64748b;
-  font-size: 0.8rem;
+  font-size: var(--fs-texto);
 }
 
 /* Espaçamento extra entre grupos diferentes. */
@@ -402,7 +402,7 @@
   border: 1px solid transparent;
   padding: 0.35rem 0.75rem;
   border-radius: 6px;
-  font-size: 0.78rem;
+  font-size: var(--fs-rotulo);
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
@@ -465,7 +465,7 @@
 }
 
 .cadFiltroSituacao label {
-  font-size: 0.83rem;
+  font-size: var(--fs-rotulo);
   font-weight: 600;
   color: #475569;
   white-space: nowrap;
@@ -506,7 +506,7 @@
 .cadTabela th {
   background-color: #f8fafc;
   color: #475569;
-  font-size: 0.78rem;
+  font-size: var(--fs-rotulo);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -890,7 +890,7 @@
 
   .paginaAba {
     padding: 0 0.85rem;
-    font-size: 0.82rem;
+    font-size: var(--fs-rotulo);
   }
 }
 

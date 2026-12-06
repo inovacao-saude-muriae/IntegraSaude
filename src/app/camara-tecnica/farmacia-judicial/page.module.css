@@ -1,6 +1,6 @@
 .container {
   width: 100%;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: inherit;
   color: #1e293b;
 }
 

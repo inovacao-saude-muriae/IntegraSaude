@@ -69,6 +69,13 @@
   --fs-titulo-secao: 0.875rem; /* título de bloco/seção dentro do card */
   --fs-titulo-card: 1.05rem;   /* título do card e do painel */
   --fs-titulo-pagina: 1.5rem;  /* h1 de página */
+
+  /* ── Fonte: FONTE ÚNICA ──────────────────────────────────────────────────
+     Pilha do sistema. input/select/textarea/button NÃO herdam a fonte do
+     body no navegador (caem em Arial), então a pilha também é aplicada a
+     eles em globals.css — assim o campo tem o mesmo desenho do rótulo. */
+  --fonte-sistema: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto,
+    'Helvetica Neue', Helvetica, Arial, sans-serif;
 }
 
 * {
@@ -78,11 +85,23 @@
 }
 
 body {
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  /* Pilha unica do sistema: todo modulo herda daqui. Arial e Helvetica entram
+     explicitamente porque input/select/textarea nao herdam a fonte do body no
+     navegador (caem em Arial) e ficariam com desenho diferente do resto. */
+  font-family: var(--fonte-sistema);
   background-color: var(--bg-main);
   color: var(--text-main);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+}
+
+/* Campos e botões não herdam a fonte do body: recebem a mesma pilha do sistema
+   para não cair em Arial (que muda o desenho e a largura do texto). */
+input,
+select,
+textarea,
+button {
+  font-family: var(--fonte-sistema);
 }
 
 /* Compensação para o Header fixo de 60px + respiro das páginas */
