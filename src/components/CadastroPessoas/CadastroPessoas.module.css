@@ -14,11 +14,14 @@
 }
 
 /* CARDS */
+/* Card único do cadastro — MESMA medida do container das outras telas de
+   cadastro do sistema (Médicos, Medicamentos, UBS, Serviços): raio 12px e
+   padding 24px, para o botão "Adicionar novo" ficar a 25px da borda. */
 .card {
   background-color: #ffffff;
   border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  padding: 1.1rem 1.25rem;
+  border-radius: 12px;
+  padding: 1.5rem;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
 }
 
