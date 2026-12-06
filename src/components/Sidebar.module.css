@@ -110,6 +110,14 @@
   margin-bottom: 2px;
 }
 
+/* Recolhida: traço entre um módulo e o seguinte, na largura útil da barra. */
+.sectionSeparator {
+  height: 1px;
+  margin: 8px 12px;
+  background: #ffffff33;
+  flex-shrink: 0;
+}
+
 /* 4. BOTÃO / LINK DE ITEM PRINCIPAL */
 .menuItemBtn {
   display: flex;

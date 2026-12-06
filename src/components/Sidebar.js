@@ -1370,6 +1370,11 @@ function MenuRender({ menuSections, isOpen, onClose, onCompactChange }) {
                   </div>
                 );
               })}
+              {/* Recolhida, os módulos ficam lado a lado como ícones e a
+                  hierarquia some: um traço entre seções devolve a separação. */}
+              {compact && sIdx < menuSections.length - 1 && (
+                <div className={styles.sectionSeparator} aria-hidden="true" />
+              )}
             </div>
           );
         })}
