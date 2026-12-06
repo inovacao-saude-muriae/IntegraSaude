@@ -343,6 +343,41 @@
   border-left: 0;
 }
 
+/* ── Recolhida: SÓ ícones ──────────────────────────────────────────────────
+   Os níveis 2 e 3 continuam renderizados quando o grupo está aberto. Sem
+   estas regras o texto de cada item transbordava a barra de 76px e aparecia
+   fora dela (a sidebar "não fechava"). Aqui o rótulo some e o item vira um
+   quadrado de 40px centrado, igual ao ícone do nível 1. */
+.sidebarCompact .subMenuList,
+.sidebarCompact .nestedMenuList,
+.sidebarCompact .nivel3List {
+  align-items: center;
+}
+
+.sidebarCompact .subMenuItemLink,
+.sidebarCompact .nestedBtn,
+.sidebarCompact .nivel3Btn {
+  justify-content: center;
+  gap: 0;
+  width: 40px;
+  min-height: 40px;
+  margin-inline: auto;
+  padding: 8px;
+}
+
+.sidebarCompact .subItemContent {
+  flex: 0 0 auto;
+  justify-content: center;
+  gap: 0;
+  /* O rótulo é texto solto dentro do span: font-size 0 o esconde sem precisar
+     de markup novo; o ícone tem tamanho próprio e continua visível. */
+  font-size: 0;
+}
+
+.sidebarCompact .subItemContent .subItemIcon {
+  opacity: 1;
+}
+
 .nestedBtnOpen {
   color: #c6fff1;
   font-weight: 600;
@@ -353,6 +388,10 @@
   list-style: none;
   margin: 4px 0;
   padding: 0;
+}
+
+.sidebarCompact .menuSeparator {
+  margin-inline: 8px;
 }
 
 .menuSeparator hr,
