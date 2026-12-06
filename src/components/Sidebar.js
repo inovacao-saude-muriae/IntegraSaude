@@ -450,7 +450,11 @@ function subIcon(nome = "") {
     return svg(<><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6" /><path d="M12 12v6" /><path d="M9 15h6" /></>);
 
   // ── CCZ ──────────────────────────────────────────────────────────────────
-  if (n.includes("denúncia") || n.includes("denuncia") || n.includes("agressivo") || n.includes("doente") || n.includes("zoonoses"))
+  // Zoonoses: vírus (agente da doença) — distinto do triângulo das denúncias.
+  if (n.includes("zoonoses"))
+    return svg(<><circle cx="12" cy="12" r="4" /><path d="M12 2v3" /><path d="M12 19v3" /><path d="M2 12h3" /><path d="M19 12h3" /><path d="m4.9 4.9 2.1 2.1" /><path d="m17 17 2.1 2.1" /><path d="m19.1 4.9-2.1 2.1" /><path d="m7 17-2.1 2.1" /></>);
+  // Denúncias (e seus subtipos): triângulo de alerta.
+  if (n.includes("denúncia") || n.includes("denuncia") || n.includes("agressivo") || n.includes("doente"))
     return svg(<><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" /><path d="M12 9v4" /><path d="M12 17h.01" /></>);
   if (n.includes("esporotricose") || n.includes("leishmaniose") || n.includes("ficha grs") || n.includes("fiscalização") || n.includes("fiscalizacao"))
     return svg(<><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M9 3v2h6V3" /><path d="M8 11h8" /><path d="M8 15h5" /></>);
