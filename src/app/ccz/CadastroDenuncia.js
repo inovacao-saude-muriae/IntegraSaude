@@ -175,166 +175,115 @@ export default function CadastroDenuncia({ tipo = "AGRESSIVO", onSalvo }) {
     <div className={styles.container}>
       {erro && <div className={styles.alertErro}>{erro}</div>}
 
-      <div className={styles.formContainer}>
+      <div className={styles.camposBloco}>
         <form onSubmit={handleSubmit}>
-          {/* Grid Animal + Tutor */}
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem", marginBottom: "1.5rem" }}>
-            {/* Animal (opcional) */}
-            <div>
-              <label
-                htmlFor="animalNome"
-                style={{ display: "block", marginBottom: "0.5rem", fontWeight: "500", color: "#334155" }}
-              >
-                Animal
-              </label>
-              <div style={{ display: "flex", gap: "0.5rem", alignItems: "flex-start" }}>
-                <div style={{ position: "relative", flex: 1 }} ref={animaisDropRef}>
-                  <div className={styles.inputWrapperWithIcon}>
-                    <input
-                      id="animalNome"
-                      type="text"
-                      value={animalNome}
-                      onChange={(e) => buscarAnimal(e.target.value)}
-                      placeholder="Digite o nome ou ID"
-                      style={{
-                        width: "100%",
-                        padding: "0.6rem 0.85rem",
-                        border: "1px solid #cbd5e1",
-                        borderRadius: "8px",
-                        fontSize: "0.875rem",
-                      }}
-                    />
-                    <span className={styles.arrowIcon}>{animaisDropAberto ? "▲" : "▼"}</span>
-                  </div>
+          {/* ── ANIMAL ─────────────────────────────────────────────────── */}
+          <div className={styles.formSectionTitle}>Animal</div>
 
-                  {animaisDropAberto && (
-                    <div className={styles.tableDropdownMenu}>
-                      <div className={styles.tableContainerScroll}>
-                        <table className={styles.patientTableDropdown}>
-                          <thead>
+          <div className={styles.grid}>
+            <div className={`${styles.field} ${styles.colAnimalDenuncia}`}>
+              <label htmlFor="animalNome">Animal</label>
+              <div
+                className={styles.inputWrapperWithIcon}
+                ref={animaisDropRef}
+              >
+                <input
+                  id="animalNome"
+                  type="text"
+                  value={animalNome}
+                  onChange={(e) => buscarAnimal(e.target.value)}
+                  placeholder="Digite o nome ou ID"
+                  autoComplete="off"
+                />
+                <span className={styles.arrowIcon}>
+                  {animaisDropAberto ? "▲" : "▼"}
+                </span>
+
+                {animaisDropAberto && (
+                  <div className={styles.tableDropdownMenu}>
+                    <div className={styles.tableContainerScroll}>
+                      <table className={styles.patientTableDropdown}>
+                        <thead>
+                          <tr>
+                            <th>ID</th>
+                            <th>Nome</th>
+                            <th>Espécie</th>
+                            <th>Tutor</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {animaisBuscando ? (
                             <tr>
-                              <th>ID</th>
-                              <th>Nome</th>
-                              <th>Espécie</th>
-                              <th>Tutor</th>
+                              <td colSpan="4" className={styles.noDataTd}>
+                                Buscando...
+                              </td>
                             </tr>
-                          </thead>
-                          <tbody>
-                            {animaisBuscando ? (
-                              <tr>
-                                <td colSpan="4" className={styles.noDataTd}>
-                                  Buscando...
-                                </td>
+                          ) : animaisResultados.length === 0 ? (
+                            <tr>
+                              <td colSpan="4" className={styles.noDataTd}>
+                                Nenhum animal encontrado
+                              </td>
+                            </tr>
+                          ) : (
+                            animaisResultados.map((animal) => (
+                              <tr
+                                key={animal.id}
+                                onMouseDown={(e) => {
+                                  e.preventDefault();
+                                  selecionarAnimal(animal);
+                                }}
+                              >
+                                <td>{animal.id}</td>
+                                <td className={styles.boldName}>{animal.nome}</td>
+                                <td>{animal.especie}</td>
+                                <td>{animal.tutorNome}</td>
                               </tr>
-                            ) : animaisResultados.length === 0 ? (
-                              <tr>
-                                <td colSpan="4" className={styles.noDataTd}>
-                                  Nenhum animal encontrado
-                                </td>
-                              </tr>
-                            ) : (
-                              animaisResultados.map((animal) => (
-                                <tr key={animal.id} onClick={() => selecionarAnimal(animal)}>
-                                  <td>{animal.id}</td>
-                                  <td className={styles.boldName}>{animal.nome}</td>
-                                  <td>{animal.especie}</td>
-                                  <td>{animal.tutorNome}</td>
-                                </tr>
-                              ))
-                            )}
-                          </tbody>
-                        </table>
-                      </div>
+                            ))
+                          )}
+                        </tbody>
+                      </table>
                     </div>
-                  )}
-                </div>
-                {form.animalId && (
-                  <button
-                    type="button"
-                    onClick={limparAnimal}
-                    style={{
-                      padding: "0.6rem 0.85rem",
-                      backgroundColor: "#fee2e2",
-                      color: "#991b1b",
-                      border: "1px solid #fecaca",
-                      borderRadius: "8px",
-                      fontSize: "0.875rem",
-                      fontWeight: "600",
-                      cursor: "pointer",
-                      whiteSpace: "nowrap",
-                    }}
-                  >
-                    Limpar
-                  </button>
+                  </div>
                 )}
               </div>
             </div>
 
-            {/* Tutor (exibido quando animal selecionado tem tutor) */}
-            <div>
-              <label
-                style={{ display: "block", marginBottom: "0.5rem", fontWeight: "500", color: "#334155" }}
-              >
-                Tutor
-              </label>
+            <div className={`${styles.field} ${styles.colTutorDenuncia}`}>
+              <label>Tutor</label>
               {tutorInfo ? (
-                <div
-                  style={{
-                    padding: "0.6rem 0.85rem",
-                    border: "1px solid #cbd5e1",
-                    borderRadius: "8px",
-                    backgroundColor: "#f8fafc",
-                    minHeight: "38px",
-                    display: "flex",
-                    alignItems: "center",
-                  }}
-                >
-                  <div>
-                    <div style={{ fontSize: "0.875rem", fontWeight: "600", color: "#1e293b" }}>
-                      {tutorInfo.nome}
-                    </div>
-                    {tutorInfo.cpf && (
-                      <div style={{ fontSize: "0.75rem", color: "#64748b", marginTop: "2px" }}>
-                        CPF: {tutorInfo.cpf}
-                      </div>
-                    )}
-                  </div>
+                <div className={styles.valorSomenteLeitura}>
+                  <div className={styles.valorNome}>{tutorInfo.nome}</div>
+                  {tutorInfo.cpf && (
+                    <div className={styles.valorApoio}>CPF: {tutorInfo.cpf}</div>
+                  )}
                 </div>
               ) : (
-                <div
-                  style={{
-                    padding: "0.6rem 0.85rem",
-                    border: "1px dashed #cbd5e1",
-                    borderRadius: "8px",
-                    backgroundColor: "#f8fafc",
-                    color: "#94a3b8",
-                    fontSize: "0.875rem",
-                    minHeight: "38px",
-                    display: "flex",
-                    alignItems: "center",
-                  }}
-                >
+                <div className={styles.valorVazio}>
                   Selecione um animal com tutor
                 </div>
               )}
-              <p style={{ fontSize: "0.75rem", color: "#64748b", marginTop: "0.25rem" }}>
-                Carregado automaticamente do animal
-              </p>
             </div>
+
+            {form.animalId && (
+              <div className={`${styles.field} ${styles.colAcaoDenuncia}`}>
+                <label>&nbsp;</label>
+                <button
+                  type="button"
+                  className={styles.btnLimpar}
+                  onClick={limparAnimal}
+                >
+                  Limpar
+                </button>
+              </div>
+            )}
           </div>
 
+          {/* ── LOCALIZAÇÃO ────────────────────────────────────────────── */}
           <div className={styles.formSectionTitle}>Localização</div>
 
-          {/* Grid de Endereço */}
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 2fr", gap: "1rem", marginBottom: "1.5rem" }}>
-            {/* CEP */}
-            <div>
-              <label
-                htmlFor="cep"
-                style={{ display: "block", marginBottom: "0.5rem", fontWeight: "500", color: "#334155" }}
-              >
-                CEP
-              </label>
+          <div className={styles.grid}>
+            <div className={`${styles.field} ${styles.colSm}`}>
+              <label htmlFor="cep">CEP</label>
               <input
                 id="cep"
                 type="text"
@@ -343,184 +292,86 @@ export default function CadastroDenuncia({ tipo = "AGRESSIVO", onSalvo }) {
                 onChange={handleCepChange}
                 placeholder="00000-000"
                 maxLength={9}
-                style={{
-                  width: "100%",
-                  padding: "0.6rem 0.85rem",
-                  border: "1px solid #cbd5e1",
-                  borderRadius: "8px",
-                  fontSize: "0.875rem",
-                }}
               />
-              {cepLoading && (
-                <p style={{ fontSize: "0.75rem", color: "#64748b", marginTop: "0.25rem" }}>
-                  Buscando endereço...
-                </p>
-              )}
-              {cepErro && (
-                <p style={{ fontSize: "0.75rem", color: "#dc2626", marginTop: "0.25rem" }}>
-                  {cepErro}
-                </p>
-              )}
+              {cepLoading && <p className={styles.hint}>Buscando endereço...</p>}
+              {cepErro && <p className={styles.hintErro}>{cepErro}</p>}
             </div>
 
-            {/* Bairro */}
-            <div>
-              <label
-                htmlFor="bairro"
-                style={{ display: "block", marginBottom: "0.5rem", fontWeight: "500", color: "#334155" }}
-              >
-                Bairro
-              </label>
+            <div className={`${styles.field} ${styles.colMd}`}>
+              <label htmlFor="bairro">Bairro</label>
               <input
                 id="bairro"
                 type="text"
                 name="bairro"
                 value={form.bairro}
                 onChange={handleChange}
-                style={{
-                  width: "100%",
-                  padding: "0.6rem 0.85rem",
-                  border: "1px solid #cbd5e1",
-                  borderRadius: "8px",
-                  fontSize: "0.875rem",
-                }}
+                placeholder="Bairro"
               />
             </div>
-          </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr", gap: "1rem", marginBottom: "1.5rem" }}>
-            {/* Logradouro */}
-            <div>
-              <label
-                htmlFor="logradouro"
-                style={{ display: "block", marginBottom: "0.5rem", fontWeight: "500", color: "#334155" }}
-              >
-                Logradouro / Rua
-              </label>
+            <div className={`${styles.field} ${styles.colLg}`}>
+              <label htmlFor="logradouro">Logradouro / Rua</label>
               <input
                 id="logradouro"
                 type="text"
                 name="logradouro"
                 value={form.logradouro}
                 onChange={handleChange}
-                style={{
-                  width: "100%",
-                  padding: "0.6rem 0.85rem",
-                  border: "1px solid #cbd5e1",
-                  borderRadius: "8px",
-                  fontSize: "0.875rem",
-                }}
+                placeholder="Rua, avenida..."
               />
             </div>
 
-            {/* Número */}
-            <div>
-              <label
-                htmlFor="numero"
-                style={{ display: "block", marginBottom: "0.5rem", fontWeight: "500", color: "#334155" }}
-              >
-                Número
-              </label>
+            <div className={`${styles.field} ${styles.colSm}`}>
+              <label htmlFor="numero">Número</label>
               <input
                 id="numero"
                 type="text"
                 name="numero"
                 value={form.numero}
                 onChange={handleChange}
-                style={{
-                  width: "100%",
-                  padding: "0.6rem 0.85rem",
-                  border: "1px solid #cbd5e1",
-                  borderRadius: "8px",
-                  fontSize: "0.875rem",
-                }}
+                placeholder="Nº"
               />
             </div>
 
-            {/* Complemento */}
-            <div>
-              <label
-                htmlFor="complemento"
-                style={{ display: "block", marginBottom: "0.5rem", fontWeight: "500", color: "#334155" }}
-              >
-                Complemento
-              </label>
+            <div className={`${styles.field} ${styles.colMd}`}>
+              <label htmlFor="complemento">Complemento</label>
               <input
                 id="complemento"
                 type="text"
                 name="complemento"
                 value={form.complemento}
                 onChange={handleChange}
-                style={{
-                  width: "100%",
-                  padding: "0.6rem 0.85rem",
-                  border: "1px solid #cbd5e1",
-                  borderRadius: "8px",
-                  fontSize: "0.875rem",
-                }}
+                placeholder="Apto, bloco..."
               />
             </div>
-          </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 0.5fr 2.5fr", gap: "1rem", marginBottom: "1.5rem" }}>
-            {/* Cidade */}
-            <div>
-              <label
-                htmlFor="cidade"
-                style={{ display: "block", marginBottom: "0.5rem", fontWeight: "500", color: "#334155" }}
-              >
-                Cidade
-              </label>
+            <div className={`${styles.field} ${styles.colMd}`}>
+              <label htmlFor="cidade">Cidade</label>
               <input
                 id="cidade"
                 type="text"
                 name="cidade"
                 value={form.cidade}
                 onChange={handleChange}
-                style={{
-                  width: "100%",
-                  padding: "0.6rem 0.85rem",
-                  border: "1px solid #cbd5e1",
-                  borderRadius: "8px",
-                  fontSize: "0.875rem",
-                }}
+                placeholder="Cidade"
               />
             </div>
 
-            {/* UF */}
-            <div>
-              <label
-                htmlFor="uf"
-                style={{ display: "block", marginBottom: "0.5rem", fontWeight: "500", color: "#334155" }}
-              >
-                UF
-              </label>
+            <div className={`${styles.field} ${styles.colXs}`}>
+              <label htmlFor="uf">UF</label>
               <input
                 id="uf"
                 type="text"
                 name="uf"
                 value={form.uf}
                 onChange={handleChange}
+                placeholder="UF"
                 maxLength={2}
-                style={{
-                  width: "100%",
-                  padding: "0.6rem 0.85rem",
-                  border: "1px solid #cbd5e1",
-                  borderRadius: "8px",
-                  fontSize: "0.875rem",
-                  textTransform: "uppercase",
-                }}
               />
             </div>
 
-            {/* Ponto de Referência */}
-            <div>
-              <label
-                htmlFor="pontoReferencia"
-                style={{ display: "block", marginBottom: "0.5rem", fontWeight: "500", color: "#334155" }}
-              >
-                Ponto de Referência
-              </label>
+            <div className={`${styles.field} ${styles.colLg}`}>
+              <label htmlFor="pontoReferencia">Ponto de referência</label>
               <input
                 id="pontoReferencia"
                 type="text"
@@ -528,29 +379,16 @@ export default function CadastroDenuncia({ tipo = "AGRESSIVO", onSalvo }) {
                 value={form.pontoReferencia}
                 onChange={handleChange}
                 placeholder="Próximo ao mercado X..."
-                style={{
-                  width: "100%",
-                  padding: "0.6rem 0.85rem",
-                  border: "1px solid #cbd5e1",
-                  borderRadius: "8px",
-                  fontSize: "0.875rem",
-                }}
               />
             </div>
           </div>
 
+          {/* ── INFORMAÇÕES DO INCIDENTE ───────────────────────────────── */}
           <div className={styles.formSectionTitle}>Informações do Incidente</div>
 
-          {/* Descrição do Cão e Causou Risco lado a lado */}
-          <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: "1rem", marginBottom: "1.5rem" }}>
-            {/* Descrição do Cão */}
-            <div>
-              <label
-                htmlFor="descricaoCao"
-                style={{ display: "block", marginBottom: "0.5rem", fontWeight: "500", color: "#334155" }}
-              >
-                {rotulos.descricao}
-              </label>
+          <div className={styles.grid}>
+            <div className={`${styles.field} ${styles.colLg}`}>
+              <label htmlFor="descricaoCao">{rotulos.descricao} </label>
               <input
                 id="descricaoCao"
                 type="text"
@@ -559,94 +397,42 @@ export default function CadastroDenuncia({ tipo = "AGRESSIVO", onSalvo }) {
                 onChange={handleChange}
                 required
                 placeholder={rotulos.descricaoPlaceholder}
-                style={{
-                  width: "100%",
-                  padding: "0.6rem 0.85rem",
-                  border: "1px solid #cbd5e1",
-                  borderRadius: "8px",
-                  fontSize: "0.875rem",
-                }}
               />
             </div>
 
-            {/* Cão mordeu/causou risco */}
-            <div>
-              <label
-                htmlFor="causouRisco"
-                style={{ display: "block", marginBottom: "0.5rem", fontWeight: "500", color: "#334155" }}
-              >
-                Cão mordeu/causou risco? *
-              </label>
+            <div className={`${styles.field} ${styles.colSm}`}>
+              <label htmlFor="causouRisco">Cão mordeu/causou risco? *</label>
               <select
                 id="causouRisco"
                 name="causouRisco"
                 value={form.causouRisco}
                 onChange={handleChange}
                 required
-                style={{
-                  width: "100%",
-                  padding: "0.6rem 0.85rem",
-                  border: "1px solid #cbd5e1",
-                  borderRadius: "8px",
-                  fontSize: "0.875rem",
-                  backgroundColor: "white",
-                }}
               >
                 <option value="Não">Não</option>
                 <option value="Sim">Sim</option>
               </select>
             </div>
+
+            <div className={`${styles.field} ${styles.colFull}`}>
+              <label htmlFor="relato">Relato *</label>
+              <textarea
+                id="relato"
+                name="relato"
+                value={form.relato}
+                onChange={handleChange}
+                required
+                rows={5}
+                placeholder="Descreva detalhadamente o que ocorreu..."
+              />
+            </div>
           </div>
 
-          {/* Relato */}
-          <div style={{ marginBottom: "1.5rem" }}>
-            <label
-              htmlFor="relato"
-              style={{ display: "block", marginBottom: "0.5rem", fontWeight: "500", color: "#334155" }}
-            >
-              Relato *
-            </label>
-            <textarea
-              id="relato"
-              name="relato"
-              value={form.relato}
-              onChange={handleChange}
-              required
-              rows={5}
-              placeholder="Descreva detalhadamente o que ocorreu..."
-              style={{
-                width: "100%",
-                padding: "0.6rem 0.85rem",
-                border: "1px solid #cbd5e1",
-                borderRadius: "8px",
-                fontSize: "0.875rem",
-                resize: "vertical",
-                fontFamily: "inherit",
-              }}
-            />
-          </div>
-
-          <div style={{ display: "flex", gap: "0.75rem", justifyContent: "flex-end" }}>
+          <div className={styles.formActions}>
             <button
               type="submit"
+              className={styles.btnPrimary}
               disabled={salvando}
-              style={{
-                backgroundColor: salvando ? "#94a3b8" : "#10b981",
-                color: "white",
-                padding: "0.75rem 2rem",
-                border: "none",
-                borderRadius: "8px",
-                cursor: salvando ? "not-allowed" : "pointer",
-                fontSize: "0.875rem",
-                fontWeight: "600",
-                transition: "background-color 0.2s ease",
-              }}
-              onMouseEnter={(e) => {
-                if (!salvando) e.target.style.backgroundColor = "#059669";
-              }}
-              onMouseLeave={(e) => {
-                if (!salvando) e.target.style.backgroundColor = "#10b981";
-              }}
             >
               {salvando ? "Salvando..." : rotulos.botao}
             </button>

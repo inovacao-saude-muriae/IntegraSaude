@@ -202,13 +202,20 @@
   margin-top: 0;
 }
 
+/* Título seguinte dentro do mesmo bloco: respiro de 1rem acima, como em
+   Pacientes e no cadastro de Animais. Sem isso o separador do título encosta
+   no campo de cima — ex.: Ponto de referência → Informações do Incidente. */
+.formSectionTitle:not(:first-of-type) {
+  margin-top: 1rem;
+}
+
 /* Bloco cinza que agrupa os campos */
 .camposBloco {
   background-color: #f8fafc;
   border: 1px solid #e2e8f0;
   border-radius: 10px;
   padding: 1.25rem;
-  margin-top: 1rem;
+  margin-top: 0;
 }
 
 /* Container do formulário de denúncia: mesmo fundo dos blocos de campos,
@@ -220,28 +227,93 @@
   padding: 1.25rem;
 }
 
-/* GRID DE CAMPOS (6 colunas) */
+/* GRID DE CAMPOS (12 colunas) — mesmo do restante do sistema. */
 .grid {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 0.6rem 0.75rem;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 0.75rem 0.9rem;
+  align-items: start;
 }
 
 .field {
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
-  grid-column: span 2;
+  gap: 0.3rem;
+  grid-column: span 3;
+  min-width: 0;
 }
 
-.colWide {
-  grid-column: span 3;
+/* Larguras proporcionais ao conteúdo (iguais às de CadastroAnimal). */
+.colXs { grid-column: span 2; }
+.colSm { grid-column: span 3; }
+.colMd { grid-column: span 4; }
+.colLg { grid-column: span 6; }
+.colFull { grid-column: 1 / -1; }
+
+/* Animal com a mesma largura das demais buscas do sistema (670px). */
+.colAnimalDenuncia {
+  grid-column: span 5;
+  width: 670px;
+  max-width: none;
+}
+.colAnimalDenuncia .inputWrapperWithIcon {
+  width: 670px;
+  max-width: none;
+}
+.colTutorDenuncia { grid-column: span 5; }
+.colAcaoDenuncia {
+  grid-column: span 2;
+  align-self: end;
 }
 
 .field label {
   font-size: var(--fs-rotulo);
   font-weight: 500;
   color: #334155;
+}
+
+/* Valor somente leitura (Tutor) no mesmo tamanho de um campo. */
+.valorSomenteLeitura,
+.valorVazio {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 2.5rem;
+  padding: 0.55rem 0.85rem;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background-color: #f8fafc;
+  font-size: var(--fs-campo);
+  box-sizing: border-box;
+}
+
+.valorVazio {
+  border-style: dashed;
+  color: #94a3b8;
+}
+
+.valorNome {
+  font-size: var(--fs-campo);
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.valorApoio {
+  font-size: var(--fs-rotulo);
+  color: #64748b;
+}
+
+/* Botão de limpar do campo Animal, alinhado ao campo. */
+.btnLimpar {
+  padding: 0.6rem 0.85rem;
+  background-color: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  font-size: var(--fs-campo);
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
 }
 
 .field input,

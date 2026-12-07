@@ -46,6 +46,23 @@ export default function ConsultarFichaGrs({ onEditar } = {}) {
   const buscaRef = useRef(null);
   const timerBusca = useRef(null);
 
+  // ── Opcoes do campo "Numero da ficha" (fichas ja criadas) ───────────────
+  const [numerosFicha, setNumerosFicha] = useState([]);
+
+  useEffect(() => {
+    let ativo = true;
+    listarFichasGrs({}).then((res) => {
+      if (!ativo || !res?.success) return;
+      const numeros = [...new Set(res.data.map((l) => l.numero))]
+        .filter((n) => n !== null && n !== undefined)
+        .sort((x, y) => Number(x) - Number(y));
+      setNumerosFicha(numeros);
+    });
+    return () => {
+      ativo = false;
+    };
+  }, []);
+
   const carregarOpcoes = useCallback(async (termo) => {
     setBuscandoOpcoes(true);
     const res = await buscarFichasGrsConsulta(termo);
@@ -191,11 +208,17 @@ export default function ConsultarFichaGrs({ onEditar } = {}) {
           </div>
           <div className={styles.colNumeroGrs}>
             <label>Número da ficha</label>
-            <input
+            <select
               value={filtros.numero}
               onChange={(e) => alterar("numero", e.target.value)}
-              placeholder="Ex.: 1"
-            />
+            >
+              <option value="">Todas</option>
+              {numerosFicha.map((n) => (
+                <option key={n} value={n}>
+                  {String(n).padStart(4, "0")}
+                </option>
+              ))}
+            </select>
           </div>
           <div className={styles.colPeriodoGrs}>
             <label>Período da investigação</label>
