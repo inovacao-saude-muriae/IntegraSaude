@@ -581,6 +581,12 @@
 .colBairroLeish { grid-column: span 3; }
 .colPeriodoLeish { grid-column: span 9; }
 
+/* Consulta da Ficha GRS: linha 1 com Animal (6) e Número da ficha (2);
+   linha 2 com o Período da investigação ocupando a largura das duas. */
+.colAnimalGrs { grid-column: span 6; }
+.colNumeroGrs { grid-column: span 2; }
+.colPeriodoGrs { grid-column: span 8; }
+
 /* Período do cadastro: UMA linha — data | "até" | data, ambos os campos com a
    mesma altura, largura, borda, raio, padding e ícone de calendário. */
 .periodo {

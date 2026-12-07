@@ -122,7 +122,7 @@ export default function ConsultarFichaGrs({ onEditar } = {}) {
           <h4>Filtros de consulta</h4>
         </div>
         <div className={styles.gridFiltros}>
-          <div className={styles.colBuscaRegistro}>
+          <div className={styles.colAnimalGrs}>
             <label>Animal (nome ou ID CCZ)</label>
             <div className={buscaStyles.inputWrapperWithIcon} ref={buscaRef}>
               <input
@@ -189,15 +189,7 @@ export default function ConsultarFichaGrs({ onEditar } = {}) {
               )}
             </div>
           </div>
-          <div className={styles.colProcedimento}>
-            <label>Tutor (nome ou CPF)</label>
-            <input
-              value={filtros.tutor}
-              onChange={(e) => alterar("tutor", e.target.value)}
-              placeholder="Nome ou CPF do tutor"
-            />
-          </div>
-          <div className={styles.colStatus}>
+          <div className={styles.colNumeroGrs}>
             <label>Número da ficha</label>
             <input
               value={filtros.numero}
@@ -205,7 +197,7 @@ export default function ConsultarFichaGrs({ onEditar } = {}) {
               placeholder="Ex.: 1"
             />
           </div>
-          <div className={styles.colPeriodoCadastro}>
+          <div className={styles.colPeriodoGrs}>
             <label>Período da investigação</label>
             <div className={styles.periodo}>
               <input
