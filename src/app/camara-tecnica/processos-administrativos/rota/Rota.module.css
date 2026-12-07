@@ -2249,13 +2249,24 @@
 }
 
 /* Cada linha de filtros é um grid próprio, com larguras proporcionais:
-   linha 1 — identificação do processo (4 colunas);
-   linha 2 — informações da rota (5 colunas). */
+   linha 1 — identificação do processo;
+   linha 2 — informações da rota.
+   `align-items: start` já alinha as células no topo; `align-content: start`
+   impede que as linhas do grid estiquem. */
 .linhaFiltros {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 1rem 0.875rem;
   align-items: start;
+  align-content: start;
+}
+
+/* A célula da busca suspensa tem uma linha de grade a mais (o dropdown), o
+   que a deixava com 114px e empurrava o vão até a linha seguinte para 60px.
+   Aqui ela acompanha a altura das demais células. */
+.linhaFiltros > .fieldGroup {
+  grid-template-rows: auto auto;
+  align-content: start;
 }
 
 /* Paciente tem mais espaço que os demais campos da linha 1. */
