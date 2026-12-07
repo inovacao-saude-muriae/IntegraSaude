@@ -584,14 +584,12 @@
   max-width: 100%;
 }
 .colEspecialidadeJunta { grid-column: span 4; }
+/* Status do Pedido na linha 1, ao lado do Serviço, com o mesmo vão de 16px
+   (1rem, o gap da grade) que existe entre Especialidade e Período. */
 .colStatusJunta {
-  /* Linha 1: busca (670px) + Serviço (240px) + Status (240px). Os campos são
-     mais estreitos que as colunas, então há folga nas colunas 8 e 9; o Status
-     puxa 1rem para a esquerda para ficar colado no Serviço. */
   grid-column: span 3;
   width: 240px;
   max-width: 100%;
-  margin-left: -1.25rem;
 }
 .colPeriodoJunta { grid-column: span 5; }
 
