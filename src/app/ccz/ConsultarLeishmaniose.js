@@ -285,6 +285,9 @@ export default function ConsultarLeishmaniose({
           </div>
 
           <div className={styles.gridFiltros}>
+            {/* A Situacao do Caso vem logo apos a busca: como a busca ocupa as
+                colunas 1 a 5, esta e a primeira celula livre da linha 1. */}
+
             <div className={`${styles.fieldGroup} ${styles.colBuscaLeish}`}>
               <label>Buscar Registro</label>
               <div className={buscaStyles.inputWrapperWithIcon} ref={buscaRef}>
@@ -357,6 +360,7 @@ export default function ConsultarLeishmaniose({
               </div>
             </div>
 
+
             {ehFiscalizacao ? null : (
               <div
                 className={`${styles.fieldGroup} ${styles.colSituacaoGeralLeish}`}
@@ -377,6 +381,7 @@ export default function ConsultarLeishmaniose({
                 </select>
               </div>
             )}
+
 
             <div className={`${styles.fieldGroup} ${styles.colSituacaoCasoLeish}`}>
               <label>Situação do Caso</label>

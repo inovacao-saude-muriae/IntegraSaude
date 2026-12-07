@@ -630,7 +630,7 @@
    lado, Situacao Geral e Situacao do Caso; linha 2 com Bairro e o Periodo da
    Fiscalizacao. */
 .colBuscaLeish {
-  grid-column: span 8;
+  grid-column: span 5;
   width: 670px;
   max-width: none;
 }
@@ -639,7 +639,7 @@
   max-width: none;
 }
 .colSituacaoGeralLeish { grid-column: span 2; }
-.colSituacaoCasoLeish { grid-column: span 2; }
+.colSituacaoCasoLeish { grid-column: span 3; }
 .colBairroLeish { grid-column: span 4; }
 .colPeriodoLeish { grid-column: span 8; }
 
