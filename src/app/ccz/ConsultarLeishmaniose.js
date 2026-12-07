@@ -359,7 +359,7 @@ export default function ConsultarLeishmaniose({
 
             {ehFiscalizacao ? null : (
               <div
-                className={`${styles.fieldGroup} ${styles.colEspecialidade}`}
+                className={`${styles.fieldGroup} ${styles.colSituacaoGeralLeish}`}
               >
                 <label>Situação Geral</label>
                 <select
@@ -378,7 +378,7 @@ export default function ConsultarLeishmaniose({
               </div>
             )}
 
-            <div className={`${styles.fieldGroup} ${styles.colStatus}`}>
+            <div className={`${styles.fieldGroup} ${styles.colSituacaoCasoLeish}`}>
               <label>Situação do Caso</label>
               <select
                 value={filtros.situacaoCaso}

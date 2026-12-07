@@ -626,11 +626,22 @@
 .colConclusaoEsporo { grid-column: 6 / span 3; }
 .colBairroEsporo { grid-column: 9 / span 3; }
 
-/* Consulta de Leishmaniose: busca larga (6) na linha 1 e, na linha 2,
-   Bairro (3) + Período da Fiscalização (9) — datas à direita do Bairro. */
-.colBuscaLeish { grid-column: span 6; }
-.colBairroLeish { grid-column: span 3; }
-.colPeriodoLeish { grid-column: span 9; }
+/* Consulta de Leishmaniose: linha 1 com Buscar Registro (670px) e, logo ao
+   lado, Situacao Geral e Situacao do Caso; linha 2 com Bairro e o Periodo da
+   Fiscalizacao. */
+.colBuscaLeish {
+  grid-column: span 8;
+  width: 670px;
+  max-width: none;
+}
+.colBuscaLeish .inputWrapperWithIcon {
+  width: 670px;
+  max-width: none;
+}
+.colSituacaoGeralLeish { grid-column: span 2; }
+.colSituacaoCasoLeish { grid-column: span 2; }
+.colBairroLeish { grid-column: span 4; }
+.colPeriodoLeish { grid-column: span 8; }
 
 /* Consulta da Ficha GRS: linha 1 com Animal (6) e Número da ficha (2);
    linha 2 com o Período da investigação ocupando a largura das duas. */
