@@ -201,7 +201,7 @@ export default function ConsultarProcessos({
           </div>
 
           <div className={styles.gridFiltros}>
-            <div className={styles.colBuscaRegistro}>
+            <div className={styles.colBuscaProcessos}>
               <SeletorProcesso
                 label="Buscar Registro"
                 placeholder="Digite o nome, CPF, número do processo ou pasta..."
@@ -231,7 +231,7 @@ export default function ConsultarProcessos({
               </select>
             </div>
 
-            <div className={`${styles.fieldGroup} ${styles.colProcedimento}`}>
+            <div className={`${styles.fieldGroup} ${styles.colProcedimentoProcessos}`}>
               <label>Procedimento</label>
               <select
                 value={filtros.procedimentoId}
@@ -247,7 +247,7 @@ export default function ConsultarProcessos({
               </select>
             </div>
 
-            <div className={`${styles.fieldGroup} ${styles.colStatus}`}>
+            <div className={`${styles.fieldGroup} ${styles.colStatusProcessos}`}>
               <label>Status do Processo</label>
               <select
                 value={filtros.status}
@@ -259,7 +259,7 @@ export default function ConsultarProcessos({
               </select>
             </div>
 
-            <div className={`${styles.fieldGroup} ${styles.colPeriodoCadastro}`}>
+            <div className={`${styles.fieldGroup} ${styles.colPeriodoProcessos}`}>
               <label>Período do cadastro</label>
               <div className={styles.periodo}>
                 <input
