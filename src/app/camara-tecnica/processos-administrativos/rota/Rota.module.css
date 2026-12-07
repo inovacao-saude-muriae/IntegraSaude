@@ -2284,10 +2284,11 @@
     minmax(0, 1fr);    /* Rota */
 }
 
-/* Linha 2 — Bairro e Período de Cadastro dividem a largura do card. */
+/* Linha 2 — Bairro com a mesma largura dos campos estreitos da linha 1
+   (Demanda, Entrega e Rota) e o Período de Cadastro ocupando o restante. */
 .linhaRota {
   grid-template-columns:
-    minmax(0, 1fr)     /* Bairro */
+    99px               /* Bairro (largura de Entrega) */
     minmax(0, 1fr);    /* Período de Cadastro */
 }
 
