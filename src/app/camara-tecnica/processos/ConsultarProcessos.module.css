@@ -584,8 +584,9 @@
   max-width: 100%;
 }
 .colEspecialidadeJunta { grid-column: span 4; }
-/* Status do Pedido na linha 1, logo após o Serviço, com o mesmo vão de 16px
-   (1rem, o gap da grade) que existe entre Especialidade e Período. */
+/* Status do Pedido na linha 1, encostado no Serviço. As colunas 8 e 9 sobram
+   livres (Serviço = 240px numa coluna de ~315px), então o Status é puxado
+   1.5rem para a esquerda: vão de 8px entre os dois campos. */
 .colStatusJunta {
   grid-column: span 3;
   width: 240px;
@@ -593,6 +594,7 @@
   /* O conteúdo do grid não pode influenciar as trilhas: sem isto o rótulo
      "Status do Pedido" (nowrap) virava o mínimo da coluna e encolhia o campo. */
   min-width: 0;
+  margin-left: -1.5rem;
 }
 .colPeriodoJunta { grid-column: span 5; }
 
