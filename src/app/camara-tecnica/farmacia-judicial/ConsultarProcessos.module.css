@@ -481,7 +481,11 @@
 }
 
 /* A tabela suspensa da busca precisa de largura para as 3 colunas. */
-.colBuscaRegistro { grid-column: span 7; }
+.colBuscaRegistro {
+  grid-column: span 7;
+  width: 670px;
+  max-width: 100%;
+}
 .colMedicamento { grid-column: span 3; }
 .colSituacaoProcesso { grid-column: span 2; }
 .colPeriodoCadastro { grid-column: span 12; }
