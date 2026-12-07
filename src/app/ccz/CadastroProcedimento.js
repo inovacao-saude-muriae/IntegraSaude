@@ -187,7 +187,7 @@ export default function CadastroProcedimento({ registroInicial = null, onSalvo }
           <div className={styles.grid}>
             {/* Animal (dropdown de busca) */}
             <div
-              className={`${styles.field} ${styles.colLg}`}
+              className={`${styles.field} ${styles.colAnimalProc}`}
               style={{ position: "relative" }}
               ref={animalDropRef}
             >
@@ -259,8 +259,9 @@ export default function CadastroProcedimento({ registroInicial = null, onSalvo }
               )}
             </div>
 
-            {/* Tipo de procedimento */}
-            <div className={`${styles.field} ${styles.colMd}`}>
+            {/* Tipo de procedimento + Veterinário: juntos na linha 1, ao lado
+                do Animal (Animal span 5 + Tipo span 3 + Veterinário span 4). */}
+            <div className={`${styles.field} ${styles.colTipoProc}`}>
               <label>Tipo de procedimento *</label>
               <select
                 value={form.tipo}
@@ -274,6 +275,24 @@ export default function CadastroProcedimento({ registroInicial = null, onSalvo }
                   </option>
                 ))}
               </select>
+            </div>
+
+
+            <div className={`${styles.field} ${styles.colVetProc}`}>
+              <label>Veterinário</label>
+              <div className={styles.inputWrapperWithIcon}>
+                <input
+                  type="text"
+                  value={form.veterinario}
+                  disabled
+                  placeholder="Carregando usuário..."
+                  style={{
+                    backgroundColor: '#f8fafc',
+                    cursor: 'not-allowed',
+                    color: '#475569'
+                  }}
+                />
+              </div>
             </div>
 
             {/* Data do procedimento */}
@@ -301,22 +320,6 @@ export default function CadastroProcedimento({ registroInicial = null, onSalvo }
                   </option>
                 ))}
               </select>
-            </div>
-
-            {/* Veterinário */}
-            <div className={`${styles.field} ${styles.colLg}`}>
-              <label>Veterinário</label>
-              <input
-                type="text"
-                value={form.veterinario}
-                disabled
-                placeholder="Carregando usuário..."
-                style={{ 
-                  backgroundColor: '#f8fafc', 
-                  cursor: 'not-allowed',
-                  color: '#475569'
-                }}
-              />
             </div>
 
             {/* Retorno? + data de retorno ao lado */}

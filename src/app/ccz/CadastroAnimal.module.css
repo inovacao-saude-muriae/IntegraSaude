@@ -112,6 +112,27 @@
 .colSm { grid-column: span 3; }   /* Espécie, Sexo, Porte, Castrado, Apetite */
 .colMd { grid-column: span 4; }   /* Idade */
 .colLg { grid-column: span 6; }   /* Nome, blocos com campo ao lado */
+
+/* Cadastro de Procedimento: Animal com 670px (span 5) e, ao lado, Tipo de
+   procedimento (240px) e Veterinário. */
+.colAnimalProc {
+  grid-column: span 5;
+  width: 670px;
+  max-width: 100%;
+}
+.colTipoProc {
+  grid-column: span 2;
+  width: 240px;
+  max-width: 100%;
+}
+/* Linha 1 do Procedimento: Animal (5 = 670px) + Tipo (2 = 240px) + Veterinário
+   (5). O Tipo encosta no fim da coluna 7 (o campo tem 240px) e o Veterinário
+   abre a coluna 8, com o vão do gap da grade. */
+.colVetProc { grid-column: span 5; }
+
+.colTipoProc {
+  justify-self: stretch;
+}
 .colFull,
 .colWide {
   grid-column: 1 / -1;
