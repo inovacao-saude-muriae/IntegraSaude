@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import Image from "next/image";
 import styles from "./Dispensacao.module.css";
 import { documentoPaciente } from "@/app/regulacao/constants";
 import ComprovanteDispensacao from "./ComprovanteDispensacao";
@@ -219,15 +220,24 @@ export default function TabDispensacao({
   return (
     <div className={styles.card}>
       <div className={styles.formContainer}>
-        {/* BUSCA DE PACIENTE */}
+        {/* BUSCA DE PACIENTE — mesma caixa da Lista de Espera da Regulação */}
         <div className={styles.fieldGroup}>
           <label>Buscar Paciente Judicial (Nome ou CPF) *</label>
           <div className={styles.searchRowInline}>
-            <div className={styles.searchSelectWrapper} ref={patientDropdownRef}>
+            <div className={styles.mainSearchBox} ref={patientDropdownRef}>
+              <div className={styles.lupaIconContainer}>
+                <Image
+                  src="/img/icon/lupa.png"
+                  alt="Buscar"
+                  width={18}
+                  height={18}
+                  className={styles.searchIconImg}
+                  style={{ objectFit: "contain" }}
+                />
+              </div>
               <input
                 type="text"
-                className={styles.selectLikeInput}
-                placeholder="Selecionar ou digitar nome/CPF..."
+                placeholder="Buscar por paciente, CPF ou Cartão SUS..."
                 value={search}
                 onChange={(e) => {
                   setSearch(e.target.value);
@@ -235,60 +245,52 @@ export default function TabDispensacao({
                 }}
                 onFocus={() => setShowPatientDropdown(true)}
               />
-              <span
-                className={styles.arrowIcon}
-                onClick={() => setShowPatientDropdown(!showPatientDropdown)}
-              >
-                {showPatientDropdown ? "▲" : "▼"}
-              </span>
 
               {showPatientDropdown && (
-                <div className={styles.tableDropdownMenu}>
-                  <div className={styles.tableContainerScroll}>
-                    <table className={styles.patientTableDropdown}>
-                      <thead>
-                        <tr>
-                          <th>CPF / CNS</th>
-                          <th>Usuário</th>
-                          <th>Nome da mãe</th>
-                          <th>Data nasc.</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {removeDuplicadosPorCpf(filteredPacientes).length > 0 ? (
-                          removeDuplicadosPorCpf(filteredPacientes).map((p) => (
-                            <tr
-                              key={p.numeroPasta}
-                              onMouseDown={(e) => {
-                                e.preventDefault();
-                                handleSelectPaciente(p);
-                              }}
-                              className={
-                                selectedPaciente?.numeroPasta === p.numeroPasta
-                                  ? styles.selectedRow
-                                  : ""
-                              }
-                            >
-                              <td>{documentoPaciente({ cpf: p.cpf, cns: p.cns })}</td>
-                              <td className={styles.boldName}>{p.patientName}</td>
-                              <td>{p.motherName || "Não informada"}</td>
-                              <td>
-                                {p.dataNascimento
-                                  ? p.dataNascimento.split("-").reverse().join("/")
-                                  : "-"}
-                              </td>
-                            </tr>
-                          ))
-                        ) : (
-                          <tr>
-                            <td colSpan="4" className={styles.noDataTd}>
-                              Nenhum paciente judicial encontrado.
+                <div className={styles.patientDropdown}>
+                  <table className={styles.patientTable}>
+                    <thead>
+                      <tr>
+                        <th>CPF / CNS</th>
+                        <th>Usuário</th>
+                        <th>Nome da mãe</th>
+                        <th>Data nasc.</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {removeDuplicadosPorCpf(filteredPacientes).length > 0 ? (
+                        removeDuplicadosPorCpf(filteredPacientes).map((p) => (
+                          <tr
+                            key={p.numeroPasta}
+                            onMouseDown={(e) => {
+                              e.preventDefault();
+                              handleSelectPaciente(p);
+                            }}
+                            className={
+                              selectedPaciente?.numeroPasta === p.numeroPasta
+                                ? styles.selectedRow
+                                : ""
+                            }
+                          >
+                            <td>{documentoPaciente({ cpf: p.cpf, cns: p.cns })}</td>
+                            <td className={styles.patientTableName}>{p.patientName}</td>
+                            <td>{p.motherName || "Não informada"}</td>
+                            <td>
+                              {p.dataNascimento
+                                ? p.dataNascimento.split("-").reverse().join("/")
+                                : "-"}
                             </td>
                           </tr>
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
+                        ))
+                      ) : (
+                        <tr>
+                          <td colSpan="4" className={styles.patientTableEmpty}>
+                            Nenhum paciente judicial encontrado.
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
                 </div>
               )}
             </div>
