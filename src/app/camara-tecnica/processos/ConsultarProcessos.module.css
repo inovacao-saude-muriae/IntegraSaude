@@ -556,12 +556,14 @@
    mantém o período com a mesma largura e as ações na extremidade direita. */
 .colFiltroVazio { grid-column: span 2; }
 
-/* Consulta de Pedidos da Junta: a linha 1 fecha em 12 colunas (busca 5 +
-   Serviço 3 + período 4) e a linha 2 leva Especialidade e Status do Pedido,
-   com a metade do grid cada um. */
-.colEspecialidadeJunta { grid-column: span 6; }
-.colStatusJunta { grid-column: span 6; }
-.colPeriodoJunta { grid-column: span 4; }
+/* Consulta de Pedidos da Junta: linha 1 com Buscar Registro (6) e Serviço
+   (3) — busca mais larga, serviço um pouco maior que o padrão; linha 2 com
+   Especialidade (4), Status do Pedido (3) e Período do cadastro (5). */
+.colBuscaJunta { grid-column: span 6; }
+.colServicoJunta { grid-column: span 3; }
+.colEspecialidadeJunta { grid-column: span 4; }
+.colStatusJunta { grid-column: span 3; }
+.colPeriodoJunta { grid-column: span 5; }
 
 /* Período do cadastro: UMA linha — data | "até" | data, ambos os campos com a
    mesma altura, largura, borda, raio, padding e ícone de calendário. */

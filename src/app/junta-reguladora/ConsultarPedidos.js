@@ -143,7 +143,7 @@ export default function ConsultarPedidos() {
           </div>
 
           <div className={consultaStyles.gridFiltros}>
-            <div className={consultaStyles.colBuscaRegistro}>
+            <div className={consultaStyles.colBuscaJunta}>
               <SeletorPedido
                 label="Buscar Registro"
                 placeholder="Digite o nome ou CPF do paciente..."
@@ -156,7 +156,7 @@ export default function ConsultarPedidos() {
               />
             </div>
 
-            <div className={`${consultaStyles.fieldGroup} ${consultaStyles.colEspecialidade}`}>
+            <div className={`${consultaStyles.fieldGroup} ${consultaStyles.colServicoJunta}`}>
               <label>Serviço</label>
               <select
                 value={filtros.servicoId}
@@ -171,8 +171,8 @@ export default function ConsultarPedidos() {
               </select>
             </div>
 
-            {/* Linha 2: Especialidade e Status do Pedido, lado a lado e com a
-                mesma largura — como a linha 1 fecha em 12 colunas (5+3+4). */}
+            {/* Linha 2: Especialidade, Status do Pedido e Período do cadastro,
+                lado a lado — a linha 1 fecha em 12 colunas (6+3). */}
             <div className={`${consultaStyles.fieldGroup} ${consultaStyles.colEspecialidadeJunta}`}>
               <label>Especialidade</label>
               <select
