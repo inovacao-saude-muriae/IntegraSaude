@@ -498,49 +498,51 @@ export default function CadastroFichaGrs({ registroInicial = null, onSalvo }) {
                 }}
                 autoComplete="off"
               />
-            </div>
-            {animalDropAberto && (
-              <div className={styles.tableDropdownMenu}>
-                <table className={styles.patientTableDropdown}>
-                  <thead>
-                    <tr>
-                      <th>Nome</th>
-                      <th>ID CCZ</th>
-                      <th>Espécie</th>
-                      <th>Tutor</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {resultados.length ? (
-                      resultados.map((a) => (
-                        <tr
-                          key={a.id}
-                          onClick={() => selecionarAnimal(a)}
-                          className={
-                            form.animalId === a.id ? styles.selectedRow : ""
-                          }
-                        >
-                          <td className={styles.boldName}>
-                            {a.nome || "Sem nome"}
-                          </td>
-                          <td>{a.id}</td>
-                          <td>{a.especie || "—"}</td>
-                          <td>{a.tutor?.nome || "Sem tutor"}</td>
-                        </tr>
-                      ))
-                    ) : (
+              {animalDropAberto && (
+                <div className={styles.tableDropdownMenu}>
+                  <div className={styles.tableContainerScroll}>
+                    <table className={styles.patientTableDropdown}>
+                    <thead>
                       <tr>
-                        <td colSpan="4" className={styles.noDataTd}>
-                          {buscando
-                            ? "Buscando animais..."
-                            : "Nenhum animal encontrado."}
-                        </td>
+                        <th>Nome</th>
+                        <th>ID CCZ</th>
+                        <th>Espécie</th>
+                        <th>Tutor</th>
                       </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            )}
+                    </thead>
+                    <tbody>
+                      {resultados.length ? (
+                        resultados.map((a) => (
+                          <tr
+                            key={a.id}
+                            onClick={() => selecionarAnimal(a)}
+                            className={
+                              form.animalId === a.id ? styles.selectedRow : ""
+                            }
+                          >
+                            <td className={styles.boldName}>
+                              {a.nome || "Sem nome"}
+                            </td>
+                            <td>{a.id}</td>
+                            <td>{a.especie || "—"}</td>
+                            <td>{a.tutor?.nome || "Sem tutor"}</td>
+                          </tr>
+                        ))
+                      ) : (
+                        <tr>
+                          <td colSpan="4" className={styles.noDataTd}>
+                            {buscando
+                              ? "Buscando animais..."
+                              : "Nenhum animal encontrado."}
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
 
           <div className={leish.grid2}>
