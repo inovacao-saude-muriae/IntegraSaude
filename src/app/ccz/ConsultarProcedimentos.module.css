@@ -2,32 +2,34 @@
    O CSS base vem de ConsultarProcessos.module.css (compartilhado com a
    Farmácia, a Junta, a Leishmaniose, a Esporotricose e os Animais), por isso os
    ajustes ficam aqui, sem alterar as outras telas.
-   Linha 1: Buscar (6) + Tipo (3) + Situação (3).
-   Linha 2: Responsável (4) + Período (4) + botões (4), à direita — mesma
-   posição da Esporotricose. A busca precisa ser mais larga que os dropdowns
-   para o placeholder não ser cortado. */
-.gridFiltrosProc {
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-}
-
+   Linha 1: Buscar (670px) + Tipo (3) + Situação (3).
+   Linha 2: Responsável (4) + Período (4), à esquerda — mesma posição da
+   Esporotricose. A busca precisa ser mais larga que os dropdowns para o
+   placeholder não ser cortado. */
 .gridFiltrosProc > .colProcBusca {
-  grid-column: span 6;
+  grid-column: span 5;
+  width: 670px;
+  max-width: none;
 }
 
+/* O Tipo e a Situação encostam no campo da busca: localizados no grid, eles
+   abrem nas colunas seguintes sem a busca ser esticada pela trilha de 1fr.
+   As linhas 2 e 3 usam apenas spans e não são afetadas. */
 .gridFiltrosProc > .colProcTipo {
-  grid-column: span 3;
+  grid-column: 6 / span 3;
 }
 
 .gridFiltrosProc > .colProcSituacao {
-  grid-column: span 3;
+  grid-column: 9 / span 3;
 }
 
 .gridFiltrosProc > .colProcResponsavel {
   grid-column: span 4;
 }
 
+/* O período é coluna flex: o campo de datas mantém a largura natural. */
 .gridFiltrosProc > .colProcPeriodo {
-  /* O período é coluna flex: o campo de datas mantém a largura natural. */
+  grid-column: span 4;
   min-width: 0;
 }
 
@@ -37,18 +39,18 @@
   max-width: 100%;
 }
 
-/* O período é uma coluna flex: as datas mantêm a largura do próprio conteúdo
-   e o "até" fica entre elas, sem esticar pela célula. */
+/* As datas mantêm a largura do próprio conteúdo e o "até" fica entre elas,
+   sem esticar pela célula. */
 .gridFiltrosProc > .colProcPeriodo .periodo > * {
   flex: 0 0 auto;
 }
 
-.gridFiltrosProc > .colProcPeriodo {
-  grid-column: span 4;
-}
-
 @media (max-width: 900px) {
-  .gridFiltrosProc > .colProcBusca,
+  .gridFiltrosProc > .colProcBusca {
+    grid-column: span 6;
+    width: auto;
+  }
+
   .gridFiltrosProc > .colProcTipo,
   .gridFiltrosProc > .colProcSituacao,
   .gridFiltrosProc > .colProcResponsavel,
