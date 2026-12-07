@@ -571,6 +571,10 @@
 .colStatusJunta { grid-column: span 3; }
 .colPeriodoJunta { grid-column: span 5; }
 
+/* Consulta de Esporotricose: busca bem mais larga (8) e Bairro estreito (3). */
+.colBuscaEsporo { grid-column: span 8; }
+.colBairroEsporo { grid-column: span 3; }
+
 /* Período do cadastro: UMA linha — data | "até" | data, ambos os campos com a
    mesma altura, largura, borda, raio, padding e ícone de calendário. */
 .periodo {

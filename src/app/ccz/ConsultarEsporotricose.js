@@ -220,7 +220,7 @@ export default function ConsultarEsporotricose() {
           </div>
 
           <div className={styles.gridFiltros}>
-            <div className={`${styles.fieldGroup} ${styles.colBuscaRegistro}`}>
+            <div className={`${styles.fieldGroup} ${styles.colBuscaEsporo}`}>
               <label>Buscar Registro</label>
               <div className={buscaStyles.inputWrapperWithIcon} ref={buscaRef}>
                 <input
@@ -300,7 +300,7 @@ export default function ConsultarEsporotricose() {
               </select>
             </div>
 
-            <div className={`${styles.fieldGroup} ${styles.colBuscaRegistro}`}>
+            <div className={`${styles.fieldGroup} ${styles.colBairroEsporo}`}>
               <label>Bairro</label>
               <select
                 value={filtros.bairro}
