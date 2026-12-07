@@ -362,6 +362,12 @@
 }
 
 /* ── Caixa de busca no padrão da Lista de Espera da Regulação ─────────── */
+/* O recuo lateral reproduz o do card da Regulação (1.25rem): assim a caixa
+   fica com a mesma largura de lá, e não a largura cheia do card. */
+.searchArea {
+  padding: 0 1.25rem;
+}
+
 .mainSearchBox {
   position: relative;
   flex: 1;

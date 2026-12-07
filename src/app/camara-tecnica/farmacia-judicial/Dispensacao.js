@@ -221,7 +221,7 @@ export default function TabDispensacao({
     <div className={styles.card}>
       <div className={styles.formContainer}>
         {/* BUSCA DE PACIENTE — mesma caixa da Lista de Espera da Regulação */}
-        <div className={styles.fieldGroup}>
+        <div className={`${styles.fieldGroup} ${styles.searchArea}`}>
           <label>Buscar Paciente Judicial (Nome ou CPF) *</label>
           <div className={styles.searchRowInline}>
             <div className={styles.mainSearchBox} ref={patientDropdownRef}>
