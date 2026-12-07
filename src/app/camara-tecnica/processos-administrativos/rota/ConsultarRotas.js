@@ -147,14 +147,6 @@ export default function ConsultarRotas({
                 incluirIndisponiveis
               />
             </div>
-            <div className={styles.fieldGroup}>
-              <label>Número do Processo</label>
-              <input
-                value={filtros.numeroProcesso}
-                onChange={(e) => alterar("numeroProcesso", e.target.value)}
-                placeholder="Número do processo"
-              />
-            </div>
 
             <div className={styles.fieldGroup}>
               <label>Demanda</label>
