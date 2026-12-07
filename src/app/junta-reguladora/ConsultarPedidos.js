@@ -171,7 +171,9 @@ export default function ConsultarPedidos() {
               </select>
             </div>
 
-            <div className={`${consultaStyles.fieldGroup} ${consultaStyles.colProcedimento}`}>
+            {/* Linha 2: Especialidade e Status do Pedido, lado a lado e com a
+                mesma largura — como a linha 1 fecha em 12 colunas (5+3+4). */}
+            <div className={`${consultaStyles.fieldGroup} ${consultaStyles.colEspecialidadeJunta}`}>
               <label>Especialidade</label>
               <select
                 value={filtros.especialidadeId}
@@ -186,7 +188,7 @@ export default function ConsultarPedidos() {
               </select>
             </div>
 
-            <div className={`${consultaStyles.fieldGroup} ${consultaStyles.colStatus}`}>
+            <div className={`${consultaStyles.fieldGroup} ${consultaStyles.colStatusJunta}`}>
               <label>Status do Pedido</label>
               <select
                 value={filtros.situacao}
@@ -201,7 +203,7 @@ export default function ConsultarPedidos() {
               </select>
             </div>
 
-            <div className={`${consultaStyles.fieldGroup} ${consultaStyles.colPeriodoCadastro}`}>
+            <div className={`${consultaStyles.fieldGroup} ${consultaStyles.colPeriodoJunta}`}>
               <label>Período do cadastro</label>
               <div className={consultaStyles.periodo}>
                 <input
@@ -223,7 +225,7 @@ export default function ConsultarPedidos() {
 
           <div className={consultaStyles.separadorFiltros} />
 
-          <div className={consultaStyles.acoesFiltros}>
+          <div className={consultaStyles.filtrosAcoes}>
             <button type="submit" className={consultaStyles.btnPrimario} disabled={consultando}>
               <Filter size={16} strokeWidth={2.5} aria-hidden="true" />
               {consultando ? "Filtrando…" : "Filtrar"}
