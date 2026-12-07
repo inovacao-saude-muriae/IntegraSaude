@@ -559,7 +559,12 @@
 /* Consulta de Pedidos da Junta: linha 1 com Buscar Registro (8) e Serviço
    (4) — busca bem mais larga; linha 2 com Especialidade (4), Status do
    Pedido (3) e Período do cadastro (5). */
-.colBuscaJunta { grid-column: span 8; }
+/* Junta Reguladora: busca com 670px e Serviço (240px) logo ao lado. */
+.colBuscaJunta {
+  grid-column: span 6;
+  width: 670px;
+  max-width: 100%;
+}
 /* Consulta de Processos: busca com a MESMA largura da Junta (span 8) e a
    linha 2 com Especialidade (4), Procedimento (3), Status (2) e Período (3). */
 /* Consulta de Processos: busca com 672px (span 6) e, na sequência,
@@ -573,7 +578,11 @@
 .colProcedimentoProcessos { grid-column: span 3; }
 .colStatusProcessos { grid-column: span 2; }
 .colPeriodoProcessos { grid-column: span 3; }
-.colServicoJunta { grid-column: span 4; }
+.colServicoJunta {
+  grid-column: span 3;
+  width: 240px;
+  max-width: 100%;
+}
 .colEspecialidadeJunta { grid-column: span 4; }
 .colStatusJunta { grid-column: span 3; }
 .colPeriodoJunta { grid-column: span 5; }
