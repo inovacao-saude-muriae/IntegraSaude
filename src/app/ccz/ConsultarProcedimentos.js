@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Filter, SearchX, FileDown, FileText } from "lucide-react";
 import styles from "../camara-tecnica/processos/ConsultarProcessos.module.css";
 // Ajustes próprios dos filtros (linhas do grid e ações na última linha).
@@ -12,7 +12,10 @@ import {
   listarProcedimentosConsulta,
   obterFiltrosProcedimentos,
   obterProcedimento,
+  buscarProcedimentosConsulta,
 } from "./actions";
+// Estilo da tabela suspensa: o mesmo da busca de animal do cadastro do CCZ.
+import buscaStyles from "./CadastroAnimal.module.css";
 import TermoInternacao from "./TermoInternacao";
 import { gerarPdfProcedimento } from "./procedimentoPdf";
 import { gerarTermoProcedimentoPdf } from "./termoProcedimentoPdf";
@@ -53,6 +56,49 @@ export default function ConsultarProcedimentos() {
   const [detalhe, setDetalhe] = useState(null);
   const [carregandoDetalhe, setCarregandoDetalhe] = useState(false);
   const [termoId, setTermoId] = useState(null);
+
+  // ── Busca suspensa do campo "Buscar Registro" ──────────────────────────
+  // Ao clicar no campo abre a tabela com os últimos procedimentos; ao digitar,
+  // a tabela passa a mostrar só o que casa com o termo.
+  const [dropAberto, setDropAberto] = useState(false);
+  const [opcoes, setOpcoes] = useState([]);
+  const [buscandoOpcoes, setBuscandoOpcoes] = useState(false);
+  const buscaRef = useRef(null);
+  const timerBusca = useRef(null);
+
+  const carregarOpcoes = useCallback(async (termo) => {
+    setBuscandoOpcoes(true);
+    const res = await buscarProcedimentosConsulta(termo);
+    setOpcoes(res?.success ? res.data : []);
+    setBuscandoOpcoes(false);
+  }, []);
+
+  useEffect(() => {
+    const fora = (e) => {
+      if (buscaRef.current && !buscaRef.current.contains(e.target)) {
+        setDropAberto(false);
+      }
+    };
+    document.addEventListener("mousedown", fora);
+    return () => document.removeEventListener("mousedown", fora);
+  }, []);
+
+  const abrirBusca = () => {
+    setDropAberto(true);
+    carregarOpcoes(filtros.busca);
+  };
+
+  const digitarBusca = (valor) => {
+    alterarFiltro("busca", valor);
+    setDropAberto(true);
+    if (timerBusca.current) clearTimeout(timerBusca.current);
+    timerBusca.current = setTimeout(() => carregarOpcoes(valor), 250);
+  };
+
+  const escolherRegistro = (registro) => {
+    setDropAberto(false);
+    alterarFiltro("busca", registro.id);
+  };
 
   useEffect(() => {
     let ativo = true;
@@ -141,11 +187,71 @@ export default function ConsultarProcedimentos() {
           <div className={`${styles.gridFiltros} ${filtrosProc.gridFiltrosProc}`}>
             <div className={`${styles.fieldGroup} ${filtrosProc.colProcBusca}`}>
               <label>Buscar Registro</label>
-              <input
-                value={filtros.busca}
-                onChange={(e) => alterarFiltro("busca", e.target.value)}
-                placeholder="Digite o nome ou ID do animal, nome ou CPF do tutor..."
-              />
+              <div className={buscaStyles.inputWrapperWithIcon} ref={buscaRef}>
+                <input
+                  value={filtros.busca}
+                  onChange={(e) => digitarBusca(e.target.value)}
+                  onClick={abrirBusca}
+                  onFocus={abrirBusca}
+                  placeholder="Digite o nome ou ID do animal, nome ou CPF do tutor..."
+                  autoComplete="off"
+                />
+                <span
+                  className={buscaStyles.arrowIcon}
+                  onClick={() => (dropAberto ? setDropAberto(false) : abrirBusca())}
+                >
+                  {dropAberto ? "▲" : "▼"}
+                </span>
+
+                {dropAberto && (
+                  <div className={buscaStyles.tableDropdownMenu}>
+                    <div className={buscaStyles.tableContainerScroll}>
+                      <table className={buscaStyles.patientTableDropdown}>
+                        <thead>
+                          <tr>
+                            <th>ID</th>
+                            <th>Animal</th>
+                            <th>Tutor</th>
+                            <th>Data</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {buscandoOpcoes ? (
+                            <tr>
+                              <td colSpan="4" className={buscaStyles.noDataTd}>
+                                Buscando registros...
+                              </td>
+                            </tr>
+                          ) : opcoes.length > 0 ? (
+                            opcoes.map((o) => (
+                              <tr
+                                key={o.id}
+                                onMouseDown={(e) => {
+                                  e.preventDefault();
+                                  escolherRegistro(o);
+                                }}
+                              >
+                                <td>{o.id}</td>
+                                <td className={buscaStyles.boldName}>
+                                  {o.animalNome || o.animalId || "—"}
+                                </td>
+                                <td>{o.tutorNome || "—"}</td>
+                                <td>{formatarData(o.dataProcedimento)}</td>
+                              </tr>
+                            ))
+                          ) : (
+                            <tr>
+                              <td colSpan="4" className={buscaStyles.noDataTd}>
+                                Nenhum registro encontrado
+                              </td>
+                            </tr>
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
 
             <div className={`${styles.fieldGroup} ${filtrosProc.colProcTipo}`}>

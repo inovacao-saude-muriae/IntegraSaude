@@ -3286,6 +3286,65 @@ export async function listarProcedimentosConsulta(filtros = {}) {
   }
 }
 
+/**
+ * Busca suspensa do campo "Buscar Registro" dos Procedimentos: devolve os
+ * registros que casam com o termo (ID do procedimento, nome/ID do animal,
+ * nome ou CPF do tutor) para a tabela que abre ao clicar no campo.
+ */
+export async function buscarProcedimentosConsulta(termo = "") {
+  try {
+    await requirePermissao(MODULOS.CCZ, "procedimentos", "visualizar");
+
+    const termoLimpo = String(termo || "").trim();
+    const digitos = termoLimpo.replace(/\D/g, "");
+
+    const partes = [];
+    if (termoLimpo) {
+      partes.push(Prisma.sql`p.id ILIKE ${"%" + termoLimpo + "%"}`);
+      partes.push(Prisma.sql`a.nome ILIKE ${"%" + termoLimpo + "%"}`);
+      partes.push(Prisma.sql`p.animal_id ILIKE ${"%" + termoLimpo + "%"}`);
+      partes.push(Prisma.sql`pp.nome_completo ILIKE ${"%" + termoLimpo + "%"}`);
+      if (digitos) {
+        partes.push(
+          Prisma.sql`replace(replace(replace(COALESCE(pp.cpf, ''), '.', ''), '-', ''), ' ', '') ILIKE ${"%" + digitos + "%"}`,
+        );
+      }
+    }
+
+    const linhas = await prisma.$queryRaw(Prisma.sql`
+      SELECT p.id, p.data_procedimento, p.animal_id, p.tipo, p.status,
+             a.nome AS animal_nome, pp.nome_completo AS tutor_nome
+        FROM public.ccz_procedimentos p
+        LEFT JOIN public.ccz_animais a ON a.id = p.animal_id
+        LEFT JOIN public.pessoa pp ON pp.cpf = a.pessoa_cpf
+       ${partes.length ? Prisma.sql`WHERE ${Prisma.join(partes, " OR ")}` : Prisma.sql``}
+       ORDER BY p.data_procedimento DESC NULLS LAST, p.created_at DESC, p.id
+       LIMIT 8`);
+
+    return {
+      success: true,
+      data: linhas.map((l) => ({
+        id: l.id,
+        animalId: l.animal_id || "",
+        animalNome: l.animal_nome || "",
+        tutorNome: l.tutor_nome || "",
+        tipo: l.tipo || "",
+        status: l.status || "",
+        dataProcedimento:
+          l.data_procedimento instanceof Date
+            ? l.data_procedimento.toISOString().slice(0, 10)
+            : String(l.data_procedimento || "").slice(0, 10),
+      })),
+    };
+  } catch (error) {
+    if (error.status === 401 || error.status === 403) {
+      return { success: false, error: error.message, data: [] };
+    }
+    console.error("Erro ao buscar procedimentos (CCZ):", error);
+    return { success: false, error: "Erro ao buscar procedimentos.", data: [] };
+  }
+}
+
 // Opções dos filtros — vêm dos valores REALMENTE gravados no cadastro.
 export async function obterFiltrosProcedimentos() {
   try {
