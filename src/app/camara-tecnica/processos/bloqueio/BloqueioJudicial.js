@@ -614,9 +614,8 @@ export default function BloqueioJudicial({
         )}
 
         {aba === "consultar" && (
-          <div className={consultaStyles.container}>
-            <div className={consultaStyles.mainWrapper}>
-              {/* ── FILTROS (mesmo card de Consultar Processos) ───────────── */}
+          <div className={consultaStyles.mainWrapper}>
+            {/* ── FILTROS (mesmo card de Consultar Processos) ─────────────── */}
               <form className={consultaStyles.cardFiltros} onSubmit={filtrar}>
                 <div className={consultaStyles.cardFiltrosHeader}>
                   <h4>Filtros da Consulta</h4>
@@ -798,7 +797,6 @@ export default function BloqueioJudicial({
                   </div>
                 </div>
               )}
-            </div>
           </div>
         )}
 
