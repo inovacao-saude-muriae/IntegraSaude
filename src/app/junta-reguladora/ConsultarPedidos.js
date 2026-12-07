@@ -171,23 +171,6 @@ export default function ConsultarPedidos() {
               </select>
             </div>
 
-            {/* Linha 2: Especialidade, Status do Pedido e Período do cadastro,
-                lado a lado — a linha 1 fecha em 12 colunas (6+3). */}
-            <div className={`${consultaStyles.fieldGroup} ${consultaStyles.colEspecialidadeJunta}`}>
-              <label>Especialidade</label>
-              <select
-                value={filtros.especialidadeId}
-                onChange={(e) => alterarFiltro("especialidadeId", e.target.value)}
-              >
-                <option value="">Todas as especialidades</option>
-                {catalogo.especialidades.map((esp) => (
-                  <option key={esp.id} value={String(esp.id)}>
-                    {esp.nome}
-                  </option>
-                ))}
-              </select>
-            </div>
-
             <div className={`${consultaStyles.fieldGroup} ${consultaStyles.colStatusJunta}`}>
               <label>Status do Pedido</label>
               <select
@@ -198,6 +181,23 @@ export default function ConsultarPedidos() {
                 {catalogo.situacoes.map((s) => (
                   <option key={s.valor} value={s.valor}>
                     {s.rotulo}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Linha 2: Especialidade e Período do cadastro — a linha 1 fecha
+                em 12 colunas (6+3+3: busca, Serviço e Status do Pedido). */}
+            <div className={`${consultaStyles.fieldGroup} ${consultaStyles.colEspecialidadeJunta}`}>
+              <label>Especialidade</label>
+              <select
+                value={filtros.especialidadeId}
+                onChange={(e) => alterarFiltro("especialidadeId", e.target.value)}
+              >
+                <option value="">Todas as especialidades</option>
+                {catalogo.especialidades.map((esp) => (
+                  <option key={esp.id} value={String(esp.id)}>
+                    {esp.nome}
                   </option>
                 ))}
               </select>

@@ -584,7 +584,11 @@
   max-width: 100%;
 }
 .colEspecialidadeJunta { grid-column: span 4; }
-.colStatusJunta { grid-column: span 3; }
+.colStatusJunta {
+  grid-column: span 3;
+  width: 240px;
+  max-width: 100%;
+}
 .colPeriodoJunta { grid-column: span 5; }
 
 /* Consulta de Esporotricose: busca bem mais larga (8) e Bairro estreito (3). */
