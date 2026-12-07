@@ -288,7 +288,7 @@ export default function ConsultarEsporotricose() {
               </div>
             </div>
 
-            <div className={`${styles.fieldGroup} ${styles.colEspecialidade}`}>
+            <div className={`${styles.fieldGroup} ${styles.colConclusaoEsporo}`}>
               <label>Conclusão</label>
               <select
                 value={filtros.conclusao}

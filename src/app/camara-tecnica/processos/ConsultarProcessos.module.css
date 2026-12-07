@@ -612,8 +612,19 @@
 .colPeriodoJunta { grid-column: span 5; }
 
 /* Consulta de Esporotricose: busca bem mais larga (8) e Bairro estreito (3). */
-.colBuscaEsporo { grid-column: span 8; }
-.colBairroEsporo { grid-column: span 3; }
+/* Consulta da Esporotricose: linha 1 com Buscar Registro (670px) e, ao lado,
+   Conclusao e Bairro — os dois encostam no campo. */
+.colBuscaEsporo {
+  grid-column: span 5;
+  width: 670px;
+  max-width: none;
+}
+.colBuscaEsporo .inputWrapperWithIcon {
+  width: 670px;
+  max-width: none;
+}
+.colConclusaoEsporo { grid-column: 6 / span 3; }
+.colBairroEsporo { grid-column: 9 / span 3; }
 
 /* Consulta de Leishmaniose: busca larga (6) na linha 1 e, na linha 2,
    Bairro (3) + Período da Fiscalização (9) — datas à direita do Bairro. */
