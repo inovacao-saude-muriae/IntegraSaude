@@ -130,6 +130,19 @@
    abre a coluna 8, com o vão do gap da grade. */
 .colVetProc { grid-column: span 5; }
 
+/* Esporotricose (Novo Registro): Animal com 670px; a Data da visita abre ao
+   lado, com o vão do gap. */
+.colAnimalEsporo {
+  grid-column: span 5;
+  width: 670px;
+  max-width: none;
+}
+
+.colAnimalEsporo .inputWrapperWithIcon {
+  width: 670px;
+  max-width: none;
+}
+
 .colTipoProc {
   justify-self: stretch;
 }

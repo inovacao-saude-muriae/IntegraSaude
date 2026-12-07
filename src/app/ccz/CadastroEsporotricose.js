@@ -361,7 +361,7 @@ export default function CadastroEsporotricose({
               <div className={styles.grid}>
                 {/* Animal (dropdown de busca) */}
                 <div
-                  className={`${styles.field} ${styles.colLg}`}
+                  className={`${styles.field} ${styles.colAnimalEsporo}`}
                   style={{ position: "relative" }}
                   ref={animalDropRef}
                 >
