@@ -2260,10 +2260,11 @@
 
 /* Paciente tem mais espaço que os demais campos da linha 1. */
 .linhaIdentificacao {
+  /* O campo Número da Pasta saiu: Paciente (busca suspensa), Número do
+     Processo e Demanda. */
   grid-template-columns:
-    minmax(0, 1.5fr)   /* Paciente (nome ou CPF) */
-    minmax(0, 1.1fr)   /* Número do Processo */
-    minmax(0, 1fr)     /* Número da Pasta */
+    minmax(0, 1.7fr)   /* Paciente (busca suspensa) */
+    minmax(0, 1.2fr)   /* Número do Processo */
     minmax(0, 0.9fr);  /* Demanda */
 }
 
@@ -2278,13 +2279,20 @@
     minmax(0, 1.4fr);  /* Insumo */
 }
 
-/* Segunda linha: período à esquerda, ações à direita. */
+/* Linha das datas: período à esquerda; as ações ficam FORA, abaixo do
+   separador, alinhadas à direita. */
 .linhaAcoes {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 1rem;
+}
+
+/* Separador entre as datas e a linha de ações (mesmo das demais consultas). */
+.separadorFiltros {
+  margin: 1rem 0 0.75rem;
+  border-top: 1px solid #e2e8f0;
 }
 
 /* Cada célula é uma grade de duas linhas: rótulo (altura fixa) e campo. */
@@ -2372,7 +2380,8 @@
 }
 
 /* Botões: mesma linha do período, alinhados à direita e com a altura dos campos. */
-.linhaAcoes .filtrosAcoes {
+.linhaAcoes .filtrosAcoes,
+.filtrosLinhas > .filtrosAcoes {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -2381,7 +2390,8 @@
   margin-left: auto;
 }
 
-.linhaAcoes .filtrosAcoes button {
+.linhaAcoes .filtrosAcoes button,
+.filtrosLinhas > .filtrosAcoes button {
   height: var(--filtro-altura);
   min-height: var(--filtro-altura);
   padding: 0 1.1rem;
@@ -2425,6 +2435,8 @@
     font-size: var(--fs-texto);
   }
   .linhaAcoes .periodo span { height: auto; }
-  .linhaAcoes .filtrosAcoes { width: 100%; }
-  .linhaAcoes .filtrosAcoes button { flex: 1 1 100%; }
+  .linhaAcoes .filtrosAcoes,
+  .filtrosLinhas > .filtrosAcoes { width: 100%; justify-content: flex-start; }
+  .linhaAcoes .filtrosAcoes button,
+  .filtrosLinhas > .filtrosAcoes button { flex: 1 1 100%; }
 }

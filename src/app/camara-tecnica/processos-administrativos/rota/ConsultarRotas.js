@@ -12,6 +12,7 @@
 import { useState } from "react";
 import { Filter, SearchX, FileDown, Eye, Pencil } from "lucide-react";
 import BotaoAcao from "@/components/BotaoAcao";
+import SeletorPaciente from "@/components/SeletorPaciente";
 import { listarRotas, obterRota, dadosExportacaoRota } from "./actions";
 import { DEMANDAS_ROTA, ENTREGAS_ROTA, LETRAS_ROTA } from "./constantes";
 import { gerarExcelRota } from "./rotaExcel";
@@ -20,7 +21,6 @@ import styles from "./Rota.module.css";
 const FILTROS_VAZIOS = {
   paciente: "",
   numeroProcesso: "",
-  numeroPasta: "",
   demanda: "TODOS",
   diagnostico: "",
   entregaDias: "",
@@ -55,6 +55,8 @@ export default function ConsultarRotas({
   const [exportando, setExportando] = useState(false);
   const [erro, setErro] = useState("");
   const [detalhe, setDetalhe] = useState(null);
+  // Paciente escolhido na busca suspensa (o filtro vai pelo nome completo).
+  const [pacienteSelecionado, setPacienteSelecionado] = useState(null);
 
   const alterar = (campo, valor) =>
     setFiltros((prev) => ({ ...prev, [campo]: valor }));
@@ -73,6 +75,7 @@ export default function ConsultarRotas({
 
   const limparFiltros = () => {
     setFiltros({ ...FILTROS_VAZIOS });
+    setPacienteSelecionado(null);
     setResultado(null);
     setErro("");
   };
@@ -112,12 +115,19 @@ export default function ConsultarRotas({
           <div className={styles.filtrosLinhas}>
             {/* Linha 1 — identificação do processo (4 colunas proporcionais). */}
             <div className={`${styles.linhaFiltros} ${styles.linhaIdentificacao}`}>
+            {/* Paciente no mesmo campo de busca suspensa das demais telas:
+                ao clicar, abre a tabela de pessoas e os nomes vão surgindo. */}
             <div className={styles.fieldGroup}>
-              <label>Paciente</label>
-              <input
-                value={filtros.paciente}
-                onChange={(e) => alterar("paciente", e.target.value)}
-                placeholder="Nome ou CPF"
+              <SeletorPaciente
+                label="Paciente"
+                required
+                placeholder="Digite o nome ou CPF do paciente..."
+                value={pacienteSelecionado}
+                onSelect={(pessoa) => {
+                  setPacienteSelecionado(pessoa);
+                  alterar("paciente", pessoa ? pessoa.nomeCompleto || "" : "");
+                }}
+                incluirIndisponiveis
               />
             </div>
             <div className={styles.fieldGroup}>
@@ -126,14 +136,6 @@ export default function ConsultarRotas({
                 value={filtros.numeroProcesso}
                 onChange={(e) => alterar("numeroProcesso", e.target.value)}
                 placeholder="Número do processo"
-              />
-            </div>
-            <div className={styles.fieldGroup}>
-              <label>Número da Pasta</label>
-              <input
-                value={filtros.numeroPasta}
-                onChange={(e) => alterar("numeroPasta", e.target.value)}
-                placeholder="Número da pasta"
               />
             </div>
 
@@ -233,31 +235,37 @@ export default function ConsultarRotas({
                 />
               </div>
             </div>
+            </div>
 
-              <div className={styles.filtrosAcoes}>
-                <button
-                  type="button"
-                  className={styles.btnPrimario}
-                  onClick={() => consultar(1)}
-                  disabled={consultando}
-                >
-                  <Filter size={16} />{" "}
-                  {consultando ? "Consultando..." : "Filtrar"}
-                </button>
-                <button
-                  type="button"
-                  className={styles.btnGhost}
-                  onClick={limparFiltros}
-                >
-                  Limpar filtros
-                </button>
-                {podeExportar && (
-                  <BotaoAcao variante="export" onClick={exportar} disabled={exportando}>
-                    <FileDown size={16} />{" "}
-                    {exportando ? "Exportando..." : "Exportar Excel"}
-                  </BotaoAcao>
-                )}
-              </div>
+            {/* Separador entre as datas e a linha de ações — mesmo padrão das
+                consultas de Processos, Bloqueios, Junta e CCZ. */}
+            <div className={styles.separadorFiltros} />
+
+            {/* Abaixo do separador: Filtrar, Limpar filtros e Exportar Excel,
+                alinhados à direita. */}
+            <div className={styles.filtrosAcoes}>
+              <button
+                type="button"
+                className={styles.btnPrimario}
+                onClick={() => consultar(1)}
+                disabled={consultando}
+              >
+                <Filter size={16} />{" "}
+                {consultando ? "Consultando..." : "Filtrar"}
+              </button>
+              <button
+                type="button"
+                className={styles.btnGhost}
+                onClick={limparFiltros}
+              >
+                Limpar filtros
+              </button>
+              {podeExportar && (
+                <BotaoAcao variante="export" onClick={exportar} disabled={exportando}>
+                  <FileDown size={16} />{" "}
+                  {exportando ? "Exportando..." : "Exportar Excel"}
+                </BotaoAcao>
+              )}
             </div>
           </div>
         </div>
