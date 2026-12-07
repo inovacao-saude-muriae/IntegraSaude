@@ -518,28 +518,11 @@ export default function CadastroLeishmaniose({
                 Identificação do Animal e Condição Clínica
               </h3>
 
-              {/* ── ZOONOSE FISCALIZADA (Ficha de Fiscalização) ── */}
-              {exigirZoonose && (
-                <div className={leish.linhaCampos}>
-                  <div className={`${styles.field} ${styles.colFull}`}>
-                    <label>
-                      Zoonose Fiscalizada <span className={leish.req}>*</span>
-                    </label>
-                    <input
-                      value={form.zoonose || ""}
-                      onChange={(e) => atualizar("zoonose", e.target.value)}
-                      placeholder="Informe a zoonose que está sendo fiscalizada"
-                      maxLength={120}
-                    />
-                  </div>
-                </div>
-              )}
-
               {/* ── IDENTIFICAÇÃO DO ANIMAL ── */}
-              <div className={leish.grid2}>
+              <div className={`${leish.grid2} ${leish.gridAnimalFisc}`}>
                 {/* Busca suspensa do animal (mesmo componente da Esporotricose) */}
                 <div
-                  className={styles.field}
+                  className={`${styles.field} ${leish.colAnimalFisc}`}
                   style={{ position: "relative" }}
                   ref={animalDropRef}
                 >
@@ -623,6 +606,21 @@ export default function CadastroLeishmaniose({
                     </div>
                   )}
                 </div>
+
+                {/* ── ZOONOSE FISCALIZADA (Ficha de Fiscalização) ── */}
+                {exigirZoonose && (
+                  <div className={`${styles.field} ${leish.colZoonoseFisc}`}>
+                    <label>
+                      Zoonose Fiscalizada <span className={leish.req}>*</span>
+                    </label>
+                    <input
+                      value={form.zoonose || ""}
+                      onChange={(e) => atualizar("zoonose", e.target.value)}
+                      placeholder="Informe a zoonose que está sendo fiscalizada"
+                      maxLength={120}
+                    />
+                  </div>
+                )}
 
                 {/* Os dados cadastrais do animal (ID CCZ, espécie, sexo, idade,
                 porte, raça/pelagem e identificação) não aparecem aqui: são
@@ -902,6 +900,7 @@ export default function CadastroLeishmaniose({
                     ))}
                   </select>
                 </div>
+
               </div>
             </section>
 

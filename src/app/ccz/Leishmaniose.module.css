@@ -71,6 +71,22 @@
   grid-column: span 2;
 }
 
+/* Ficha de Fiscalizacao: Animal com 670px e a Zoonose Fiscalizada ao lado.
+   Duas trilhas de 670px + 1fr cabem nos 1016px do bloco. */
+.gridAnimalFisc {
+  grid-template-columns: 670px minmax(0, 1fr);
+}
+
+.colAnimalFisc {
+  width: 670px;
+  max-width: none;
+}
+
+.colAnimalFisc .inputWrapperWithIcon {
+  width: 670px;
+  max-width: none;
+}
+
 /* Em telas estreitas cada bloco volta a uma única coluna. */
 @media (max-width: 640px) {
   .bloco.grid2,
