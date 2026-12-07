@@ -102,6 +102,18 @@ export default function IdentificacaoPaciente({
           className={`${styles.fieldGroup} ${styles.colSituacao}`}
         />
 
+        {/* UBS de referência fecha a primeira linha, ao lado da Situação. */}
+        <div className={`${styles.fieldGroup} ${styles.colUbsRef}`}>
+          <label>UBS de referência</label>
+          <input
+            type="text"
+            value={p.ubsReferencia || ''}
+            readOnly
+            placeholder="—"
+            className={styles.readOnlyInput}
+          />
+        </div>
+
         {/* LINHA 2 — CPF, CNS, Data de Nascimento e Sexo */}
         <div className={`${styles.fieldGroup} ${styles.colCpf}`}>
           <label>CPF *</label>
@@ -141,18 +153,6 @@ export default function IdentificacaoPaciente({
           <input
             type="text"
             value={exibir(p.sexo)}
-            readOnly
-            placeholder="—"
-            className={styles.readOnlyInput}
-          />
-        </div>
-
-        {/* UBS de referência fecha a segunda linha (após Sexo). */}
-        <div className={`${styles.fieldGroup} ${styles.colUbsRef}`}>
-          <label>UBS de referência</label>
-          <input
-            type="text"
-            value={p.ubsReferencia || ''}
             readOnly
             placeholder="—"
             className={styles.readOnlyInput}
