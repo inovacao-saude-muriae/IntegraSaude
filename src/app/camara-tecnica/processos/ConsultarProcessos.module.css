@@ -575,6 +575,12 @@
 .colBuscaEsporo { grid-column: span 8; }
 .colBairroEsporo { grid-column: span 3; }
 
+/* Consulta de Leishmaniose: busca larga (6) na linha 1 e, na linha 2,
+   Bairro (3) + Período da Fiscalização (9) — datas à direita do Bairro. */
+.colBuscaLeish { grid-column: span 6; }
+.colBairroLeish { grid-column: span 3; }
+.colPeriodoLeish { grid-column: span 9; }
+
 /* Período do cadastro: UMA linha — data | "até" | data, ambos os campos com a
    mesma altura, largura, borda, raio, padding e ícone de calendário. */
 .periodo {
