@@ -556,11 +556,11 @@
    mantém o período com a mesma largura e as ações na extremidade direita. */
 .colFiltroVazio { grid-column: span 2; }
 
-/* Consulta de Pedidos da Junta: linha 1 com Buscar Registro (6) e Serviço
-   (3) — busca mais larga, serviço um pouco maior que o padrão; linha 2 com
-   Especialidade (4), Status do Pedido (3) e Período do cadastro (5). */
-.colBuscaJunta { grid-column: span 6; }
-.colServicoJunta { grid-column: span 3; }
+/* Consulta de Pedidos da Junta: linha 1 com Buscar Registro (8) e Serviço
+   (4) — busca bem mais larga; linha 2 com Especialidade (4), Status do
+   Pedido (3) e Período do cadastro (5). */
+.colBuscaJunta { grid-column: span 8; }
+.colServicoJunta { grid-column: span 4; }
 .colEspecialidadeJunta { grid-column: span 4; }
 .colStatusJunta { grid-column: span 3; }
 .colPeriodoJunta { grid-column: span 5; }
