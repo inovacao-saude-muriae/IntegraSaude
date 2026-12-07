@@ -560,8 +560,10 @@
    (4) — busca bem mais larga; linha 2 com Especialidade (4), Status do
    Pedido (3) e Período do cadastro (5). */
 /* Junta Reguladora: busca com 670px e Serviço (240px) logo ao lado. */
+/* Busca com 670px ocupando 5 colunas: sobram 7 para o par Serviço + Status,
+   que assim cabem na mesma linha com o gap de 1rem entre eles. */
 .colBuscaJunta {
-  grid-column: span 6;
+  grid-column: span 5;
   width: 670px;
   max-width: 100%;
 }
@@ -580,21 +582,32 @@
 .colPeriodoProcessos { grid-column: span 3; }
 .colServicoJunta {
   grid-column: span 3;
-  width: 240px;
+  width: auto;
   max-width: 100%;
 }
-.colEspecialidadeJunta { grid-column: span 4; }
-/* Status do Pedido na linha 1, encostado no Serviço. As colunas 8 e 9 sobram
-   livres (Serviço = 240px numa coluna de ~315px), então o Status é puxado
-   1.5rem para a esquerda: vão de 8px entre os dois campos. */
-.colStatusJunta {
-  grid-column: span 3;
-  width: 240px;
-  max-width: 100%;
-  /* O conteúdo do grid não pode influenciar as trilhas: sem isto o rótulo
-     "Status do Pedido" (nowrap) virava o mínimo da coluna e encolhia o campo. */
+
+/* O Serviço preenche a coluna (240px, mesma largura do Status). A regra geral
+   da grade fixa `width: 100%` no select — aqui o campo recebe a largura cheia
+   da célula, sem encolher. */
+.colServicoJunta select {
+  width: 100%;
   min-width: 0;
-  margin-left: -1.5rem;
+}
+.colEspecialidadeJunta { grid-column: span 4; }
+/* Status do Pedido logo após o Serviço. A célula também é elástica: o campo
+   preenche a coluna (240px) e o vão até o Serviço é o gap de 1rem da grade —
+   o mesmo de Especialidade e Período. `min-width: 0` evita que o rótulo
+   "Status do Pedido" (nowrap) vire o mínimo da coluna. */
+.colStatusJunta {
+  grid-column: span 4;
+  width: auto;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.colStatusJunta select {
+  width: 100%;
+  min-width: 0;
 }
 .colPeriodoJunta { grid-column: span 5; }
 
