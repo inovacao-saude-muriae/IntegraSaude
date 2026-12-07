@@ -357,37 +357,7 @@ export default function ConsultarLeishmaniose({
               </div>
             </div>
 
-            {ehFiscalizacao ? (
-              <>
-                <div
-                  className={`${styles.fieldGroup} ${styles.colEspecialidade}`}
-                >
-                  <label>Tutor</label>
-                  <input
-                    value={filtros.tutor}
-                    onChange={(e) => alterarFiltro("tutor", e.target.value)}
-                    placeholder="Nome ou CPF do tutor..."
-                  />
-                </div>
-
-                <div
-                  className={`${styles.fieldGroup} ${styles.colEspecialidade}`}
-                >
-                  <label>Zoonose Fiscalizada</label>
-                  <input
-                    value={filtros.zoonose}
-                    onChange={(e) => alterarFiltro("zoonose", e.target.value)}
-                    placeholder="Ex.: Raiva, Leptospirose..."
-                    list="zoonoses-registradas"
-                  />
-                  <datalist id="zoonoses-registradas">
-                    {opcoes.zoonoses.map((z) => (
-                      <option key={z} value={z} />
-                    ))}
-                  </datalist>
-                </div>
-              </>
-            ) : (
+            {ehFiscalizacao ? null : (
               <div
                 className={`${styles.fieldGroup} ${styles.colEspecialidade}`}
               >
