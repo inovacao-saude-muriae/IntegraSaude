@@ -481,13 +481,16 @@
 }
 
 /* A tabela suspensa da busca precisa de largura para as 3 colunas. */
+/* A coluna da busca ocupa só o que o campo usa (670px): as frações que
+   sobram ficam nas colunas seguintes, encostando Medicamento e Situação no
+   campo de busca sem alterar a largura deles. */
 .colBuscaRegistro {
-  grid-column: span 7;
+  grid-column: span 6;
   width: 670px;
   max-width: 100%;
 }
 .colMedicamento { grid-column: span 3; }
-.colSituacaoProcesso { grid-column: span 2; }
+.colSituacaoProcesso { grid-column: span 3; }
 .colPeriodoCadastro { grid-column: span 12; }
 
 /* Período do cadastro: UMA linha — data | "até" | data, ambos os campos com a
