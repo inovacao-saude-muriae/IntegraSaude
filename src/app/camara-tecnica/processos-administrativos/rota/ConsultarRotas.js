@@ -9,11 +9,16 @@
 // exportação Excel completa (respeita os filtros, sem paginação).
 // ═══════════════════════════════════════════════════════════════════════════
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Filter, SearchX, FileDown, Eye, Pencil } from "lucide-react";
 import BotaoAcao from "@/components/BotaoAcao";
 import SeletorPaciente from "@/components/SeletorPaciente";
-import { listarRotas, obterRota, dadosExportacaoRota } from "./actions";
+import {
+  listarRotas,
+  obterRota,
+  dadosExportacaoRota,
+  obterBairrosRota,
+} from "./actions";
 import { DEMANDAS_ROTA, ENTREGAS_ROTA, LETRAS_ROTA } from "./constantes";
 import { gerarExcelRota } from "./rotaExcel";
 import styles from "./Rota.module.css";
@@ -57,6 +62,18 @@ export default function ConsultarRotas({
   const [detalhe, setDetalhe] = useState(null);
   // Paciente escolhido na busca suspensa (o filtro vai pelo nome completo).
   const [pacienteSelecionado, setPacienteSelecionado] = useState(null);
+  // Bairros do cadastro central das pessoas com registro de Rota.
+  const [bairros, setBairros] = useState([]);
+
+  useEffect(() => {
+    let ativo = true;
+    obterBairrosRota().then((r) => {
+      if (ativo && r?.success) setBairros(r.bairros || []);
+    });
+    return () => {
+      ativo = false;
+    };
+  }, []);
 
   const alterar = (campo, valor) =>
     setFiltros((prev) => ({ ...prev, [campo]: valor }));
@@ -119,7 +136,7 @@ export default function ConsultarRotas({
                 ao clicar, abre a tabela de pessoas e os nomes vão surgindo. */}
             <div className={styles.fieldGroup}>
               <SeletorPaciente
-                label="Paciente"
+                label="Buscar Registro"
                 required
                 placeholder="Digite o nome ou CPF do paciente..."
                 value={pacienteSelecionado}
@@ -160,14 +177,6 @@ export default function ConsultarRotas({
             {/* Linha 2 — informações da rota (5 colunas proporcionais). */}
             <div className={`${styles.linhaFiltros} ${styles.linhaRota}`}>
             <div className={styles.fieldGroup}>
-              <label>Diagnóstico</label>
-              <input
-                value={filtros.diagnostico}
-                onChange={(e) => alterar("diagnostico", e.target.value)}
-                placeholder="Diagnóstico"
-              />
-            </div>
-            <div className={styles.fieldGroup}>
               <label>Entrega</label>
               <select
                 value={filtros.entregaDias}
@@ -201,19 +210,19 @@ export default function ConsultarRotas({
             </div>
             <div className={styles.fieldGroup}>
               <label>Bairro</label>
-              <input
+              <select
                 value={filtros.bairro}
                 onChange={(e) => alterar("bairro", e.target.value)}
-                placeholder="Bairro"
-              />
-            </div>
-            <div className={styles.fieldGroup}>
-              <label>Insumo</label>
-              <input
-                value={filtros.insumo}
-                onChange={(e) => alterar("insumo", e.target.value)}
-                placeholder="Insumo"
-              />
+              >
+                <option value="" disabled hidden>
+                  Todos
+                </option>
+                {bairros.map((b) => (
+                  <option key={b} value={b}>
+                    {b}
+                  </option>
+                ))}
+              </select>
             </div>
             </div>
 

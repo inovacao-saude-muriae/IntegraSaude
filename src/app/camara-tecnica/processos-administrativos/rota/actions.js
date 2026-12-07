@@ -473,3 +473,26 @@ export async function resumoRota() {
   await requireAcessoModulo(MODULOS.PROCESSOS);
   return { total: await prisma.rotaProcesso.count() };
 }
+
+/**
+ * Opções do filtro Bairro da consulta: os bairros do cadastro central das
+ * pessoas que têm registro de Rota (endereço atual), em ordem alfabética.
+ */
+export async function obterBairrosRota() {
+  try {
+    await requirePermissao(MODULOS.PROCESSOS, FUNCIONALIDADE, "visualizar");
+    const linhas = await prisma.$queryRaw(Prisma.sql`
+      SELECT DISTINCT btrim(pe.bairro) AS valor
+        FROM public.rota_processos r
+        JOIN public.pessoa_endereco pe ON pe.pessoa_cpf = r.pessoa_cpf
+       WHERE pe.endereco_atual IS TRUE AND btrim(COALESCE(pe.bairro, '')) <> ''
+       ORDER BY 1`);
+    return { success: true, bairros: linhas.map((l) => l.valor) };
+  } catch (error) {
+    if (error.status === 401 || error.status === 403) {
+      return { success: false, error: error.message, bairros: [] };
+    }
+    console.error("Erro ao obter os bairros da Rota:", error);
+    return { success: false, error: "Erro ao carregar os bairros.", bairros: [] };
+  }
+}
