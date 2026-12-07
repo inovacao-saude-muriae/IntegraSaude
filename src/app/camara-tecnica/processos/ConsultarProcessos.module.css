@@ -562,7 +562,14 @@
 .colBuscaJunta { grid-column: span 8; }
 /* Consulta de Processos: busca com a MESMA largura da Junta (span 8) e a
    linha 2 com Especialidade (4), Procedimento (3), Status (2) e Período (3). */
-.colBuscaProcessos { grid-column: span 8; }
+/* Consulta de Processos: busca com 672px (span 6) e, na sequência,
+   Especialidade (3) e Procedimento (3) encostados nela. */
+.colBuscaProcessos {
+  grid-column: span 6;
+  width: 672px;
+  max-width: 100%;
+}
+.colEspecialidadeProcessos { grid-column: span 3; }
 .colProcedimentoProcessos { grid-column: span 3; }
 .colStatusProcessos { grid-column: span 2; }
 .colPeriodoProcessos { grid-column: span 3; }

@@ -215,7 +215,7 @@ export default function ConsultarProcessos({
               />
             </div>
 
-            <div className={`${styles.fieldGroup} ${styles.colEspecialidade}`}>
+            <div className={`${styles.fieldGroup} ${styles.colEspecialidadeProcessos}`}>
               <label>Especialidade</label>
               <select
                 value={filtros.especialidadeId}
