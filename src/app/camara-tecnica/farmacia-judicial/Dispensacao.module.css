@@ -406,8 +406,13 @@
   filter: brightness(0) invert(1);
 }
 
+/* Altura do input fixada em 17px (a natural do texto, como na Lista de Espera
+   da Regulação): assim a caixa fica com 46px — lupa de 32px + padding da
+   caixa — em vez dos 56px que o input inflava. */
 .mainSearchBox input {
   width: 100%;
+  height: 1.0625rem;
+  padding: 0;
   border: none;
   background: transparent;
   outline: none;
