@@ -2263,9 +2263,9 @@
   /* O campo Número da Pasta saiu: Paciente (busca suspensa), Número do
      Processo e Demanda. */
   grid-template-columns:
-    minmax(0, 1.7fr)   /* Paciente (busca suspensa) */
-    minmax(0, 1.2fr)   /* Número do Processo */
-    minmax(0, 0.9fr);  /* Demanda */
+    minmax(0, 2.6fr)   /* Paciente (busca suspensa) — bem mais largo */
+    minmax(0, 0.9fr)   /* Número do Processo */
+    minmax(0, 0.6fr);  /* Demanda */
 }
 
 /* Diagnóstico e Insumo recebem mais espaço; Entrega e Rota são estreitos,
