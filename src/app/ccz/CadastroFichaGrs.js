@@ -498,6 +498,16 @@ export default function CadastroFichaGrs({ registroInicial = null, onSalvo }) {
                 }}
                 autoComplete="off"
               />
+              <span
+                className={styles.arrowIcon}
+                onClick={() => {
+                  setAnimalDropAberto(!animalDropAberto);
+                  if (!animalDropAberto && !animalResultados.length && !animalTermo)
+                    buscarAnimal(" ");
+                }}
+              >
+                {animalDropAberto ? "▲" : "▼"}
+              </span>
               {animalDropAberto && (
                 <div className={styles.tableDropdownMenu}>
                   <div className={styles.tableContainerScroll}>

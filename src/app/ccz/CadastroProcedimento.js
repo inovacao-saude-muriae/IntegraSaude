@@ -192,17 +192,28 @@ export default function CadastroProcedimento({ registroInicial = null, onSalvo }
               ref={animalDropRef}
             >
               <label>Animal *</label>
-              <input
-                type="text"
-                value={animalTermo}
-                placeholder="Digite nome, id ou espécie do animal..."
-                onChange={(e) => buscarAnimal(e.target.value)}
-                onFocus={() => {
-                  if (!animalDropAberto) buscarAnimal(animalTermo);
-                }}
-                autoComplete="off"
-                required={!form.animalId}
-              />
+              <div className={styles.inputWrapperWithIcon}>
+                <input
+                  type="text"
+                  value={animalTermo}
+                  placeholder="Digite nome, id ou espécie do animal..."
+                  onChange={(e) => buscarAnimal(e.target.value)}
+                  onFocus={() => {
+                    if (!animalDropAberto) buscarAnimal(animalTermo);
+                  }}
+                  autoComplete="off"
+                  required={!form.animalId}
+                />
+                <span
+                  className={styles.arrowIcon}
+                  onClick={() => {
+                    if (animalDropAberto) setAnimalDropAberto(false);
+                    else buscarAnimal(animalTermo);
+                  }}
+                >
+                  {animalDropAberto ? "▲" : "▼"}
+                </span>
+              </div>
               {animalDropAberto && (
                 <div className={styles.tableDropdownMenu}>
                   <div className={styles.tableContainerScroll}>
