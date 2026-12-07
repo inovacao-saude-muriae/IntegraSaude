@@ -2269,23 +2269,26 @@
   align-content: start;
 }
 
-/* Paciente tem mais espaço que os demais campos da linha 1. */
-.linhaIdentificacao {
-  /* Número da Pasta e Número do Processo saíram: Buscar Registro (busca
-     suspensa) e Demanda. */
-  grid-template-columns:
-    minmax(0, 3fr)     /* Buscar Registro (busca suspensa) */
-    minmax(0, 0.8fr);  /* Demanda */
+/* Busca suspensa com largura fixa de 670px (mesma das demais consultas). */
+.colBuscaRota {
+  width: 670px;
+  max-width: 100%;
 }
 
-/* Diagnóstico e Insumo recebem mais espaço; Entrega e Rota são estreitos,
-   mas com largura suficiente para o conteúdo ficar inteiro. */
-.linhaRota {
-  /* Diagnóstico e Insumo saíram: Entrega, Rota e Bairro. */
+/* Linha 1 — Buscar Registro (670px) e, ao lado, Demanda, Entrega e Rota. */
+.linhaIdentificacao {
   grid-template-columns:
-    minmax(0, 1.4fr)   /* Entrega */
-    minmax(0, 0.9fr)   /* Rota */
-    minmax(0, 1.7fr);  /* Bairro */
+    670px              /* Buscar Registro (busca suspensa) */
+    minmax(0, 1fr)     /* Demanda */
+    minmax(0, 1fr)     /* Entrega */
+    minmax(0, 1fr);    /* Rota */
+}
+
+/* Linha 2 — Bairro e Período de Cadastro dividem a largura do card. */
+.linhaRota {
+  grid-template-columns:
+    minmax(0, 1fr)     /* Bairro */
+    minmax(0, 1fr);    /* Período de Cadastro */
 }
 
 /* Linha das datas: período à esquerda; as ações ficam FORA, abaixo do

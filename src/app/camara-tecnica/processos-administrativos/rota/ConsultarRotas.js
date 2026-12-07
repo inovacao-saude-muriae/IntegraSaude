@@ -134,7 +134,7 @@ export default function ConsultarRotas({
             <div className={`${styles.linhaFiltros} ${styles.linhaIdentificacao}`}>
             {/* Paciente no mesmo campo de busca suspensa das demais telas:
                 ao clicar, abre a tabela de pessoas e os nomes vão surgindo. */}
-            <div className={styles.fieldGroup}>
+            <div className={`${styles.fieldGroup} ${styles.colBuscaRota}`}>
               <SeletorPaciente
                 label="Buscar Registro"
                 required
@@ -164,10 +164,7 @@ export default function ConsultarRotas({
                 ))}
               </select>
             </div>
-            </div>
 
-            {/* Linha 2 — informações da rota (5 colunas proporcionais). */}
-            <div className={`${styles.linhaFiltros} ${styles.linhaRota}`}>
             <div className={styles.fieldGroup}>
               <label>Entrega</label>
               <select
@@ -200,6 +197,10 @@ export default function ConsultarRotas({
                 ))}
               </select>
             </div>
+            </div>
+
+            {/* Linha 2 — Bairro e Período de Cadastro. */}
+            <div className={`${styles.linhaFiltros} ${styles.linhaRota}`}>
             <div className={styles.fieldGroup}>
               <label>Bairro</label>
               <select
@@ -216,9 +217,6 @@ export default function ConsultarRotas({
                 ))}
               </select>
             </div>
-            </div>
-
-            <div className={styles.linhaAcoes}>
 
             <div className={styles.fieldGroup}>
               <label>Período de Cadastro</label>
