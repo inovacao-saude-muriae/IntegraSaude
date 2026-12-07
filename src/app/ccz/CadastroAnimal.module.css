@@ -73,6 +73,13 @@
   margin-top: 0;
 }
 
+/* Título seguinte dentro do mesmo bloco: respiro de 1rem acima, como em
+   Pacientes (.formSectionTitle:not(:first-of-type)). Sem isso o separador do
+   título encostava no campo de cima — ex.: Animal → Condição clínica. */
+.formSectionTitle:not(:first-of-type) {
+  margin-top: 1rem;
+}
+
 /* Bloco cinza que agrupa os campos. Sem `margin-top`: o respiro até as abas
    já vem do `gap` do container (.leishWrapper, 1.5rem) — como em Pacientes,
    o bloco fica a 16px do separador, não a 40px. */
