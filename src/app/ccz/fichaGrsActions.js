@@ -485,6 +485,51 @@ export async function salvarFichaGrs(dados = {}) {
 }
 
 // ── CONSULTA ───────────────────────────────────────────────────────────────
+/**
+ * Busca suspensa do campo do animal na consulta da Ficha GRS: últimos
+ * registros (ou os que casam com o termo) para a tabela do campo.
+ */
+export async function buscarFichasGrsConsulta(termo = "") {
+  try {
+    await requirePermissao(MODULOS.CCZ, FUNCIONALIDADE, "visualizar");
+    const termoLimpo = String(termo || "").trim();
+    const condicao = termoLimpo
+      ? Prisma.sql`WHERE (
+          f.animal_nome ILIKE ${"%" + termoLimpo + "%"} OR
+          f.animal_id ILIKE ${"%" + termoLimpo + "%"} OR
+          f.prop_nome ILIKE ${"%" + termoLimpo + "%"})`
+      : Prisma.sql``;
+
+    const linhas = await prisma.$queryRaw(Prisma.sql`
+      SELECT f.id, f.numero, f.data_investigacao, f.animal_nome, f.animal_id, f.prop_nome
+        FROM public.ccz_fichas_grs f
+        ${condicao}
+       ORDER BY f.data_investigacao DESC, f.created_at DESC
+       LIMIT 8`);
+
+    return {
+      success: true,
+      data: linhas.map((l) => ({
+        id: l.id,
+        numero: l.numero,
+        animalId: l.animal_id || "",
+        animalNome: l.animal_nome || "",
+        tutorNome: l.prop_nome || "",
+        data:
+          l.data_investigacao instanceof Date
+            ? l.data_investigacao.toISOString().slice(0, 10)
+            : String(l.data_investigacao || "").slice(0, 10),
+      })),
+    };
+  } catch (error) {
+    if (error.status === 401 || error.status === 403) {
+      return { success: false, error: error.message, data: [] };
+    }
+    console.error("Erro ao buscar fichas GRS (CCZ):", error);
+    return { success: false, error: "Erro ao buscar registros.", data: [] };
+  }
+}
+
 export async function listarFichasGrs(filtros = {}) {
   try {
     await requirePermissao(MODULOS.CCZ, FUNCIONALIDADE, "visualizar");

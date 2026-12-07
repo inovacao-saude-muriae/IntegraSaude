@@ -94,14 +94,12 @@ export default function CadastroProcedimento({ registroInicial = null, onSalvo }
     setAnimalTermo(valor);
     // Limpa a seleção anterior até escolher de novo.
     setForm((prev) => ({ ...prev, animalId: "" }));
-    if (valor.trim().length < 2) {
-      setAnimalDropAberto(false);
-      setAnimalResultados([]);
-      return;
-    }
+    // Ao clicar no campo (sem texto) a tabela abre com os últimos animais,
+    // como na busca de animal do cadastro do CCZ.
+    const termo = valor.trim();
     setAnimalDropAberto(true);
     setAnimalBuscando(true);
-    const res = await buscarAnimaisCCZ(valor.trim());
+    const res = await buscarAnimaisCCZ(termo);
     setAnimalResultados(res.success ? res.data : []);
     setAnimalBuscando(false);
   };
@@ -199,6 +197,9 @@ export default function CadastroProcedimento({ registroInicial = null, onSalvo }
                 value={animalTermo}
                 placeholder="Digite nome, id ou espécie do animal..."
                 onChange={(e) => buscarAnimal(e.target.value)}
+                onFocus={() => {
+                  if (!animalDropAberto) buscarAnimal(animalTermo);
+                }}
                 autoComplete="off"
                 required={!form.animalId}
               />

@@ -3069,6 +3069,57 @@ export async function obterFiltrosAnimais() {
 // nome/CPF do tutor), período da visita, conclusão (Encerrado/Em andamento) e
 // bairro do tutor (pessoa_endereco.endereco_atual). 100 por página, do mais
 // recente para o mais antigo.
+/**
+ * Busca suspensa do campo "Buscar Registro" da consulta de Esporotricose:
+ * devolve os últimos registros (ou os que casam com o termo) para a tabela
+ * que abre ao clicar no campo.
+ */
+export async function buscarEsporotricoseConsulta(termo = "") {
+  try {
+    await requirePermissao(MODULOS.CCZ, "zoonoses", "visualizar");
+    const termoLimpo = String(termo || "").trim();
+    const digitos = termoLimpo.replace(/\D/g, "");
+
+    const condicao = termoLimpo
+      ? Prisma.sql`WHERE (
+          a.nome ILIKE ${"%" + termoLimpo + "%"} OR
+          e.animal_id ILIKE ${"%" + termoLimpo + "%"} OR
+          p.nome_completo ILIKE ${"%" + termoLimpo + "%"} OR
+          replace(replace(replace(COALESCE(p.cpf, ''), '.', ''), '-', ''), ' ', '') ILIKE ${"%" + digitos + "%"})`
+      : Prisma.sql``;
+
+    const linhas = await prisma.$queryRaw(Prisma.sql`
+      SELECT e.id, e."dataVisita", e.animal_id, a.nome AS animal_nome, p.nome_completo AS tutor_nome
+        FROM public.ccz_esporotricose e
+        LEFT JOIN public.ccz_animais a ON a.id = e.animal_id
+        LEFT JOIN public.ccz_tutores t ON t.pessoa_cpf = a.pessoa_cpf
+        LEFT JOIN public.pessoa p ON p.cpf = COALESCE(t.pessoa_cpf, a.pessoa_cpf)
+        ${condicao}
+       ORDER BY e."dataVisita" DESC, e.created_at DESC
+       LIMIT 8`);
+
+    return {
+      success: true,
+      data: linhas.map((l) => ({
+        id: l.id,
+        animalId: l.animal_id || "",
+        animalNome: l.animal_nome || "",
+        tutorNome: l.tutor_nome || "",
+        data:
+          l.dataVisita instanceof Date
+            ? l.dataVisita.toISOString().slice(0, 10)
+            : String(l.dataVisita || "").slice(0, 10),
+      })),
+    };
+  } catch (error) {
+    if (error.status === 401 || error.status === 403) {
+      return { success: false, error: error.message, data: [] };
+    }
+    console.error("Erro ao buscar esporotricose (CCZ):", error);
+    return { success: false, error: "Erro ao buscar registros.", data: [] };
+  }
+}
+
 export async function listarEsporotricoseConsulta(filtros = {}) {
   try {
     await requirePermissao(MODULOS.CCZ, "zoonoses", "visualizar");

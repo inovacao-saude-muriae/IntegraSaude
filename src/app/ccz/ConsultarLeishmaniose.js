@@ -1,8 +1,10 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Filter, SearchX, FileDown, Ban, FileText } from "lucide-react";
 import styles from "../camara-tecnica/processos/ConsultarProcessos.module.css";
+// Estilo da tabela suspensa: o mesmo da busca de animal do cadastro do CCZ.
+import buscaStyles from "./CadastroAnimal.module.css";
 import { useNotify } from "@/components/ConfirmDialog";
 import { useConfirm } from "@/components/ConfirmDialog";
 import {
@@ -10,12 +12,14 @@ import {
   obterLeishmaniose,
   obterFiltrosLeishmaniose,
   encerrarCasoLeishmaniose,
+  buscarLeishmanioseConsulta,
 } from "./leishmanioseActions";
 import {
   listarFiscalizacoes,
   obterFiscalizacao,
   obterFiltrosFiscalizacao,
   encerrarCasoFiscalizacao,
+  buscarFiscalizacoesConsulta,
 } from "./fiscalizacaoActions";
 import { gerarPdfLeishmaniose, gerarPdfFiscalizacao } from "./leishmaniosePdf";
 import { gerarTermoLeishmaniose } from "./termoLeishmaniosePdf";
@@ -85,6 +89,52 @@ export default function ConsultarLeishmaniose({
   });
 
   const [detalhe, setDetalhe] = useState(null);
+
+  // ── Busca suspensa do campo "Buscar Registro" ──────────────────────────
+  const [dropAberto, setDropAberto] = useState(false);
+  const [registrosBusca, setRegistrosBusca] = useState([]);
+  const [buscandoOpcoes, setBuscandoOpcoes] = useState(false);
+  const buscaRef = useRef(null);
+  const timerBusca = useRef(null);
+
+  const carregarOpcoes = useCallback(
+    async (termo) => {
+      setBuscandoOpcoes(true);
+      const res = ehFiscalizacao
+        ? await buscarFiscalizacoesConsulta(termo)
+        : await buscarLeishmanioseConsulta(termo);
+      setRegistrosBusca(res?.success ? res.data : []);
+      setBuscandoOpcoes(false);
+    },
+    [ehFiscalizacao],
+  );
+
+  useEffect(() => {
+    const fora = (e) => {
+      if (buscaRef.current && !buscaRef.current.contains(e.target)) {
+        setDropAberto(false);
+      }
+    };
+    document.addEventListener("mousedown", fora);
+    return () => document.removeEventListener("mousedown", fora);
+  }, []);
+
+  const abrirBusca = () => {
+    setDropAberto(true);
+    carregarOpcoes(filtros.busca);
+  };
+
+  const digitarBusca = (valor) => {
+    alterarFiltro("busca", valor);
+    setDropAberto(true);
+    if (timerBusca.current) clearTimeout(timerBusca.current);
+    timerBusca.current = setTimeout(() => carregarOpcoes(valor), 250);
+  };
+
+  const escolherRegistro = (registro) => {
+    setDropAberto(false);
+    alterarFiltro("busca", registro.id);
+  };
   const [carregandoDetalhe, setCarregandoDetalhe] = useState(false);
 
   const confirm = useConfirm();
@@ -237,15 +287,74 @@ export default function ConsultarLeishmaniose({
           <div className={styles.gridFiltros}>
             <div className={`${styles.fieldGroup} ${styles.colBuscaRegistro}`}>
               <label>Buscar Registro</label>
-              <input
-                value={filtros.busca}
-                onChange={(e) => alterarFiltro("busca", e.target.value)}
-                placeholder={
-                  ehFiscalizacao
-                    ? "Digite o nome ou ID CCZ do animal..."
-                    : "Digite o nome ou ID do animal, nome ou CPF do tutor..."
-                }
-              />
+              <div className={buscaStyles.inputWrapperWithIcon} ref={buscaRef}>
+                <input
+                  value={filtros.busca}
+                  onChange={(e) => digitarBusca(e.target.value)}
+                  onClick={abrirBusca}
+                  onFocus={abrirBusca}
+                  placeholder={
+                    ehFiscalizacao
+                      ? "Digite o nome ou ID CCZ do animal..."
+                      : "Digite o nome ou ID do animal, nome ou CPF do tutor..."
+                  }
+                  autoComplete="off"
+                />
+                <span
+                  className={buscaStyles.arrowIcon}
+                  onClick={() => (dropAberto ? setDropAberto(false) : abrirBusca())}
+                >
+                  {dropAberto ? "▲" : "▼"}
+                </span>
+                {dropAberto && (
+                  <div className={buscaStyles.tableDropdownMenu}>
+                    <div className={buscaStyles.tableContainerScroll}>
+                      <table className={buscaStyles.patientTableDropdown}>
+                        <thead>
+                          <tr>
+                            <th>ID</th>
+                            <th>Animal</th>
+                            <th>Tutor</th>
+                            <th>Data</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {buscandoOpcoes ? (
+                            <tr>
+                              <td colSpan="4" className={buscaStyles.noDataTd}>
+                                Buscando registros...
+                              </td>
+                            </tr>
+                          ) : registrosBusca.length > 0 ? (
+                            registrosBusca.map((o) => (
+                              <tr
+                                key={o.id}
+                                onMouseDown={(e) => {
+                                  e.preventDefault();
+                                  escolherRegistro(o);
+                                }}
+                              >
+                                <td>{o.id}</td>
+                                <td className={buscaStyles.boldName}>
+                                  {o.animalNome || o.animalId || "—"}
+                                </td>
+                                <td>{o.tutorNome || "—"}</td>
+                                <td>{o.data ? o.data.split("-").reverse().join("/") : "—"}</td>
+                              </tr>
+                            ))
+                          ) : (
+                            <tr>
+                              <td colSpan="4" className={buscaStyles.noDataTd}>
+                                Nenhum registro encontrado
+                              </td>
+                            </tr>
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
 
             {ehFiscalizacao ? (

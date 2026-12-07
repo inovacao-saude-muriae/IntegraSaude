@@ -629,6 +629,52 @@ export async function salvarFiscalizacao(dados = {}) {
 }
 
 // ── CONSULTA ───────────────────────────────────────────────────────────────
+/**
+ * Busca suspensa do campo "Buscar Registro" da consulta de Fiscalização:
+ * últimos registros (ou os que casam com o termo) para a tabela do campo.
+ */
+export async function buscarFiscalizacoesConsulta(termo = "") {
+  try {
+    await requirePermissao(MODULOS.CCZ, FUNCIONALIDADE, "visualizar");
+    const termoLimpo = String(termo || "").trim();
+    const digitos = termoLimpo.replace(/\D/g, "");
+    const condicao = termoLimpo
+      ? Prisma.sql`WHERE (
+          f.animal_nome ILIKE ${"%" + termoLimpo + "%"} OR
+          f.animal_id ILIKE ${"%" + termoLimpo + "%"} OR
+          f.tutor_nome ILIKE ${"%" + termoLimpo + "%"} OR
+          replace(replace(replace(COALESCE(f.tutor_cpf, ''), '.', ''), '-', ''), ' ', '') ILIKE ${"%" + digitos + "%"})`
+      : Prisma.sql``;
+
+    const linhas = await prisma.$queryRaw(Prisma.sql`
+      SELECT f.id, f.data_fiscalizacao, f.animal_nome, f.animal_id, f.tutor_nome
+        FROM public.ccz_leishmaniose f
+        ${condicao}
+       ORDER BY f.data_fiscalizacao DESC, f.created_at DESC
+       LIMIT 8`);
+
+    return {
+      success: true,
+      data: linhas.map((l) => ({
+        id: l.id,
+        animalId: l.animal_id || "",
+        animalNome: l.animal_nome || "",
+        tutorNome: l.tutor_nome || "",
+        data:
+          l.data_fiscalizacao instanceof Date
+            ? l.data_fiscalizacao.toISOString().slice(0, 10)
+            : String(l.data_fiscalizacao || "").slice(0, 10),
+      })),
+    };
+  } catch (error) {
+    if (error.status === 401 || error.status === 403) {
+      return { success: false, error: error.message, data: [] };
+    }
+    console.error("Erro ao buscar fiscalizações (CCZ):", error);
+    return { success: false, error: "Erro ao buscar registros.", data: [] };
+  }
+}
+
 export async function listarFiscalizacoes(filtros = {}) {
   try {
     await requirePermissao(MODULOS.CCZ, FUNCIONALIDADE, "visualizar");
