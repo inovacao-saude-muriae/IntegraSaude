@@ -85,7 +85,13 @@
    L2: CPF + CNS + Data de Nascimento + Sexo + UBS de referência
    L3: Nome da Mãe (4) + Telefone (3) + Endereço (5)
    Maior espaço para Nome do Paciente, Nome da Mãe e Endereço. */
-.colBusca { grid-column: span 9; }
+/* Busca do paciente: largura fixa de 670px (medida de referência do
+   sistema), sem esticar com o container. */
+.colBusca {
+  grid-column: span 9;
+  width: 670px;
+  max-width: 100%;
+}
 .colSituacao { grid-column: span 3; }
 
 .colCpf { grid-column: span 2; }
