@@ -623,7 +623,7 @@ export default function BloqueioJudicial({
                 </div>
 
                 <div className={consultaStyles.gridFiltros}>
-                  <div className={consultaStyles.colBuscaRegistro}>
+                  <div className={consultaStyles.colBuscaProcessos}>
                     <SeletorProcesso
                       label="Buscar Registro"
                       placeholder="Digite o nome, CPF, número do processo ou pasta..."
@@ -653,7 +653,7 @@ export default function BloqueioJudicial({
                     </select>
                   </div>
 
-                  <div className={`${consultaStyles.fieldGroup} ${consultaStyles.colProcedimento}`}>
+                  <div className={`${consultaStyles.fieldGroup} ${consultaStyles.colProcedimentoProcessos}`}>
                     <label>Procedimento</label>
                     <select
                       value={filtros.procedimentoId}
@@ -669,7 +669,7 @@ export default function BloqueioJudicial({
                     </select>
                   </div>
 
-                  <div className={`${consultaStyles.fieldGroup} ${consultaStyles.colPeriodoCadastro}`}>
+                  <div className={`${consultaStyles.fieldGroup} ${consultaStyles.colPeriodoProcessos}`}>
                     <label>Período da Data CI</label>
                     <div className={consultaStyles.periodo}>
                       <input
