@@ -585,9 +585,13 @@
 }
 .colEspecialidadeJunta { grid-column: span 4; }
 .colStatusJunta {
+  /* Linha 1: busca (670px) + Serviço (240px) + Status (240px). Os campos são
+     mais estreitos que as colunas, então há folga nas colunas 8 e 9; o Status
+     puxa 1rem para a esquerda para ficar colado no Serviço. */
   grid-column: span 3;
   width: 240px;
   max-width: 100%;
+  margin-left: -1rem;
 }
 .colPeriodoJunta { grid-column: span 5; }
 
