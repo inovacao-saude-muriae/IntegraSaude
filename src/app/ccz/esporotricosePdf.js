@@ -100,7 +100,7 @@ export async function gerarPdfEsporotricose(data) {
   linha("PORTE", valor(animal.porte), "IDADE ESTIMADA", valor(animal.idade));
   linha(
     "RAÇA/PELAGEM",
-    valor(animal.racaPelagem || animal.raca),
+    valor([animal.raca, animal.pelagem].filter(Boolean).join(" · ")),
     "POSSUI IDENTIFICAÇÃO (COLEIRA OU CHIP)",
     valor(animal.possuiIdentificacao),
   );

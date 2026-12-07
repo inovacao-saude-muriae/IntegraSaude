@@ -31,7 +31,12 @@ export async function gerarPdfProcedimento(registro) {
   // ── 1. IDENTIFICAÇÃO DO ANIMAL ─────────────────────────────────────────
   doc.secao("1. Identificação do Animal");
   doc.linha("NOME DO ANIMAL", animal.nome || dados.animalNome || "Sem nome", "ID CCZ", dados.animalId);
-  doc.linha("ESPÉCIE", animal.especie || dados.animalEspecie, "RAÇA/PELAGEM", animal.racaPelagem || animal.raca);
+  doc.linha(
+    "ESPÉCIE",
+    animal.especie || dados.animalEspecie,
+    "RAÇA",
+    animal.raca || animal.racaPelagem,
+  );
   doc.linha(
     "SEXO",
     animal.sexo,

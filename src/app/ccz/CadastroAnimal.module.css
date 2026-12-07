@@ -151,12 +151,36 @@
   grid-column: 1 / -1;
 }
 
-/* Linha 1 da Identificação: Id (2) + Nome (7) + Idade (3).
-   Linha 2: Espécie, Sexo e Porte com um terço cada.
-   Linha 3: Raça/Pelagem (6) + Identificação (3) + Situação (3). */
-.colNome { grid-column: span 7; }
-.colTerco { grid-column: span 4; }
-.colTercos { grid-column: span 3; }
+/* Identificação do animal (grade de 9 trilhas, .gradeIdentAnimal):
+   linha 1: Id (2) + Nome (5 = 670px) + Idade (2);
+   linha 2: Espécie (2) + Sexo (2) + Porte (2) + Raça (2) + Pelagem (2);
+   linha 3: Possui identificação? (3) + Situação (3).
+   `min-width: 0` evita que o texto do rótulo defina o mínimo da trilha. */
+.colNome { grid-column: span 5; }
+.colTerco { grid-column: span 2; min-width: 0; }
+.colTercos { grid-column: span 3; min-width: 0; }
+
+/* Nome do animal com a mesma largura das demais buscas do sistema (670px).
+   As trilhas 1..5 da grade recebem 134px fixos (.gradeIdentAnimal): sem isso
+   o `width: 670px` do campo infla a coluna e espreme as demais (Id a 35px).
+   Com a trilha fixa, o campo acompanha a coluna e o layout fecha em 12. */
+.grid.gradeIdentAnimal {
+  /* 1016px de largura util: 670px (Nome) + 1rem + 1fr + 1fr + 1fr. */
+  grid-template-columns: repeat(5, 134px) repeat(4, minmax(0, 1fr));
+}
+.colNomeAnimal {
+  grid-column: span 5;
+  width: 670px;
+  max-width: none;
+  min-width: 0;
+}
+.colNomeAnimal .inputWrapperWithIcon {
+  width: 670px;
+  max-width: none;
+}
+.colIdadeAnimal { grid-column: span 2; min-width: 0; }
+
+.colRacaPelagem { grid-column: span 2; min-width: 0; }
 
 .field label {
   font-size: var(--fs-rotulo);
@@ -178,6 +202,9 @@
   box-sizing: border-box;
   font-family: inherit;
   width: 100%;
+  min-width: 0;
+  /* O input herda min-width da coluna do grid; sem isso o texto do placeholder
+     define o mínimo da trilha e espreme os campos vizinhos (Id a 84px). */
   min-width: 0;
 }
 
@@ -494,6 +521,15 @@
   .colNome { grid-column: span 4; }
   .colTerco { grid-column: span 3; }
   .colTercos { grid-column: span 3; }
+  .colNomeAnimal {
+    grid-column: span 6;
+    width: auto;
+  }
+  .colNomeAnimal .inputWrapperWithIcon {
+    width: 100%;
+  }
+  .colIdadeAnimal { grid-column: span 3; }
+  .colRacaPelagem { grid-column: span 3; }
 }
 
 @media (max-width: 560px) {
@@ -506,8 +542,14 @@
   .colLg,
   .colNome,
   .colTerco,
-  .colTercos {
+  .colTercos,
+  .colNomeAnimal,
+  .colIdadeAnimal,
+  .colRacaPelagem {
     grid-column: 1 / -1;
+  }
+  .colNomeAnimal .inputWrapperWithIcon {
+    width: 100%;
   }
   .rowComposta {
     flex-direction: column;

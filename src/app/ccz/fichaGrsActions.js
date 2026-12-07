@@ -212,7 +212,8 @@ export async function buscarAnimaisFichaGrs(termo = "") {
           sexo: a.sexo === "F" ? "Fêmea" : a.sexo === "M" ? "Macho" : "",
           porte: a.porte || "",
           idade: a.idade || "",
-          racaPelagem: a.racaPelagem || "",
+          raca: a.raca || "",
+          pelagem: a.pelagem || "",
           tutor: pessoa
             ? {
                 nome: pessoa.nomeCompleto || "",
@@ -324,10 +325,10 @@ export async function salvarFichaGrs(dados = {}) {
             : animal.sexo) ||
         null,
       animalPelagem:
-        opcional(dados.animalPelagem) || animal.racaPelagem || null,
+        opcional(dados.animalPelagem) || animal.pelagem || null,
       animalPorte: opcional(dados.animalPorte) || animal.porte || null,
       animalIdade: opcional(dados.animalIdade) || animal.idade || null,
-      animalRaca: opcional(dados.animalRaca) || animal.racaPelagem || null,
+      animalRaca: opcional(dados.animalRaca) || animal.raca || null,
 
       // 22-24
       municipioOrigem: opcional(dados.municipioOrigem),

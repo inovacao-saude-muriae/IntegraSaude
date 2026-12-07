@@ -327,7 +327,8 @@ export default function FichaAnimalCompleta({
                 <Campo rotulo="Sexo" valor={animal.sexo} />
                 <Campo rotulo="Idade" valor={animal.idade} />
                 <Campo rotulo="Porte" valor={animal.porte} />
-                <Campo rotulo="Raça / Pelagem" valor={animal.racaPelagem} />
+                <Campo rotulo="Raça" valor={animal.raca} />
+                <Campo rotulo="Pelagem" valor={animal.pelagem} />
                 <Campo
                   rotulo="Possui identificação"
                   valor={animal.possuiIdentificacao}

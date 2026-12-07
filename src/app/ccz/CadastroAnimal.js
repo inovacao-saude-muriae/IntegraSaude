@@ -28,7 +28,8 @@ const FORM_VAZIO = {
   sexo: "",
   porte: "",
   idade: "",
-  racaPelagem: "",
+  raca: "",
+  pelagem: "",
   possuiIdentificacao: "Não",
   possuiResponsavel: "Não",
   pessoaCpf: "",
@@ -370,7 +371,7 @@ export default function CadastroAnimal({
       <form onSubmit={salvar} className={styles.formCard}>
         <div className={styles.camposBloco}>
           <div className={styles.formSectionTitle}>Identificação</div>
-          <div className={styles.grid}>
+          <div className={`${styles.grid} ${styles.gradeIdentAnimal}`}>
             {/* Foto do animal */}
             <div className={`${styles.field} ${styles.colFull}`}>
               <label>Foto do animal</label>
@@ -430,7 +431,7 @@ export default function CadastroAnimal({
 
             {/* Nome do animal - COM BUSCA */}
             <div
-              className={`${styles.field} ${styles.colNome}`}
+              className={`${styles.field} ${styles.colNomeAnimal}`}
               style={{ position: "relative" }}
               ref={animaisDropRef}
             >
@@ -514,7 +515,7 @@ export default function CadastroAnimal({
             </div>
 
             {/* Idade */}
-            <div className={`${styles.field} ${styles.colTercos}`}>
+            <div className={`${styles.field} ${styles.colIdadeAnimal}`}>
               <label>Idade</label>
               <input
                 type="text"
@@ -526,7 +527,7 @@ export default function CadastroAnimal({
             </div>
 
             {/* Espécie */}
-            <div className={`${styles.field} ${styles.colTerco}`}>
+            <div className={`${styles.field} ${styles.colIdadeAnimal}`}>
               <label>Espécie *</label>
               <select
                 value={form.especie}
@@ -542,7 +543,7 @@ export default function CadastroAnimal({
             </div>
 
             {/* Sexo (exibe Macho/Fêmea; a action persiste M/F) */}
-            <div className={`${styles.field} ${styles.colTerco}`}>
+            <div className={`${styles.field} ${styles.colIdadeAnimal}`}>
               <label>Sexo *</label>
               <select
                 value={form.sexo}
@@ -557,7 +558,7 @@ export default function CadastroAnimal({
             </div>
 
             {/* Porte */}
-            <div className={`${styles.field} ${styles.colTerco}`}>
+            <div className={`${styles.field} ${styles.colIdadeAnimal}`}>
               <label>Porte *</label>
               <select
                 value={form.porte}
@@ -572,14 +573,26 @@ export default function CadastroAnimal({
               </select>
             </div>
 
-            {/* Raça/Pelagem */}
-            <div className={`${styles.field} ${styles.colLg}`}>
-              <label>Raça/Pelagem</label>
+            {/* Raça e Pelagem (campos separados) */}
+            <div className={`${styles.field} ${styles.colIdadeAnimal}`}>
+              <label>Raça</label>
               <input
                 type="text"
-                value={form.racaPelagem || ""}
-                onChange={(e) => atualizar("racaPelagem", e.target.value)}
-                placeholder="Ex: SRD, curta"
+                value={form.raca || ""}
+                onChange={(e) => atualizar("raca", e.target.value)}
+                placeholder="Ex: SRD"
+                maxLength={100}
+                disabled={camposDesabilitados}
+              />
+            </div>
+
+            <div className={`${styles.field} ${styles.colIdadeAnimal}`}>
+              <label>Pelagem</label>
+              <input
+                type="text"
+                value={form.pelagem || ""}
+                onChange={(e) => atualizar("pelagem", e.target.value)}
+                placeholder="Ex: Curta, caramelo"
                 maxLength={100}
                 disabled={camposDesabilitados}
               />

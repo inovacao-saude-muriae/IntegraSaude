@@ -541,7 +541,8 @@ async function consultarCcz(cpf) {
       especie: true,
       sexo: true,
       porte: true,
-      racaPelagem: true,
+      raca: true,
+      pelagem: true,
       situacao: true,
       dataCadastro: true,
       procedimentos: {
@@ -608,7 +609,9 @@ async function consultarCcz(cpf) {
       id: a.id,
       data: iso(a.dataCadastro),
       titulo: a.nome || a.id,
-      subtitulo: [a.especie, a.racaPelagem, a.sexo, a.porte].filter(Boolean).join(" · "),
+      subtitulo: [a.especie, a.raca, a.pelagem, a.sexo, a.porte]
+        .filter(Boolean)
+        .join(" · "),
       situacao: a.situacao || "",
       procedimentos: a.procedimentos.map((p) => ({
         id: String(p.id),

@@ -227,7 +227,8 @@ export async function obterAnimal(id) {
       tutorNome: a.tutor?.pessoa?.nomeCompleto || "",
       // Os campos de raça/pelagem e identificação passaram a ser cadastrais:
       // sem eles aqui, a edição pela ficha apagaria o que já estava gravado.
-      racaPelagem: a.racaPelagem || "",
+      raca: a.raca || "",
+      pelagem: a.pelagem || "",
       possuiIdentificacao: a.possuiIdentificacao || "Não",
       castrado: a.castrado || "Não",
       doencaCronica: a.doencaCronica || "Não",
@@ -704,7 +705,8 @@ export async function obterFichaAnimal(id) {
       qualTratamento: a.qualTratamento || "",
       observacoes,
       possuiResponsavel: a.possuiResponsavel || "Não",
-      racaPelagem: a.racaPelagem || "",
+      raca: a.raca || "",
+      pelagem: a.pelagem || "",
       possuiIdentificacao: a.possuiIdentificacao || "Não",
       situacao: a.situacao || "",
       dataCadastro: a.dataCadastro ? a.dataCadastro.toISOString() : null,
@@ -885,8 +887,9 @@ export async function salvarAnimal(dados) {
       sexo,
       porte: String(dados.porte).slice(0, 20),
       idade: dados.idade ? String(dados.idade).slice(0, 50) : null,
-      racaPelagem: dados.racaPelagem?.trim()
-        ? String(dados.racaPelagem).trim().slice(0, 100)
+      raca: dados.raca?.trim() ? String(dados.raca).trim().slice(0, 100) : null,
+      pelagem: dados.pelagem?.trim()
+        ? String(dados.pelagem).trim().slice(0, 100)
         : null,
       possuiIdentificacao: dados.possuiIdentificacao === "Sim" ? "Sim" : "Não",
       castrado: dados.castrado === "Sim" ? "Sim" : "Não",
@@ -1545,8 +1548,8 @@ export async function obterFichaCompleta(animalId) {
               .join(" · "),
           },
           {
-            rotulo: "Raça / pelagem (na data)",
-            valor: l.animalRacaPelagem || "",
+            rotulo: "Raça (na data)",
+            valor: l.animalRaca || "",
           },
           {
             rotulo: "Identificação (na data)",
@@ -1690,7 +1693,8 @@ export async function obterFichaCompleta(animalId) {
               .filter(Boolean)
               .join(" · "),
           },
-          { rotulo: "Raça / pelagem (na data)", valor: f.animalRacaPelagem || "" },
+          { rotulo: "Raça (na data)", valor: f.animalRaca || "" },
+          { rotulo: "Pelagem (na data)", valor: f.animalPelagem || "" },
           { rotulo: "Identificação (na data)", valor: f.animalIdentificacao || "" },
           { rotulo: "Tutor (na data)", valor: f.tutorNome || "" },
           { rotulo: "Apresenta lesões", valor: f.apresentaLesoes || "" },
@@ -1832,7 +1836,8 @@ export async function obterFichaCompleta(animalId) {
         sexo: animal.sexo === "F" ? "Fêmea" : "Macho",
         porte: animal.porte || "",
         idade: animal.idade || "",
-        racaPelagem: animal.racaPelagem || "",
+        raca: animal.raca || "",
+        pelagem: animal.pelagem || "",
         possuiIdentificacao: animal.possuiIdentificacao || "Não",
         castrado: animal.castrado || "Não",
         doencaCronica: animal.doencaCronica || "Não",
@@ -2168,7 +2173,8 @@ export async function obterProcedimento(id) {
                   : "",
             porte: p.animal.porte || "",
             idade: p.animal.idade || "",
-            racaPelagem: p.animal.racaPelagem || "",
+            raca: p.animal.raca || "",
+            pelagem: p.animal.pelagem || "",
             possuiIdentificacao: p.animal.possuiIdentificacao || "",
             situacao: p.animal.situacao || "",
           }
@@ -2837,7 +2843,8 @@ export async function obterRetornoAgendado(procedimentoId) {
                 : animal.sexo || "",
           animalIdade: animal.idade || "",
           animalPorte: animal.porte || "",
-          animalRacaPelagem: animal.racaPelagem || "",
+          animalRaca: animal.raca || "",
+          animalPelagem: animal.pelagem || "",
           animalIdentificacao: animal.possuiIdentificacao || "",
           animalLabel: `${animal.nome?.trim() || "Sem nome"} — ${animal.id}`,
           temTutor: Boolean(animal.tutor?.pessoa),
@@ -2987,7 +2994,7 @@ export async function consultarAnimais(filtros = {}) {
         SELECT COUNT(*)::int AS total FROM public.ccz_animais a ${where}`),
       prisma.$queryRaw(Prisma.sql`
         SELECT a.id, a.nome, a.especie, a.sexo, a.situacao, a.data_cadastro,
-               a.porte, a.idade, a.raca_pelagem, a.possui_identificacao,
+               a.porte, a.idade, a.raca, a.pelagem, a.possui_identificacao,
                a.castrado, a.foto_url,
                p.nome_completo AS tutor_nome,
                (SELECT btrim(pe.bairro) FROM public.pessoa_endereco pe
@@ -3011,7 +3018,8 @@ export async function consultarAnimais(filtros = {}) {
         sexo: a.sexo === "F" ? "Fêmea" : "Macho",
         porte: a.porte || "",
         idade: a.idade || "",
-        racaPelagem: a.raca_pelagem || "",
+        raca: a.raca || "",
+        pelagem: a.pelagem || "",
         possuiIdentificacao: a.possui_identificacao || "Não",
         castrado: a.castrado || "Não",
         fotoUrl: a.foto_url || "",
@@ -3642,7 +3650,8 @@ export async function obterEsporotricose(id) {
         sexo: a?.sexo === "F" ? "Fêmea" : "Macho",
         porte: a?.porte || "",
         idade: a?.idade || "",
-        racaPelagem: a?.racaPelagem || "",
+        raca: a?.raca || "",
+        pelagem: a?.pelagem || "",
         possuiIdentificacao: a?.possuiIdentificacao || "Não",
         situacao: a?.situacao || "",
       },

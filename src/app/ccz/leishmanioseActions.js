@@ -247,7 +247,8 @@ export async function buscarAnimaisLeishmaniose(termo = "") {
           idade: a.idade || "",
           porte: a.porte || "",
           // Raça/Pelagem e identificação vêm do cadastro central do animal.
-          racaPelagem: a.racaPelagem || "",
+          raca: a.raca || "",
+          pelagem: a.pelagem || "",
           identificacao: a.possuiIdentificacao || "",
           temTutor: Boolean(pessoa),
           tutor: pessoa
@@ -422,7 +423,8 @@ export async function salvarLeishmaniose(dados = {}) {
       animalIdade: animal.idade || null,
       // Raça/Pelagem e identificação são dados cadastrais: vêm sempre do
       // cadastro central do animal (nunca editáveis na fiscalização).
-      animalRacaPelagem: opcional(animal.racaPelagem),
+      animalRaca: opcional(animal.raca),
+      animalPelagem: opcional(animal.pelagem),
       animalIdentificacao: SIM_NAO(animal.possuiIdentificacao, ["Sim", "Não"]),
 
       // 3. Condição clínica

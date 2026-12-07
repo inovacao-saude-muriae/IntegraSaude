@@ -100,12 +100,8 @@ async function gerarDocumentoFiscalizacao(
     registro.animalId,
   );
   linha("ESPÉCIE", registro.animalEspecie, "SEXO", registro.animalSexo);
-  linha(
-    "IDADE ESTIMADA",
-    registro.animalIdade,
-    "RAÇA/PELAGEM",
-    registro.animalRacaPelagem,
-  );
+  linha("IDADE ESTIMADA", registro.animalIdade, "RAÇA", registro.animalRaca);
+  linha("PELAGEM", registro.animalPelagem, "", "");
   linha(
     "POSSUI IDENTIFICAÇÃO (COLEIRA OU CHIP)",
     registro.animalIdentificacao,

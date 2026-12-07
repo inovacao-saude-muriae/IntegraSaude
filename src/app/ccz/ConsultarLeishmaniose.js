@@ -672,8 +672,13 @@ export default function ConsultarLeishmaniose({
                       css={styles}
                     />
                     <Campo
-                      label="Raça/Pelagem"
-                      valor={detalhe.animalRacaPelagem}
+                      label="Raça"
+                      valor={detalhe.animalRaca}
+                      css={styles}
+                    />
+                    <Campo
+                      label="Pelagem"
+                      valor={detalhe.animalPelagem}
                       css={styles}
                     />
                     <Campo

@@ -233,7 +233,8 @@ export async function buscarAnimaisFiscalizacao(termo = "") {
           sexo: a.sexo === "F" ? "Fêmea" : a.sexo === "M" ? "Macho" : "",
           idade: a.idade || "",
           porte: a.porte || "",
-          racaPelagem: a.racaPelagem || "",
+          raca: a.raca || "",
+          pelagem: a.pelagem || "",
           identificacao: a.possuiIdentificacao || "",
           temTutor: Boolean(pessoa),
           tutor: pessoa
@@ -419,7 +420,8 @@ export async function salvarFiscalizacao(dados = {}) {
             ? "Macho"
             : animal.sexo || null,
       animalIdade: animal.idade || null,
-      animalRacaPelagem: opcional(animal.racaPelagem),
+      animalRaca: opcional(animal.raca),
+      animalPelagem: opcional(animal.pelagem),
       animalIdentificacao: SIM_NAO(animal.possuiIdentificacao, ["Sim", "Não"]),
 
       // Condição clínica e tratamento
