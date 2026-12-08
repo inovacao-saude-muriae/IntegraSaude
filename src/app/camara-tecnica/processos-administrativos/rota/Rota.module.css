@@ -324,10 +324,11 @@
   padding: 1.25rem;
 }
 
-.sectionHeaderTitle {
-  font-size: var(--fs-titulo-secao);
+/* Duplicada: vence o h4 do componente IdentificacaoPaciente (#1e293b). */
+.sectionHeaderTitle.sectionHeaderTitle {
+  font-size: var(--fs-texto);
   font-weight: 800;
-  color: #1e293b;
+  color: #475569;
   text-transform: uppercase;
   letter-spacing: 0.03em;
   margin: 0 0 1rem 0;
@@ -494,9 +495,9 @@
 
 .cardFiltrosHeader h4 {
   margin: 0;
-  font-size: var(--fs-titulo-secao);
+  font-size: var(--fs-texto);
   font-weight: 800;
-  color: #1e293b;
+  color: #475569;
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }
@@ -992,9 +993,9 @@
 }
 
 .sectionHeaderTitle {
-  font-size: var(--fs-titulo-secao);
+  font-size: var(--fs-texto);
   font-weight: 800;
-  color: #1e293b;
+  color: #475569;
   text-transform: uppercase;
   letter-spacing: 0.03em;
   margin: 0 0 1rem 0;
@@ -1337,9 +1338,9 @@
 }
 
 .sectionHeaderTitle {
-  font-size: var(--fs-titulo-secao);
+  font-size: var(--fs-texto);
   font-weight: 800;
-  color: #1e293b;
+  color: #475569;
   text-transform: uppercase;
   letter-spacing: 0.03em;
   margin: 0 0 1rem 0;
@@ -1753,9 +1754,9 @@
 }
 
 .identHeader h4 {
-  font-size: var(--fs-titulo-secao);
+  font-size: var(--fs-texto);
   font-weight: 800;
-  color: #1e293b;
+  color: #475569;
   text-transform: uppercase;
   letter-spacing: 0.03em;
   margin: 0;

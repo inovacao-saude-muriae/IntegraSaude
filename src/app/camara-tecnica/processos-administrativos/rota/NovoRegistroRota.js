@@ -181,6 +181,7 @@ export default function NovoRegistroRota({ registroInicial = null, onSalvo }) {
       {/* 1 — PACIENTE (container único compartilhado) */}
       <IdentificacaoPaciente
         titulo="Identificação do Paciente"
+        tituloClassName={styles.sectionHeaderTitle}
         buscaLabel="Paciente"
         buscaPlaceholder="Digite o nome ou CPF para buscar..."
         buscaTexto={buscaTexto}
@@ -214,7 +215,7 @@ export default function NovoRegistroRota({ registroInicial = null, onSalvo }) {
 
       {/* 2 — DADOS DO PROCESSO */}
       <div className={styles.cardSection}>
-        <h3 className={styles.sectionHeaderTitle}>2. Dados do Processo</h3>
+        <h3 className={styles.sectionHeaderTitle}>Dados do Processo</h3>
         <div className={styles.gridProcesso}>
           <div className={styles.fieldGroup}>
             <label>Número do Processo *</label>
@@ -268,7 +269,7 @@ export default function NovoRegistroRota({ registroInicial = null, onSalvo }) {
 
       {/* 3 — ENTREGA E ROTA (três colunas proporcionais) */}
       <div className={styles.cardSection}>
-        <h3 className={styles.sectionHeaderTitle}>3. Entrega e Rota</h3>
+        <h3 className={styles.sectionHeaderTitle}>Entrega e Rota</h3>
         <div className={styles.gridProcesso}>
           <div className={styles.fieldGroup}>
             <label>Entrega *</label>
@@ -319,7 +320,7 @@ export default function NovoRegistroRota({ registroInicial = null, onSalvo }) {
 
       {/* 4 — INSUMOS */}
       <div className={styles.cardSection}>
-        <h3 className={styles.sectionHeaderTitle}>4. Insumos</h3>
+        <h3 className={styles.sectionHeaderTitle}>Insumos</h3>
         <table className={styles.tabelaInsumos}>
           <thead>
             <tr>
