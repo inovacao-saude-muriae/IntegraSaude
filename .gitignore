@@ -82,3 +82,7 @@ start.log
 # rotas em src/app. As rotas e os componentes de relatorio sao CODIGO: nao
 # podem ficar fora do versionamento.
 !/src/app/gerenciamento/relatorios/
+
+# Prints e imagens de teste de layout na raiz do projeto
+/*.png
+/*.jpg
