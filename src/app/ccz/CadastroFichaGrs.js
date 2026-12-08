@@ -1102,7 +1102,7 @@ export default function CadastroFichaGrs({ registroInicial = null, onSalvo }) {
 
       {/* ── 36 AUTORIDADES SANITÁRIAS ── */}
       <section className={leish.bloco}>
-        <h3 className={leish.blocoTitulo}>36. Autoridades sanitárias</h3>
+        <h3 className={leish.blocoTitulo}>Autoridades sanitárias</h3>
         <div className={fichas.grupo}>
           <div className={fichas.grupoTitulo}>
             Autoridade sanitária · MASP · função
@@ -1154,7 +1154,7 @@ export default function CadastroFichaGrs({ registroInicial = null, onSalvo }) {
       {/* ── 37 TESTEMUNHAS ── */}
       <section className={leish.bloco}>
         <h3 className={leish.blocoTitulo}>
-          37. Recusa / ausência do responsável
+          Recusa / ausência do responsável
         </h3>
         <p className={leish.aviso}>
           POR MOTIVO DE RECUSA / AUSÊNCIA DO RESPONSÁVEL, ASSINAM AS
