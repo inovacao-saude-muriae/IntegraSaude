@@ -151,38 +151,63 @@
   grid-column: 1 / -1;
 }
 
-/* Identificação do animal (grade de 12 trilhas, .gradeIdentAnimal):
-   linha 1: Id (2) + Nome (5 = 670px) + Idade (1 = 70px, encostada no Nome);
-   linha 2: Espécie (2) + Sexo (2) + Porte (2) + Raça (2) + Pelagem (2);
-   linha 3: Possui identificação? (3) + Situação (3).
+/* Identificação do animal (grade .gradeIdentAnimal).
+   Linha 1: Foto + Id + Nome (670px) + Idade;
+   linha 2: Espécie + Sexo + Porte + Raça;
+   linha 3: Pelagem + Possui identificação? + Situação.
    `min-width: 0` evita que o texto do rótulo defina o mínimo da trilha. */
 .colNome { grid-column: span 5; }
 .colTerco { grid-column: span 2; min-width: 0; }
 .colTercos { grid-column: span 3; min-width: 0; }
 
 /* Nome do animal com a mesma largura das demais buscas do sistema (670px).
-   As trilhas 1..5 da grade recebem 134px fixos (.gradeIdentAnimal): sem isso
-   o `width: 670px` do campo infla a coluna e espreme as demais (Id a 35px).
-   Com a trilha fixa, o campo acompanha a coluna e o layout fecha em 12. */
+   Linha 1: Foto + Id + Nome (670px) + Idade; linhas 2 e 3 fecham em
+   3 + 3 + 3 + 3. */
 .grid.gradeIdentAnimal {
-  /* 1016px de largura util, 12 trilhas: 268px (Id) + 670px (Nome) + 70px
-     (Idade) + 2px (folga). A soma nao passa de 1016px, entao a Idade encosta
-     no fim do Nome e a linha 2 continua em 3 + 3 + 3 + 3. */
-  grid-template-columns: repeat(2, 134px) repeat(5, 134px) 70px 2px;
+  /* 1016px uteis: 4 laterais de 113px + 670px do Nome + 30px da Idade,
+     com os vaos de 8px da grade (o vao depois do Nome fica fora da conta). */
+  grid-template-columns: 113px 113px 113px 113px 670px 30px;
+  column-gap: 8px;
+  align-items: start;
 }
 .colNomeAnimal {
-  grid-column: span 5;
-  width: 670px;
+  grid-column: 5 / span 1;
+  width: 100%;
   max-width: none;
   min-width: 0;
 }
 .colNomeAnimal .inputWrapperWithIcon {
-  width: 670px;
+  width: 100%;
   max-width: none;
 }
-.colIdadeAnimal { grid-column: span 2; min-width: 0; }
-/* Idade (linha 1): uma trilha, colada no fim do Nome. */
-.colIdadeAnimalUnico { grid-column: 8 / span 1; max-width: 70px; min-width: 0; }
+/* Idade (linha 1): colada no fim do Nome. */
+.colIdadeAnimalUnico { grid-column: 6 / span 1; min-width: 0; }
+/* Linhas 2 e 3: posicionamento explicito, sem deixar a grade preencher
+   vazios. Linha 2: Espécie (1), Sexo (2), Porte (3), Raça (4);
+   linha 3: Pelagem (1), Possui identificação? (2), Situação (3-4).
+   `width: 100%` porque o campo nao e um input (o grid nao estica sozinho). */
+.colEsp2 { grid-column: 1 / span 1; min-width: 0; width: 100%; }
+.colSexo2 { grid-column: 2 / span 1; min-width: 0; width: 100%; }
+.colPorte2 { grid-column: 3 / span 1; min-width: 0; width: 100%; }
+.colRaca2 { grid-column: 4 / span 1; min-width: 0; width: 100%; }
+.colPelagem3 { grid-column: 1 / span 1; min-width: 0; width: 100%; }
+.colIdent3 { grid-column: 2 / span 1; min-width: 0; width: 100%; }
+.colSituacao3 { grid-column: 3 / span 2; min-width: 0; width: 100%; }
+
+/* Foto do animal na linha 1, ao lado do Id, em vez de ocupar a linha inteira
+   e empurrar os campos para baixo. */
+.colFotoAnimal { grid-column: 1 / span 1; min-width: 0; }
+.colFotoAnimal .fotoBloco {
+  min-height: 96px;
+  padding: 0.5rem;
+  gap: 0.75rem;
+}
+.colFotoAnimal .fotoPreview,
+.colFotoAnimal .fotoPlaceholder {
+  width: 72px;
+  height: 72px;
+}
+.colIdAnimal { grid-column: 3 / span 1; min-width: 0; }
 
 .colRacaPelagem { grid-column: span 2; min-width: 0; }
 
@@ -535,6 +560,28 @@
   .colIdadeAnimal { grid-column: span 3; }
   .colIdadeAnimalUnico { grid-column: span 3; }
   .colRacaPelagem { grid-column: span 3; }
+  .grid.gradeIdentAnimal {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .colFotoAnimal,
+  .colIdAnimal {
+    grid-column: span 1;
+  }
+  .colNomeAnimal {
+    grid-column: span 3;
+    width: auto;
+    max-width: none;
+  }
+  .colIdadeAnimalUnico,
+  .colEsp2,
+  .colSexo2,
+  .colPorte2,
+  .colRaca2,
+  .colPelagem3,
+  .colIdent3,
+  .colSituacao3 {
+    grid-column: span 1;
+  }
 }
 
 @media (max-width: 560px) {
@@ -551,6 +598,15 @@
   .colNomeAnimal,
   .colIdadeAnimal,
   .colIdadeAnimalUnico,
+  .colFotoAnimal,
+  .colIdAnimal,
+  .colEsp2,
+  .colSexo2,
+  .colPorte2,
+  .colRaca2,
+  .colPelagem3,
+  .colIdent3,
+  .colSituacao3,
   .colRacaPelagem {
     grid-column: 1 / -1;
   }
