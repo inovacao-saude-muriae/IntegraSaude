@@ -7,6 +7,7 @@ import BotaoAcao from '@/components/BotaoAcao';
 import BarraAcoesCadastro from '@/components/cadastros/BarraAcoesCadastro';
 import { FileDown, Upload } from 'lucide-react';
 import ImportarEstoqueModal from './ImportarEstoqueModal';
+import ImportarEntradasModal from './ImportarEntradasModal';
 import styles from './SaldoEstoque.module.css';
 
 const LOTE_VAZIO = {
@@ -65,6 +66,7 @@ export default function TabSaldoEstoque({
 }) {
   // Importação de estoque por planilha (só administrador do módulo).
   const [importarAberto, setImportarAberto] = useState(false);
+  const [importarEntradasAberto, setImportarEntradasAberto] = useState(false);
   // Ajuste de estoque (saldo) por medicamento.
   const [ajusteMed, setAjusteMed] = useState(null); // medicamento selecionado
   const [ajusteTab, setAjusteTab] = useState('AJUSTAR'); // 'AJUSTAR' | 'HISTORICO'
@@ -346,6 +348,13 @@ export default function TabSaldoEstoque({
         />
       )}
 
+      {importarEntradasAberto && (
+        <ImportarEntradasModal
+          onFechar={() => setImportarEntradasAberto(false)}
+          onImportado={() => window.location.reload()}
+        />
+      )}
+
       {loading ? (
         <div className={styles.loadingBox}>Carregando estoque...</div>
       ) : (
@@ -594,6 +603,21 @@ export default function TabSaldoEstoque({
                 ✕
               </button>
             </div>
+
+            {/* Importação de entradas por planilha, dentro do próprio modal. */}
+            {podeImportar && (
+              <div className={styles.entradaImportar}>
+                <BotaoAcao
+                  variante="import"
+                  onClick={() => {
+                    fecharEntrada();
+                    setImportarEntradasAberto(true);
+                  }}
+                >
+                  <Upload size={16} /> Importar Excel
+                </BotaoAcao>
+              </div>
+            )}
 
             <form onSubmit={salvarEntrada} className={styles.entradaBody}>
               <div className={styles.fieldGroup}>

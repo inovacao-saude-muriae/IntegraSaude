@@ -686,3 +686,10 @@
 .botaoNovaEntrada.botaoNovaEntrada:focus-visible {
   outline-color: #3d5c8a;
 }
+
+/* Importar Excel dentro do modal "Registrar nova entrada". */
+.entradaImportar {
+  display: flex;
+  justify-content: flex-end;
+  padding: 1rem 1.5rem 0;
+}
