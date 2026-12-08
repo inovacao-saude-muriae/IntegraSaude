@@ -18,6 +18,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { useCallback, useEffect, useState } from "react";
+import { Upload } from "lucide-react";
 import "@/components/cadastros/padraoCadastro.css";
 import { useConfirm, useNotify } from "@/components/ConfirmDialog";
 import BotaoEditar from "@/components/BotaoEditar";
@@ -332,12 +333,8 @@ export default function CatalogoProcessosPage({
             Adicionar novo
           </BotaoAcao>
           {podeImportar && (
-            <BotaoAcao
-              variante="import"
-              className="cadBotaoModulo"
-              onClick={() => setImportarAberto(true)}
-            >
-              Importar Excel
+            <BotaoAcao variante="import" onClick={() => setImportarAberto(true)}>
+              <Upload size={16} /> Importar Excel
             </BotaoAcao>
           )}
         </BarraAcoesCadastro>
