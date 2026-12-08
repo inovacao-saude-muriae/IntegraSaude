@@ -74,7 +74,7 @@ export default function PainelAcessos({ usuario, catalogo, onFechar, onSalvo }) 
         <div className={styles.painelCorpo}>
           <div className="acessosConteudo">
             <GerenciarAcessos
-              cpf={usuario?.cpf || null}
+              cpf={usuario?.cpf || usuario?.login || usuario?.id || null}
               modo="edicao"
               catalogo={catalogo}
               mostrarLista={false}

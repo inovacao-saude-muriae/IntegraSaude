@@ -265,6 +265,43 @@ export const MODULOS_CATALOGO = {
       { chave: 'relatorios', nome: 'Relatórios Gerais', permissoes: [V, EXP] },
       { chave: 'auditoria', nome: 'Auditoria Global', permissoes: [V, EXP] },
       { chave: 'unidades', nome: 'UBS e Serviços', permissoes: [V, C, E, X] },
+      // ── Itens do menu Gerenciamento, escolhidos um a um na configuração de
+      // acessos. Cada um é independente: conceder Médicos não abre UBS.
+      // Os dados continuam sendo do módulo dono de cada cadastro; aqui a
+      // permissão é a da tela de Gerenciamento.
+      {
+        chave: 'ger_medicos',
+        nome: 'Gerenciamento · Médicos',
+        permissoes: [V, C, E, X, "importar"],
+      },
+      {
+        chave: 'ger_ubs',
+        nome: 'Gerenciamento · Unidade Básica de Saúde',
+        permissoes: [V, C, E, X, "importar"],
+      },
+      {
+        chave: 'ger_medicamentos',
+        nome: 'Gerenciamento · Medicamentos',
+        permissoes: [V, C, E, X, "importar"],
+      },
+      {
+        chave: 'ger_exames_procedimentos',
+        nome: 'Gerenciamento · Exames e Procedimentos',
+        permissoes: [V, C, E, X, "inativar", "importar"],
+      },
+      {
+        chave: 'ger_servicos_especialidades',
+        nome: 'Gerenciamento · Serviços e Especialidades',
+        permissoes: [V, C, E, EXP, "inativar", "importar"],
+      },
+      {
+        chave: 'ger_especialidades_procedimentos',
+        nome: 'Gerenciamento · Especialidades e Procedimentos',
+        permissoes: [V, C, E, X, "inativar", "vincular"],
+      },
+      { chave: 'ger_tutores', nome: 'Gerenciamento · Tutor', permissoes: [V, C, E, X] },
+      { chave: 'ger_animais', nome: 'Gerenciamento · Animais', permissoes: [V, C, E, X] },
+      { chave: 'ger_termos', nome: 'Gerenciamento · Termos', permissoes: [V, C, E, EXP] },
     ],
   },
 };
@@ -456,17 +493,47 @@ const PACOTES = {
       relatorios: [V, EXP],
       auditoria: [V, EXP],
       unidades: [V, C, E, X],
+      // Itens do menu Gerenciamento: o administrador da Gestão Geral já opera
+      // todos, como hoje. Quem precisa de menos recebe item a item.
+      ger_medicos: [V, C, E, X, "importar"],
+      ger_ubs: [V, C, E, X, "importar"],
+      ger_medicamentos: [V, C, E, X, "importar"],
+      ger_exames_procedimentos: [V, C, E, X, "inativar", "importar"],
+      ger_servicos_especialidades: [V, C, E, EXP, "inativar", "importar"],
+      ger_especialidades_procedimentos: [V, C, E, X, "inativar", "vincular"],
+      ger_tutores: [V, C, E, X],
+      ger_animais: [V, C, E, X],
+      ger_termos: [V, C, E, EXP],
     },
     [PERFIS.OPERADOR]: {
       painel: [V],
       indicadores: [V],
       relatorios: [V],
+      // Consulta dos cadastros do Gerenciamento, sem alterar nada.
+      ger_medicos: [V],
+      ger_ubs: [V],
+      ger_medicamentos: [V],
+      ger_exames_procedimentos: [V],
+      ger_servicos_especialidades: [V],
+      ger_especialidades_procedimentos: [V],
+      ger_tutores: [V],
+      ger_animais: [V],
+      ger_termos: [V],
     },
     [PERFIS.AUDITOR]: {
       painel: [V],
       indicadores: [V, EXP],
       relatorios: [V, EXP],
       auditoria: [V, EXP],
+      ger_medicos: [V],
+      ger_ubs: [V],
+      ger_medicamentos: [V],
+      ger_exames_procedimentos: [V],
+      ger_servicos_especialidades: [V, EXP],
+      ger_especialidades_procedimentos: [V],
+      ger_tutores: [V],
+      ger_animais: [V],
+      ger_termos: [V, EXP],
     },
   },
 };
