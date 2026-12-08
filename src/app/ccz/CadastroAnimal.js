@@ -28,7 +28,8 @@ const FORM_VAZIO = {
   sexo: "",
   porte: "",
   idade: "",
-  racaPelagem: "",
+  raca: "",
+  pelagem: "",
   possuiIdentificacao: "Não",
   possuiResponsavel: "Não",
   pessoaCpf: "",
@@ -572,14 +573,27 @@ export default function CadastroAnimal({
               </select>
             </div>
 
-            {/* Raça/Pelagem */}
-            <div className={`${styles.field} ${styles.colLg}`}>
-              <label>Raça/Pelagem</label>
+            {/* Raça */}
+            <div className={`${styles.field} ${styles.colTercos}`}>
+              <label>Raça</label>
               <input
                 type="text"
-                value={form.racaPelagem || ""}
-                onChange={(e) => atualizar("racaPelagem", e.target.value)}
-                placeholder="Ex: SRD, curta"
+                value={form.raca || ""}
+                onChange={(e) => atualizar("raca", e.target.value)}
+                placeholder="Ex: SRD"
+                maxLength={100}
+                disabled={camposDesabilitados}
+              />
+            </div>
+
+            {/* Pelagem */}
+            <div className={`${styles.field} ${styles.colTercos}`}>
+              <label>Pelagem</label>
+              <input
+                type="text"
+                value={form.pelagem || ""}
+                onChange={(e) => atualizar("pelagem", e.target.value)}
+                placeholder="Ex: Curta, caramelo"
                 maxLength={100}
                 disabled={camposDesabilitados}
               />
