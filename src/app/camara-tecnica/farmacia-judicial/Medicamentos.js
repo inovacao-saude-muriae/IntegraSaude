@@ -151,7 +151,9 @@ export default function TabMedicamentos({
         >
           Adicionar novo
         </BotaoAcao>
-        {acaoImportar}
+        {acaoImportar && (
+          <div className={styles.acaoImportarDireita}>{acaoImportar}</div>
+        )}
       </BarraAcoesCadastro>
 
       {loading ? (

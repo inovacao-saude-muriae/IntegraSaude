@@ -541,6 +541,7 @@ export default function CadastroPessoas({
           {podeImportar && (
             <BotaoAcao
               variante="import"
+              className="barraAcaoDireita"
               onClick={() => setImportarAberto(true)}
             >
               <Upload size={16} /> Importar Excel

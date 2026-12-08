@@ -72,7 +72,11 @@ export default function MedicamentosPage() {
         loading={loading}
         acaoImportar={
           podeImportar ? (
-            <BotaoAcao variante="import" onClick={() => setImportarAberto(true)}>
+            <BotaoAcao
+              variante="import"
+              className="barraAcaoDireita"
+              onClick={() => setImportarAberto(true)}
+            >
               <Upload size={16} /> Importar Excel
             </BotaoAcao>
           ) : null

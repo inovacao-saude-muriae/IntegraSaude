@@ -12,6 +12,12 @@
   border-bottom: 1px solid #e2e8f0;
 }
 
+/* Botão de importação no canto DIREITO da barra, na mesma linha.
+   Usar junto com a classe do botão: <BotaoAcao variante="import" className="barraAcaoDireita"> */
+.barra :global(.barraAcaoDireita) {
+  margin-left: auto;
+}
+
 @media (max-width: 640px) {
   .barra {
     gap: 0.4rem;
