@@ -411,6 +411,7 @@ export default function ProntuarioRelatorio({ prontuarioData, onBuscar }) {
           os campos e a Situação Cadastral são atualizados automaticamente. */}
       <IdentificacaoPaciente
         titulo="Identificação do Paciente"
+        tituloClassName={styles.tituloSecao}
         buscaLabel="Nome do Paciente"
         buscaPlaceholder="Digite o nome ou CPF para buscar..."
         buscaTexto={termo}

@@ -446,3 +446,14 @@
   background-color: transparent !important;
   color: #94a3b8 !important;
 }
+
+/* Título da Identificação do Paciente: mesma tipografia dos títulos de
+   seção do sistema (duplicada para vencer o h4 do componente). */
+.tituloSecao.tituloSecao {
+  font-size: var(--fs-texto);
+  font-weight: 800;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin: 0;
+}
