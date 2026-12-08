@@ -34,8 +34,8 @@
 }
 
 .blocoTitulo {
-  font-size: var(--fs-titulo-card);
-  font-weight: 700;
+  font-size: var(--fs-texto);
+  font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.03em;
   color: #475569;
