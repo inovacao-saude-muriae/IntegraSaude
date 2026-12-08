@@ -151,8 +151,8 @@
   grid-column: 1 / -1;
 }
 
-/* Identificação do animal (grade de 9 trilhas, .gradeIdentAnimal):
-   linha 1: Id (2) + Nome (5 = 670px) + Idade (2);
+/* Identificação do animal (grade de 12 trilhas, .gradeIdentAnimal):
+   linha 1: Id (2) + Nome (5 = 670px) + Idade (1 = 70px, encostada no Nome);
    linha 2: Espécie (2) + Sexo (2) + Porte (2) + Raça (2) + Pelagem (2);
    linha 3: Possui identificação? (3) + Situação (3).
    `min-width: 0` evita que o texto do rótulo defina o mínimo da trilha. */
@@ -165,8 +165,10 @@
    o `width: 670px` do campo infla a coluna e espreme as demais (Id a 35px).
    Com a trilha fixa, o campo acompanha a coluna e o layout fecha em 12. */
 .grid.gradeIdentAnimal {
-  /* 1016px de largura util: 670px (Nome) + 1rem + 1fr + 1fr + 1fr. */
-  grid-template-columns: repeat(5, 134px) repeat(4, minmax(0, 1fr));
+  /* 1016px de largura util, 12 trilhas: 268px (Id) + 670px (Nome) + 70px
+     (Idade) + 2px (folga). A soma nao passa de 1016px, entao a Idade encosta
+     no fim do Nome e a linha 2 continua em 3 + 3 + 3 + 3. */
+  grid-template-columns: repeat(2, 134px) repeat(5, 134px) 70px 2px;
 }
 .colNomeAnimal {
   grid-column: span 5;
@@ -179,6 +181,8 @@
   max-width: none;
 }
 .colIdadeAnimal { grid-column: span 2; min-width: 0; }
+/* Idade (linha 1): uma trilha, colada no fim do Nome. */
+.colIdadeAnimalUnico { grid-column: 8 / span 1; max-width: 70px; min-width: 0; }
 
 .colRacaPelagem { grid-column: span 2; min-width: 0; }
 
@@ -529,6 +533,7 @@
     width: 100%;
   }
   .colIdadeAnimal { grid-column: span 3; }
+  .colIdadeAnimalUnico { grid-column: span 3; }
   .colRacaPelagem { grid-column: span 3; }
 }
 
@@ -545,6 +550,7 @@
   .colTercos,
   .colNomeAnimal,
   .colIdadeAnimal,
+  .colIdadeAnimalUnico,
   .colRacaPelagem {
     grid-column: 1 / -1;
   }
