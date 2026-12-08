@@ -165,7 +165,7 @@
 
 .sectionTitle {
   font-size: var(--fs-titulo-card);
-  font-weight: 700;
+  font-weight: 400;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: #475569;
