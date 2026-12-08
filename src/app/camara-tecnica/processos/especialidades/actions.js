@@ -939,3 +939,240 @@ export async function definirProcedimentosDaEspecialidade(id, { procedimentoIds 
     return responder(erro);
   }
 }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// IMPORTAÇÃO POR PLANILHA — Especialidades e Procedimentos (Processos)
+// ─────────────────────────────────────────────────────────────────────────
+// A planilha é lida no navegador; aqui só chegam as linhas normalizadas:
+//   • Especialidade (obrigatória)
+//   • Procedimento (obrigatório)
+//
+// Regras (as mesmas do cadastro manual):
+//   • nome único por catálogo, comparado pela chave normalizada (sem acento,
+//     minúsculas, espaços colapsados);
+//   • o que já existe é APROVEITADO, nunca renomeado nem duplicado;
+//   • especialidade/procedimento INATIVO é reativado pela importação, para o
+//     par voltar a ficar disponível;
+//   • o vínculo N:N (especialidade ↔ procedimento) é criado quando falta.
+//
+// A gravação é uma transação única: ou entra tudo, ou nada.
+// ═══════════════════════════════════════════════════════════════════════════
+
+const IMPORTACAO_LOTE = 200;
+
+/** Classifica as linhas sem gravar nada (prévia da tela). */
+async function classificarImportacaoCatalogo(linhas) {
+  const registros = [];
+  const chavesEsp = new Set();
+  const chavesProc = new Set();
+
+  for (const linha of linhas) {
+    const base = {
+      linha: linha.linha,
+      especialidade: limparNome(linha.especialidade || ""),
+      procedimento: limparNome(linha.procedimento || ""),
+    };
+    if (!base.especialidade || !base.procedimento) {
+      registros.push({
+        ...base,
+        situacao: "INVALIDO",
+        detalhe: !base.especialidade
+          ? "Especialidade em branco."
+          : "Procedimento em branco.",
+      });
+      continue;
+    }
+    if (
+      base.especialidade.length > TAMANHO_MAXIMO_NOME ||
+      base.procedimento.length > TAMANHO_MAXIMO_NOME
+    ) {
+      registros.push({
+        ...base,
+        situacao: "INVALIDO",
+        detalhe: `Nome com mais de ${TAMANHO_MAXIMO_NOME} caracteres.`,
+      });
+      continue;
+    }
+    const par = `${chaveDoNome(base.especialidade)}|${chaveDoNome(base.procedimento)}`;
+    if (chavesEsp.has(par)) {
+      registros.push({
+        ...base,
+        situacao: "DUPLICADO",
+        detalhe: "Par repetido no próprio arquivo — vale só a primeira linha.",
+      });
+      continue;
+    }
+    chavesEsp.add(par);
+    chavesProc.add(chaveDoNome(base.especialidade));
+    chavesProc.add(chaveDoNome(base.procedimento));
+    registros.push({ ...base, situacao: "NOVO", detalhe: "" });
+  }
+
+  // Situação real no banco: o par já vinculado é EXISTENTE.
+  const especialidades = await prisma.processoEspecialidade.findMany({
+    where: { nomeChave: { in: [...chavesProc] } },
+    select: { id: true, nomeChave: true, procedimentos: { select: { procedimento: { select: { nomeChave: true } } } } },
+  });
+  const paresNoBanco = new Set();
+  for (const e of especialidades) {
+    for (const p of e.procedimentos || []) {
+      paresNoBanco.add(`${e.nomeChave}|${p.procedimento.nomeChave}`);
+    }
+  }
+
+  for (const r of registros) {
+    if (r.situacao !== "NOVO") continue;
+    const par = `${chaveDoNome(r.especialidade)}|${chaveDoNome(r.procedimento)}`;
+    if (paresNoBanco.has(par)) {
+      r.situacao = "EXISTENTE";
+      r.detalhe = "Este par já está no catálogo — não será alterado.";
+    }
+  }
+
+  const novos = registros.filter((r) => r.situacao === "NOVO");
+  const resumo = {
+    total: registros.length,
+    novos: novos.length,
+    existentes: registros.filter((r) => r.situacao === "EXISTENTE").length,
+    duplicados: registros.filter((r) => r.situacao === "DUPLICADO").length,
+    invalidos: registros.filter((r) => r.situacao === "INVALIDO").length,
+    especialidades: new Set(novos.map((r) => chaveDoNome(r.especialidade))).size,
+    procedimentos: new Set(novos.map((r) => chaveDoNome(r.procedimento))).size,
+  };
+
+  return { registros, resumo };
+}
+
+/** Prévia: classifica sem gravar nada. */
+export async function analisarImportacaoCatalogoProcessos(linhas = []) {
+  try {
+    await requirePermissao(MODULOS.PROCESSOS, "catalogo_especialidades", "criar");
+    const { registros, resumo } = await classificarImportacaoCatalogo(linhas);
+    return { success: true, registros, resumo };
+  } catch (erro) {
+    return responder(erro);
+  }
+}
+
+/** Grava as linhas novas em uma transação única. Idempotente. */
+export async function importarCatalogoProcessos(linhas = []) {
+  try {
+    const user = await requirePermissao(
+      MODULOS.PROCESSOS,
+      "catalogo_especialidades",
+      "criar",
+    );
+    const { registros, resumo } = await classificarImportacaoCatalogo(linhas);
+    const novos = registros.filter((r) => r.situacao === "NOVO");
+    if (!novos.length) {
+      return { success: true, inseridos: 0, resumo };
+    }
+
+    let especialidadesCriadas = 0;
+    let procedimentosCriados = 0;
+    let vinculosCriados = 0;
+
+    await prisma.$transaction(async (tx) => {
+      const cacheEsp = new Map();
+      const cacheProc = new Map();
+
+      const obterEspecialidade = async (nome) => {
+        const chave = chaveDoNome(nome);
+        if (cacheEsp.has(chave)) return cacheEsp.get(chave);
+        let reg = await tx.processoEspecialidade.findFirst({
+          where: { OR: [{ nomeChave: chave }, { nome: { equals: nome, mode: "insensitive" } }] },
+        });
+        if (!reg) {
+          reg = await tx.processoEspecialidade.create({
+            data: { nome, nomeChave: chave, ativo: true },
+          });
+          especialidadesCriadas += 1;
+        } else if (!reg.ativo) {
+          reg = await tx.processoEspecialidade.update({
+            where: { id: reg.id },
+            data: { ativo: true },
+          });
+        }
+        cacheEsp.set(chave, reg);
+        return reg;
+      };
+
+      const obterProcedimento = async (nome) => {
+        const chave = chaveDoNome(nome);
+        if (cacheProc.has(chave)) return cacheProc.get(chave);
+        let reg = await tx.processoProcedimento.findFirst({
+          where: { OR: [{ nomeChave: chave }, { nome: { equals: nome, mode: "insensitive" } }] },
+        });
+        if (!reg) {
+          reg = await tx.processoProcedimento.create({
+            data: { nome, nomeChave: chave, ativo: true },
+          });
+          procedimentosCriados += 1;
+        } else if (!reg.ativo) {
+          reg = await tx.processoProcedimento.update({
+            where: { id: reg.id },
+            data: { ativo: true },
+          });
+        }
+        cacheProc.set(chave, reg);
+        return reg;
+      };
+
+      for (let i = 0; i < novos.length; i += IMPORTACAO_LOTE) {
+        for (const r of novos.slice(i, i + IMPORTACAO_LOTE)) {
+          const especialidade = await obterEspecialidade(r.especialidade);
+          const procedimento = await obterProcedimento(r.procedimento);
+          const existente = await tx.processoEspecialidadeProcedimento.findUnique({
+            where: {
+              especialidadeId_procedimentoId: {
+                especialidadeId: especialidade.id,
+                procedimentoId: procedimento.id,
+              },
+            },
+            select: { id: true },
+          });
+          if (!existente) {
+            await tx.processoEspecialidadeProcedimento.create({
+              data: {
+                especialidadeId: especialidade.id,
+                procedimentoId: procedimento.id,
+              },
+            });
+            vinculosCriados += 1;
+          }
+        }
+      }
+    });
+
+    await registrarAuditoria({
+      user,
+      acao: "CRIAR",
+      modulo: MODULO_AUDITORIA,
+      entidade: "CatalogoProcessos",
+      entidadeId: "importacao",
+      descricao: `Importação de especialidades e procedimentos por planilha: ${vinculosCriados} vínculo(s) de ${resumo.total} linha(s)`,
+      detalhes: {
+        origem: "importacao_excel",
+        total: resumo.total,
+        vinculosCriados,
+        especialidadesCriadas,
+        procedimentosCriados,
+        existentes: resumo.existentes,
+        duplicados: resumo.duplicados,
+        invalidos: resumo.invalidos,
+      },
+    });
+
+    revalidatePath(ROTA);
+    revalidatePath("/gerenciamento/especialidades-procedimentos");
+    return {
+      success: true,
+      inseridos: vinculosCriados,
+      especialidadesCriadas,
+      procedimentosCriados,
+      resumo,
+    };
+  } catch (erro) {
+    return responder(erro);
+  }
+}

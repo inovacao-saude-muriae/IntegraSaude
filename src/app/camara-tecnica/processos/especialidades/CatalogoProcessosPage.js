@@ -23,6 +23,7 @@ import { useConfirm, useNotify } from "@/components/ConfirmDialog";
 import BotaoEditar from "@/components/BotaoEditar";
 import BotaoAcao from "@/components/BotaoAcao";
 import BarraAcoesCadastro from "@/components/cadastros/BarraAcoesCadastro";
+import ImportarCatalogoModal from "./ImportarCatalogoModal";
 import FiltroSituacao from "@/components/cadastros/FiltroSituacao";
 import StatusRegistro from "@/components/cadastros/StatusRegistro";
 import { situacaoRegistro, passaSituacaoOperacional } from "@/components/cadastros/situacaoCadastro";
@@ -52,9 +53,14 @@ export default function CatalogoProcessosPage({
   podeEditarProcedimento = false,
   podeInativarProcedimento = false,
   podeVincular = false,
+  // Importação por planilha: exclusiva de quem administra o catálogo no módulo
+  // Processos (calculado no servidor, em page.js).
+  podeImportar = false,
 }) {
   const confirm = useConfirm();
   const notify = useNotify();
+
+  const [importarAberto, setImportarAberto] = useState(false);
 
   const [data, setData] = useState({
     especialidades: [],
@@ -325,6 +331,15 @@ export default function CatalogoProcessosPage({
           >
             Adicionar novo
           </BotaoAcao>
+          {podeImportar && (
+            <BotaoAcao
+              variante="import"
+              className="cadBotaoModulo"
+              onClick={() => setImportarAberto(true)}
+            >
+              Importar Excel
+            </BotaoAcao>
+          )}
         </BarraAcoesCadastro>
 
         {/* FORMULÁRIO */}
@@ -573,6 +588,12 @@ export default function CatalogoProcessosPage({
           </div>
         </div>
       </div>
+      {importarAberto && (
+        <ImportarCatalogoModal
+          onFechar={() => setImportarAberto(false)}
+          onImportado={reloadData}
+        />
+      )}
     </div>
   );
 }

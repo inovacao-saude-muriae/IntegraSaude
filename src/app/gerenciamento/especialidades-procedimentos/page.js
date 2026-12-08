@@ -2,6 +2,7 @@ import "@/components/cadastros/padraoCadastro.css";
 import {
   carregarContextoAcesso,
   usuarioTemPermissao,
+  usuarioPodeImportar,
   MODULOS,
 } from "@/lib/permissions";
 import AcessoNegadoModulo from "@/components/AcessoNegadoModulo";
@@ -40,6 +41,7 @@ export default async function EspecialidadesProcedimentosGerenciamentoPage() {
     podeEditarProcedimento,
     podeInativarProcedimento,
     podeVincular,
+    podeImportar,
   ] = await Promise.all([
     usuarioTemPermissao(ctx.user, MODULOS.PROCESSOS, "catalogo_especialidades", "criar"),
     usuarioTemPermissao(ctx.user, MODULOS.PROCESSOS, "catalogo_especialidades", "editar"),
@@ -48,6 +50,8 @@ export default async function EspecialidadesProcedimentosGerenciamentoPage() {
     usuarioTemPermissao(ctx.user, MODULOS.PROCESSOS, "catalogo_procedimentos", "editar"),
     usuarioTemPermissao(ctx.user, MODULOS.PROCESSOS, "catalogo_procedimentos", "inativar"),
     usuarioTemPermissao(ctx.user, MODULOS.PROCESSOS, "catalogo_procedimentos", "vincular"),
+    // Importação de planilha: só o administrador do módulo Processos.
+    usuarioPodeImportar(ctx.user, MODULOS.PROCESSOS),
   ]);
 
   return (
@@ -65,6 +69,7 @@ export default async function EspecialidadesProcedimentosGerenciamentoPage() {
           podeEditarProcedimento={podeEditarProcedimento}
           podeInativarProcedimento={podeInativarProcedimento}
           podeVincular={podeVincular}
+          podeImportar={podeImportar}
         />
       </div>
     </>
