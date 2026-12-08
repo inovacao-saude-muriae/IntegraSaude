@@ -70,18 +70,18 @@
   display: block;
 }
 
-.monogram {
+/* Recolhida: mostra o símbolo (logoM.png) no lugar da marca completa. */
+.monogramImage {
   display: none;
-  color: #9cebdc;
-  font-size: var(--fs-titulo-card);
-  font-weight: 750;
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
   margin: auto;
-  letter-spacing: .02em;
 }
 
-/* No modo compacto: oculta logo, mostra monograma */
+/* No modo compacto: oculta logo, mostra o símbolo */
 .sidebarCompact .brandImage { display: none; }
-.sidebarCompact .monogram  { display: block; }
+.sidebarCompact .monogramImage { display: block; }
 
 /* 3. NAV / SCROLL */
 .menuContentList {

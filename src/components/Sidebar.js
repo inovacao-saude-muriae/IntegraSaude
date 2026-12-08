@@ -193,6 +193,7 @@ const menuSections = [
           </svg>
         ),
         subItems: [
+          { name: "Dashboard", tab: "DASHBOARD", visivelSe: "JUNTA" },
           { name: "Novo Pedido", tab: "CADASTRO", visivelSe: "JUNTA" },
            {
             name: "Serviços",
@@ -206,6 +207,7 @@ const menuSections = [
               // construirMenu (ver `subServicosJunta`). Cada item carrega só o
               // `nomeServico` canônico; `subTab` e `servicoId` são preenchidos
               // na hora de montar o menu.
+              
               { visivelSe: "JUNTA_SUBSERVICO", nomeServico: "CAEE" },
               { visivelSe: "JUNTA_SUBSERVICO", nomeServico: "APAE" },
               { visivelSe: "JUNTA_SUBSERVICO", nomeServico: "Ambulatório" },
@@ -214,7 +216,7 @@ const menuSections = [
           },
           { name: "separator", isSeparator: true, visivelSe: "JUNTA" },
           { name: "Prontuário", tab: "RELATORIO", visivelSe: "JUNTA_ADMIN" },
-          { name: "Dashboard", tab: "DASHBOARD", visivelSe: "JUNTA" },
+          
          
         ],
       },
@@ -975,7 +977,15 @@ function MenuRender({ menuSections, isOpen, onClose, onCompactChange }) {
             className={styles.brandImage}
             priority
           />
-          <span className={styles.monogram} aria-label="IntegraSaúde">IS</span>
+          <Image
+            src="/img/logos-integra/logoM.png"
+            alt="IntegraSaúde"
+            width={40}
+            height={40}
+            quality={100}
+            className={styles.monogramImage}
+            priority
+          />
         </div>
       </div>
 
