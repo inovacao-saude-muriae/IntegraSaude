@@ -103,6 +103,7 @@ export default function CadastroPacienteJunta({
             só a busca é editável. */}
         <IdentificacaoPaciente
           titulo="Identificação do Paciente"
+          tituloClassName={styles.sectionHeaderTitle}
           buscaLabel="Nome do Paciente"
           buscaPlaceholder="Digite o nome ou CPF para buscar..."
           buscaTexto={buscaTexto}

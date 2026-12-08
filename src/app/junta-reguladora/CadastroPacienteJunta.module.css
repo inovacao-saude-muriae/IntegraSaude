@@ -287,10 +287,11 @@
   padding: 1.25rem;
 }
 
-.sectionHeaderTitle {
-  font-size: var(--fs-titulo-secao);
+/* Duplicada: vence o h4 do componente IdentificacaoPaciente (#1e293b). */
+.sectionHeaderTitle.sectionHeaderTitle {
+  font-size: var(--fs-texto);
   font-weight: 800;
-  color: #1e293b;
+  color: #475569;
   text-transform: uppercase;
   letter-spacing: 0.03em;
   margin: 0 0 1rem 0;
