@@ -338,7 +338,7 @@ function RegulacaoPageContent() {
         (podeGerenciarPessoas ? (
           <PacientesTab />
         ) : (
-          <AcessoNegadoModulo modulo="Cadastro de Pessoas" />
+          <AcessoNegadoModulo modulo="Pacientes" />
         ))}
 
       {activeTab === "AUDITORIA" &&

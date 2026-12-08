@@ -25,11 +25,11 @@ export default function Header({ onToggleSidebar, sidebarWidth }) {
     if (pathname.startsWith("/camara-tecnica/processos")) return "Processos Judiciais";
     if (pathname.startsWith("/junta-reguladora")) return "Junta Reguladora";
     if (pathname.startsWith("/ccz")) return "CCZ";
-    if (pathname.startsWith("/gerenciamento/pessoas")) return "Cadastro de Pessoas";
+    if (pathname.startsWith("/gerenciamento/pessoas")) return "Pacientes";
     if (pathname.startsWith("/gerenciamento/tutores")) return "Cadastro de Tutores";
     if (pathname.startsWith("/gerenciamento/medicos")) return "Médicos";
     if (pathname.startsWith("/gerenciamento/ubs")) return "Unidades de Saúde";
-    if (pathname.startsWith("/gerenciamento/usuarios")) return "Gerenciar Usuários";
+    if (pathname.startsWith("/gerenciamento/usuarios")) return "Usuários do Sistema";
     if (pathname.startsWith("/gerenciamento/relatorios")) return "Relatórios Gerais";
     return "Sistema";
   };

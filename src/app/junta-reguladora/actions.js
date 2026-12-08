@@ -133,7 +133,7 @@ export async function cadastrarPacienteJunta(data) {
     // no momento de salvar — falecido não abre novo atendimento na Junta.
     const apto = await validarPessoaParaVinculo(cpfClean, {
       mensagemPessoa:
-        'Pessoa não encontrada. Cadastre-a primeiro em Gerenciamento > Cadastro de Pessoas.',
+        'Pessoa não encontrada. Cadastre-a primeiro em Gerenciamento > Pacientes.',
     });
     if (!apto.ok) return { success: false, error: apto.error };
 

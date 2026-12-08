@@ -85,7 +85,7 @@ export async function createPacienteJudicial(data) {
     // no momento de salvar — pessoa falecida não abre novo acompanhamento.
     await exigirPessoaAptaParaVinculo(cleanCpf, {
       mensagemPessoa:
-        "Pessoa não encontrada. Cadastre-a primeiro em Gerenciamento > Cadastro de Pessoas.",
+        "Pessoa não encontrada. Cadastre-a primeiro em Gerenciamento > Pacientes.",
     });
 
     if (!data.numeroPasta || !data.numeroProcesso) {

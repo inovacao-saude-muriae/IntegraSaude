@@ -309,7 +309,7 @@ const menuSections = [
         subItems: [
           // ── Gerenciamento (reorganizado): cada item tem seu próprio gate. ──
           {
-            name: "Paciente",
+            name: "Pacientes",
             path: "/gerenciamento/pessoas",
             tab: "PESSOAS",
             visivelSe: "PACIENTE_GERAL",
@@ -379,7 +379,7 @@ const menuSections = [
             visivelSe: "CCZ",
           },
           {
-            name: "Gerenciar Usuários",
+            name: "Usuários do Sistema",
             path: "/gerenciamento/usuarios",
             tab: "USUARIOS",
             visivelSe: "GESTOR",

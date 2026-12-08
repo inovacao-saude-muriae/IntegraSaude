@@ -43,7 +43,7 @@ export default function SituacaoPessoa({ situacao, className = "" }) {
         aria-label={
           preenchido ? `Situação cadastral: ${rotuloSituacaoPessoa(valor)}` : "Situação cadastral"
         }
-        title="A situação cadastral é alterada apenas no Cadastro de Pessoas."
+        title="A situação cadastral é alterada apenas em Gerenciamento > Pacientes."
       >
         {preenchido ? (
           <span className={classeSituacaoPessoa(valor)}>{rotuloSituacaoPessoa(valor)}</span>

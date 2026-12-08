@@ -14,7 +14,7 @@ export default async function GerenciarUsuariosLayout({ children }) {
     ctx && (await usuarioTemPermissao(ctx.user, MODULOS.GESTAO, "usuarios", "visualizar"));
 
   if (!permitido) {
-    return <AcessoNegadoModulo modulo="Gerenciar Usuários" />;
+    return <AcessoNegadoModulo modulo="Usuários do Sistema" />;
   }
 
   return children;

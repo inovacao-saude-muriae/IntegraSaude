@@ -13,7 +13,7 @@ export default function PacientesTab() {
   const { podeGerenciarPessoas } = usePermissoesFarmaciaJudicial();
 
   if (!podeGerenciarPessoas) {
-    return <AcessoNegadoModulo modulo="Cadastro de Pessoas" />;
+    return <AcessoNegadoModulo modulo="Pacientes" />;
   }
 
   return <CadastroPessoas />;

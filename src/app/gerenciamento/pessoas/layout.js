@@ -23,7 +23,7 @@ export default async function PessoasLayout({ children }) {
     (await usuarioTemPermissao(ctx.user, MODULOS.PROCESSOS, "pessoas", "visualizar"));
 
   if (!permitido) {
-    return <AcessoNegadoModulo modulo="Cadastro de Pessoas" />;
+    return <AcessoNegadoModulo modulo="Pacientes" />;
   }
 
   return children;

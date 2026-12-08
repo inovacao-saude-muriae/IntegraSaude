@@ -262,7 +262,7 @@ export const MODULOS_CATALOGO = {
         nome: 'Usuários',
         permissoes: [V, C, E, G, PERMISSOES.RESETAR_SENHA],
       },
-      { chave: 'pessoas', nome: 'Cadastro de Pessoas', permissoes: [V, C, E] },
+      { chave: 'pessoas', nome: 'Pacientes', permissoes: [V, C, E] },
 
       { chave: 'relatorios', nome: 'Relatórios Gerais', permissoes: [V, EXP] },
       // ── Itens do menu Gerenciamento, escolhidos um a um na configuração de

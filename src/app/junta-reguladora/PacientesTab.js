@@ -16,7 +16,7 @@ export default function PacientesTab() {
   const { podeGerenciarPessoas } = usePermissoesJunta();
 
   if (!podeGerenciarPessoas) {
-    return <AcessoNegadoModulo modulo="Cadastro de Pessoas" />;
+    return <AcessoNegadoModulo modulo="Pacientes" />;
   }
 
   return <CadastroPessoas />;

@@ -92,7 +92,7 @@ export default function IdentificacaoPaciente({
           {!modoRelatorio && (
             <p className={styles.helperNote}>
               A pessoa precisa estar cadastrada em{' '}
-              <strong>Gerenciamento &gt; Cadastro de Pessoas</strong>.
+              <strong>Gerenciamento &gt; Pacientes</strong>.
             </p>
           )}
         </div>
