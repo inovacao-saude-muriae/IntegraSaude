@@ -800,8 +800,8 @@
 
 /* ── FILTROS DA CONSULTA (galeria) ────────────────────────────────────────── */
 /* Linha 1: Buscar (5) + Espécie (2) + Sexo (2) + Porte (3).
-   Linha 2: Situação (2) + Bairro (2) + Período (4) + botões (4), à direita —
-   mesma posição da Esporotricose. */
+   Linha 2: Situação (2) + Bairro (2) + Período (8); os botões ficam fora do
+   grid, abaixo do separador. */
 .colBuscaAnimais { grid-column: span 5; }
 .colEspecieAnimais { grid-column: span 2; }
 .colSexoAnimais { grid-column: span 2; }
@@ -809,11 +809,10 @@
 .colSituacaoAnimais { grid-column: span 2; }
 .colBairroAnimais { grid-column: span 2; }
 .colPeriodoCadastroAnimais { grid-column: span 4; }
-/* Terceira linha: só o período (4 colunas, sem esticar), com os botões fora
-   do grid, abaixo do separador. */
+/* Linha 2: Situação (2) + Bairro (2) + Período (8), com os botões fora do
+   grid, abaixo do separador. */
 .gridFiltrosAnimais .colPeriodoCadastroAnimaisLinha3 {
-  grid-column: 1 / span 4;
-  align-self: start;
+  grid-column: span 8;
 }
 
 .colPeriodoCadastroAnimais .periodo {
