@@ -515,7 +515,7 @@ export default function CadastroAnimal({
             </div>
 
             {/* Idade */}
-            <div className={`${styles.field} ${styles.colIdadeAnimalUnico}`}>
+            <div className={`${styles.field} ${styles.colIdadeAnimal}`}>
               <label>Idade</label>
               <input
                 type="text"
