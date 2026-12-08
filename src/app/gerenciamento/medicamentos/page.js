@@ -77,7 +77,7 @@ export default function MedicamentosPage() {
               className="barraAcaoDireita"
               onClick={() => setImportarAberto(true)}
             >
-              <Upload size={16} /> Importar Excel
+              <Upload size={16} /> Importar Medicamentos
             </BotaoAcao>
           ) : null
         }

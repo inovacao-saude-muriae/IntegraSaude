@@ -544,7 +544,7 @@ export default function CadastroPessoas({
               className="barraAcaoDireita"
               onClick={() => setImportarAberto(true)}
             >
-              <Upload size={16} /> Importar Excel
+              <Upload size={16} /> Importar Pacientes
             </BotaoAcao>
           )}
         </BarraAcoesCadastro>

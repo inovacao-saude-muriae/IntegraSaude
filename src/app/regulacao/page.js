@@ -200,7 +200,7 @@ function RegulacaoPageContent() {
               variante="import"
               onClick={() => setImportarPedidosAberto(true)}
             >
-              <Upload size={16} /> Importar Excel
+              <Upload size={16} /> Importar pedidos
             </BotaoAcao>
           </div>
         )}

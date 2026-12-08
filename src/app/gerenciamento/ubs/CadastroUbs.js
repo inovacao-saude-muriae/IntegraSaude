@@ -112,7 +112,7 @@ export default function CadastroUbs({
               className="barraAcaoDireita"
               onClick={() => setImportarAberto(true)}
             >
-            <Upload size={16} /> Importar Excel
+            <Upload size={16} /> Importar UBS
           </BotaoAcao>
         )}
       </BarraAcoesCadastro>
