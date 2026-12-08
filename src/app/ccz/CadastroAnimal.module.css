@@ -151,39 +151,22 @@
   grid-column: 1 / -1;
 }
 
-/* Identificação do animal (.gradeIdentAnimal, trilhas 134px x 6 + 126px +
-   99px + 69px):
-   linha 1: Id (1 = 134px) + Nome (5 = 670px) + Idade (1 = 126px) + Sexo (1 = 69px);
-   linha 2: Espécie (3) + Porte (3) + Raça (3) = 9 trilhas;
-   linha 3: Pelagem (3) + Possui identificação? (3) + Situação (3) = 9.
+/* Identificação do animal (grade de 9 trilhas, .gradeIdentAnimal):
+   linha 1: Id (2) + Nome (5 = 670px) + Idade (2);
+   linha 2: Espécie (2) + Sexo (2) + Porte (2) + Raça (2) + Pelagem (2);
+   linha 3: Possui identificação? (3) + Situação (3).
    `min-width: 0` evita que o texto do rótulo defina o mínimo da trilha. */
 .colNome { grid-column: span 5; }
-.colTerco { grid-column: span 3; min-width: 0; }
+.colTerco { grid-column: span 2; min-width: 0; }
 .colTercos { grid-column: span 3; min-width: 0; }
-
-
-/* Id do animal: uma trilha (metade da largura anterior). */
-.colIdAnimal { grid-column: span 1; min-width: 0; }
-
-/* Idade e Sexo encostados no fim do Nome (colunas 7 e 8), uma trilha cada.
-   Posicionados porque a linha 1 fecha a grade e o automático desceria para
-   a linha 2. As linhas 2 e 3 usam 3 + 3 + 3 e param antes dessas colunas. */
-.colIdadeAnimalUnico { grid-column: 7 / span 1; min-width: 0; }
-.colQuartoAnimal { grid-column: 8 / span 1; min-width: 0; }
 
 /* Nome do animal com a mesma largura das demais buscas do sistema (670px).
    As trilhas 1..5 da grade recebem 134px fixos (.gradeIdentAnimal): sem isso
    o `width: 670px` do campo infla a coluna e espreme as demais (Id a 35px).
    Com a trilha fixa, o campo acompanha a coluna e o layout fecha em 12. */
 .grid.gradeIdentAnimal {
-  /* 1016px de largura util, 9 trilhas: 134px x 6 (Id + Nome) + 126px +
-     99px + 69px. A Idade encosta no fim do Nome (vão de 16px) e o Sexo
-     ocupa metade da largura da Idade, sem passar da borda do card.
-     Linha 1: Id (1) + Nome (5) + Idade (1) + Sexo (1) = 8 trilhas.
-     Linha 2 (3 + 3 + 3 = 9) e linha 3 (3 + 3 + 3 = 9) fecham a grade.
-     A media query de 1440px aplica 1.9rem de padding no card: as trilhas
-     sao calculadas com essa largura util para nao vazar pela borda. */
-  grid-template-columns: 134px repeat(5, 134px) 126px 99px 69px;
+  /* 1016px de largura util: 670px (Nome) + 1rem + 1fr + 1fr + 1fr. */
+  grid-template-columns: repeat(5, 134px) repeat(4, minmax(0, 1fr));
 }
 .colNomeAnimal {
   grid-column: span 5;
@@ -195,7 +178,7 @@
   width: 670px;
   max-width: none;
 }
-.colIdadeAnimal { grid-column: span 3; min-width: 0; }
+.colIdadeAnimal { grid-column: span 2; min-width: 0; }
 
 .colRacaPelagem { grid-column: span 2; min-width: 0; }
 
@@ -545,14 +528,7 @@
   .colNomeAnimal .inputWrapperWithIcon {
     width: 100%;
   }
-  /* Volta a grade de 12 trilhas e às linhas automáticas. */
-  .grid.gradeIdentAnimal {
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    grid-template-rows: none;
-  }
   .colIdadeAnimal { grid-column: span 3; }
-  .colIdadeAnimalUnico { grid-column: span 3; }
-  .colQuartoAnimal { grid-column: span 3; }
   .colRacaPelagem { grid-column: span 3; }
 }
 
@@ -569,10 +545,7 @@
   .colTercos,
   .colNomeAnimal,
   .colIdadeAnimal,
-  .colIdadeAnimalUnico,
-  .colQuartoAnimal,
-  .colRacaPelagem,
-  .colIdAnimal {
+  .colRacaPelagem {
     grid-column: 1 / -1;
   }
   .colNomeAnimal .inputWrapperWithIcon {

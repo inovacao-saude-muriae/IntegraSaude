@@ -417,7 +417,7 @@ export default function CadastroAnimal({
 
             {/* Id do animal (campo pequeno). Digitado pelo usuário, obrigatório
                 e único. Na edição o id é a PK e não pode ser alterado. */}
-            <div className={`${styles.field} ${styles.colIdAnimal}`}>
+            <div className={`${styles.field} ${styles.colXs}`}>
               <label>Id do animal *</label>
               <input
                 type="text"
@@ -515,7 +515,7 @@ export default function CadastroAnimal({
             </div>
 
             {/* Idade */}
-            <div className={`${styles.field} ${styles.colIdadeAnimalUnico}`}>
+            <div className={`${styles.field} ${styles.colIdadeAnimal}`}>
               <label>Idade</label>
               <input
                 type="text"
@@ -524,21 +524,6 @@ export default function CadastroAnimal({
                 placeholder="Ex: 2 anos"
                 disabled={camposDesabilitados}
               />
-            </div>
-
-            {/* Sexo (exibe Macho/Fêmea; a action persiste M/F) */}
-            <div className={`${styles.field} ${styles.colQuartoAnimal}`}>
-              <label>Sexo *</label>
-              <select
-                value={form.sexo}
-                onChange={(e) => atualizar("sexo", e.target.value)}
-                required
-                disabled={camposDesabilitados}
-              >
-                <option value="">-- Selecione --</option>
-                <option value="Macho">Macho</option>
-                <option value="Fêmea">Fêmea</option>
-              </select>
             </div>
 
             {/* Espécie */}
@@ -554,6 +539,21 @@ export default function CadastroAnimal({
                 <option value="Canina">Canina</option>
                 <option value="Felina">Felina</option>
                 <option value="Outro">Outro</option>
+              </select>
+            </div>
+
+            {/* Sexo (exibe Macho/Fêmea; a action persiste M/F) */}
+            <div className={`${styles.field} ${styles.colIdadeAnimal}`}>
+              <label>Sexo *</label>
+              <select
+                value={form.sexo}
+                onChange={(e) => atualizar("sexo", e.target.value)}
+                required
+                disabled={camposDesabilitados}
+              >
+                <option value="">-- Selecione --</option>
+                <option value="Macho">Macho</option>
+                <option value="Fêmea">Fêmea</option>
               </select>
             </div>
 
