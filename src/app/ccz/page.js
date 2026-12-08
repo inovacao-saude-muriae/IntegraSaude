@@ -35,6 +35,9 @@ function CczPageContent() {
     editar: false,
     excluir: false,
   });
+  // Importação de animais por planilha: exclusiva do ADMINISTRADOR do CCZ
+  // (mesma regra de requireImportacao no backend).
+  const [podeImportarAnimais, setPodeImportarAnimais] = useState(false);
   // Situação cadastral da pessoa central: mesmas permissões da Gestão Geral,
   // calculadas no servidor (/api/me) — a tela só exibe; o backend revalida.
   const [permSituacao, setPermSituacao] = useState({
@@ -53,6 +56,13 @@ function CczPageContent() {
         const lista = data?.user?.permissoes || [];
         const pode = (p) => lista.includes(`animais:${p}`);
         if (ativo) {
+          setPodeImportarAnimais(
+            (data?.user?.modulos || []).some(
+              (m) =>
+                m.modulo === "CCZ" &&
+                (m.perfis || []).includes("ADMINISTRADOR"),
+            ),
+          );
           setPermAnimais({
             criar: pode("criar"),
             editar: pode("editar"),
@@ -241,6 +251,7 @@ function CczPageContent() {
         podeCriar={permAnimais.criar}
         podeEditar={permAnimais.editar}
         podeExcluir={permAnimais.excluir}
+        podeImportar={podeImportarAnimais}
       />
     );
   } else {

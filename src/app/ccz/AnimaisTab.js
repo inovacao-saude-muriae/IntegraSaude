@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Search } from "lucide-react";
+import { Search, Upload } from "lucide-react";
+import BotaoAcao from "@/components/BotaoAcao";
 import CadastroAnimal from "./CadastroAnimal";
+import ImportarAnimaisModal from "./ImportarAnimaisModal";
 import { obterAnimal } from "./actions";
 import ConsultarAnimais from "./ConsultarAnimais";
 import FichaAnimalCompleta from "./FichaAnimalCompleta";
@@ -14,8 +16,12 @@ export default function AnimaisTab({
   podeCriar = true,
   podeEditar = false,
   podeExcluir = false,
+  // Importação por planilha: só o administrador do módulo (o backend revalida
+  // em `importarAnimais` com requireImportacao).
+  podeImportar = false,
 }) {
   const [aba, setAba] = useState("NOVO");
+  const [importarAberto, setImportarAberto] = useState(false);
   // A ficha é renderizada aqui (fora da aba) para continuar montada enquanto o
   // formulário de edição abre — clicar em "Editar" não pode fechar a ficha
   // antes de o animal ser carregado.
@@ -51,6 +57,16 @@ export default function AnimaisTab({
           <Search size={16} aria-hidden="true" />
           Consultar Registros
         </button>
+        {/* Importação à direita, na MESMA linha das abas. */}
+        {podeImportar && (
+          <BotaoAcao
+            variante="import"
+            className="paginaAbaAcaoDireita"
+            onClick={() => setImportarAberto(true)}
+          >
+            <Upload size={16} /> Importar Excel
+          </BotaoAcao>
+        )}
       </div>
 
       {/* Edição pela ficha: o formulário substitui a galeria, mantendo as abas. */}
@@ -83,6 +99,16 @@ export default function AnimaisTab({
         />
       ) : (
         <ConsultarAnimais onAbrirFicha={setFichaId} />
+      )}
+
+      {importarAberto && (
+        <ImportarAnimaisModal
+          onFechar={() => setImportarAberto(false)}
+          onImportado={() => {
+            setChaveNova((k) => k + 1);
+            setAba("CONSULTAR");
+          }}
+        />
       )}
 
       {fichaId && (
