@@ -357,8 +357,6 @@ export default function BloqueioJudicial({
 
         {aba === "novo" && (
           <div className={styles.bloco}>
-            <h2 className={styles.secaoTitulo}>Dados do bloqueio</h2>
-
             <form onSubmit={salvar} className={styles.formulario}>
               {/* BLOCO 1 — IDENTIFICAÇÃO DO PACIENTE: mesmo componente,
                   campos e distribuição do Novo Processo (dados da tabela
