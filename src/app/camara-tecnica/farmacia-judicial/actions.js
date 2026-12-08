@@ -1892,7 +1892,6 @@ async function classificarImportacaoEntradas(linhas) {
   );
 
   const registros = [];
-  const vistos = new Set();
   for (const linha of linhas) {
     const bruto = String(linha.medicacao ?? "").replace(/\s+/g, " ").trim();
     const { nome, dosagem } = separarNomeDosagem(bruto);
@@ -1912,53 +1911,41 @@ async function classificarImportacaoEntradas(linhas) {
       registros.push({ ...base, situacao: "INVALIDO", detalhe: "Medicação em branco." });
       continue;
     }
-    if (!Number.isFinite(quantidade) || quantidade <= 0 || !Number.isInteger(quantidade)) {
+    // Quantidade em branco é aceita como zero: a entrada fica registrada e pode
+    // ser completada depois.
+    if (quantidade === null) base.quantidade = 0;
+    const qtd = quantidade === null ? 0 : quantidade;
+    if (!Number.isFinite(qtd) || qtd < 0 || !Number.isInteger(qtd)) {
       registros.push({
         ...base,
         situacao: "INVALIDO",
-        detalhe: "QTD_MEDICAMENTO deve ser um número inteiro positivo.",
+        detalhe: "QTD_MEDICAMENTO deve ser um número inteiro.",
       });
       continue;
     }
-    if (!numeroLote) {
-      registros.push({
-        ...base,
-        situacao: "INVALIDO",
-        detalhe: "Lote em branco — a entrada precisa do número do lote.",
-      });
-      continue;
-    }
+    // Lote em branco é aceito: a entrada recebe um número provisório derivado
+    // da linha do arquivo, que pode ser corrigido depois no histórico.
+    const loteFinal = numeroLote || `SEM-LOTE-${linha.linha}`;
 
+    // Repetição é aceita: cada linha da planilha é uma ENTRADA, e o mesmo lote
+    // pode chegar mais de uma vez (reposição, compra diferente). Só é
+    // EXISTENTE a linha cujo lote já estava lançado no banco ANTES desta
+    // importação — assim reimportar o mesmo arquivo não duplica.
     const chave = `${normalizarNomeCaixaAlta(nome)}|${chaveDosagem(dosagem)}`;
     const cadastrado = porChave.get(chave) || null;
     const medicamentoId = cadastrado ? cadastrado.id : null;
-    const repetido = medicamentoId
-      ? vistos.has(`${medicamentoId}|${numeroLote.toUpperCase()}`)
-      : vistos.has(`novo|${chave}|${numeroLote.toUpperCase()}`);
-    if (repetido) {
-      registros.push({
-        ...base,
-        situacao: "DUPLICADO",
-        detalhe: "Mesmo lote repetido no arquivo — vale só a primeira linha.",
-      });
-      continue;
-    }
-    vistos.add(
-      medicamentoId
-        ? `${medicamentoId}|${numeroLote.toUpperCase()}`
-        : `novo|${chave}|${numeroLote.toUpperCase()}`,
-    );
 
     const tipo = String(linha.tipo ?? "").trim()
       ? tipoDaPlanilha(linha.tipo)
       : cadastrado?.tipo || "Comprimido";
     const jaExisteNoBanco =
-      medicamentoId && lotesExistentes.has(`${medicamentoId}|${numeroLote.toUpperCase()}`);
+      medicamentoId && lotesExistentes.has(`${medicamentoId}|${loteFinal.toUpperCase()}`);
 
     registros.push({
       ...base,
       tipo,
       medicamentoId,
+      numeroLote: loteFinal,
       valorUnitario: numeroDaPlanilha(linha.valorUnitario) || 0,
       dataEntrada: dataDaPlanilhaEstoque(linha.dataEntrada),
       dataValidade: dataDaPlanilhaEstoque(linha.dataValidade),
