@@ -1806,3 +1806,293 @@ export async function importarEstoque(linhas = []) {
     return { success: false, error: error.message };
   }
 }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// IMPORTAÇÃO POR PLANILHA — ENTRADAS DE MEDICAMENTOS (lotes)
+// ─────────────────────────────────────────────────────────────────────────
+// Planilha do sistema anterior:
+//   Medicacao · TIPO · QTD_MEDICAMENTO · Valor_Unitario · Data_Entrada ·
+//   Fornecedor · Data_Registro · Valor total · Lote · Validade
+//
+// Cada linha é UMA ENTRADA (um lote) e vira um registro em
+// `farmacia_lotes_medicamentos`. O saldo do estoque passa a somar essas
+// entradas automaticamente, porque o saldo é derivado dos lotes.
+//
+// O nome vem junto com a concentração ("ALPRAZOLAM 1 MG"), então ele é
+// separado em nome + dosagem e casado com o cadastro pela chave normalizada
+// (sem acento, sem espaço antes da unidade). O que não casar é cadastrado como
+// medicamento novo. Lote repetido para o mesmo medicamento não é lançado duas
+// vezes. Tudo em UMA transação.
+// ═══════════════════════════════════════════════════════════════════════════
+
+/** Unidades reconhecidas ao final do nome da planilha. */
+const UNIDADES_MEDICAMENTO = [
+  "MG/G", "MG/ML", "MG", "MCG", "G", "ML", "UI/ML", "UI", "MUI", "%", "MEQ",
+];
+
+/**
+ * "ALPRAZOLAM 1 MG" → { nome: "ALPRAZOLAM", dosagem: "1 MG" }
+ * "CARBOMERO 2MG/ G (VIDISIC GEL)" → { nome: "CARBOMERO / G (VIDISIC GEL)", dosagem: "2MG" }
+ * Nome sem número no fim fica inteiro, com dosagem em branco.
+ */
+function separarNomeDosagem(texto) {
+  const bruto = String(texto ?? "").replace(/\s+/g, " ").trim();
+  if (!bruto) return { nome: "", dosagem: "" };
+  const unidade = UNIDADES_MEDICAMENTO.join("|");
+  const re = new RegExp(
+    `^(.*?)\\s*(\\d+(?:[.,]\\d+)?(?:\\s*/\\s*\\d+(?:[.,]\\d+)?)?)\\s*(${unidade})\\b\\s*(.*)$`,
+    "i",
+  );
+  const m = bruto.match(re);
+  if (!m) return { nome: bruto, dosagem: "" };
+  const [, inicio, numero, un, resto] = m;
+  const numeroLimpo = numero.replace(/\s+/g, "").replace(",", ".");
+  const unidadeLimpa = un.toUpperCase();
+  const restoLimpo = resto.trim();
+  const nome = `${inicio.trim()}${restoLimpo ? ` ${restoLimpo}` : ""}`.replace(/\s+/g, " ").trim();
+  return {
+    nome: nome || bruto,
+    dosagem: `${numeroLimpo} ${unidadeLimpa}`.trim(),
+  };
+}
+
+/**
+ * Número tolerante a texto vazio e a vírgula decimal.
+ * O ponto continua sendo decimal ("12.58" é doze e cinquenta e oito), então só
+ * a vírgula é convertida — remover o ponto transformaria 12.58 em 1258.
+ */
+function numeroDaPlanilha(valor) {
+  if (valor === null || valor === undefined || valor === "") return null;
+  if (typeof valor === "number") return Number.isFinite(valor) ? valor : null;
+  const texto = String(valor).trim().replace(/\s|R\$/g, "");
+  if (!texto) return null;
+  const n = Number(texto.includes(",") ? texto.replace(/\./g, "").replace(",", ".") : texto);
+  return Number.isFinite(n) ? n : null;
+}
+
+/** Classifica as linhas sem gravar nada (prévia da tela). */
+async function classificarImportacaoEntradas(linhas) {
+  const medicamentos = await prisma.$queryRaw`
+    SELECT id, nome, dosagem, tipo FROM public.farmacia_medicamentos
+  `;
+  const porChave = new Map();
+  for (const m of medicamentos) {
+    porChave.set(
+      `${normalizarNomeCaixaAlta(m.nome)}|${chaveDosagem(m.dosagem)}`,
+      m,
+    );
+  }
+  const lotesExistentes = new Set(
+    (
+      await prisma.$queryRaw`
+        SELECT medicamento_id AS "medicamentoId", upper(numero_lote) AS "numeroLote"
+        FROM public.farmacia_lotes_medicamentos
+      `
+    ).map((l) => `${Number(l.medicamentoId)}|${String(l.numeroLote).trim()}`),
+  );
+
+  const registros = [];
+  const vistos = new Set();
+  for (const linha of linhas) {
+    const bruto = String(linha.medicacao ?? "").replace(/\s+/g, " ").trim();
+    const { nome, dosagem } = separarNomeDosagem(bruto);
+    const quantidade = numeroDaPlanilha(linha.quantidade);
+    const numeroLote = String(linha.lote ?? "").trim();
+    const base = {
+      linha: linha.linha,
+      medicacao: bruto,
+      nome,
+      dosagem,
+      quantidade,
+      numeroLote,
+      fornecedor: String(linha.fornecedor ?? "").trim(),
+    };
+
+    if (!bruto) {
+      registros.push({ ...base, situacao: "INVALIDO", detalhe: "Medicação em branco." });
+      continue;
+    }
+    if (!Number.isFinite(quantidade) || quantidade <= 0 || !Number.isInteger(quantidade)) {
+      registros.push({
+        ...base,
+        situacao: "INVALIDO",
+        detalhe: "QTD_MEDICAMENTO deve ser um número inteiro positivo.",
+      });
+      continue;
+    }
+    if (!numeroLote) {
+      registros.push({
+        ...base,
+        situacao: "INVALIDO",
+        detalhe: "Lote em branco — a entrada precisa do número do lote.",
+      });
+      continue;
+    }
+
+    const chave = `${normalizarNomeCaixaAlta(nome)}|${chaveDosagem(dosagem)}`;
+    const cadastrado = porChave.get(chave) || null;
+    const medicamentoId = cadastrado ? cadastrado.id : null;
+    const repetido = medicamentoId
+      ? vistos.has(`${medicamentoId}|${numeroLote.toUpperCase()}`)
+      : vistos.has(`novo|${chave}|${numeroLote.toUpperCase()}`);
+    if (repetido) {
+      registros.push({
+        ...base,
+        situacao: "DUPLICADO",
+        detalhe: "Mesmo lote repetido no arquivo — vale só a primeira linha.",
+      });
+      continue;
+    }
+    vistos.add(
+      medicamentoId
+        ? `${medicamentoId}|${numeroLote.toUpperCase()}`
+        : `novo|${chave}|${numeroLote.toUpperCase()}`,
+    );
+
+    const tipo = String(linha.tipo ?? "").trim()
+      ? tipoDaPlanilha(linha.tipo)
+      : cadastrado?.tipo || "Comprimido";
+    const jaExisteNoBanco =
+      medicamentoId && lotesExistentes.has(`${medicamentoId}|${numeroLote.toUpperCase()}`);
+
+    registros.push({
+      ...base,
+      tipo,
+      medicamentoId,
+      valorUnitario: numeroDaPlanilha(linha.valorUnitario) || 0,
+      dataEntrada: dataDaPlanilhaEstoque(linha.dataEntrada),
+      dataValidade: dataDaPlanilhaEstoque(linha.dataValidade),
+      situacao: jaExisteNoBanco ? "EXISTENTE" : "NOVO",
+      detalhe: jaExisteNoBanco
+        ? "Este lote já está lançado para o medicamento — não será lançado de novo."
+        : medicamentoId
+          ? "Medicamento já cadastrado: só a entrada será lançada."
+          : "Medicamento novo: será cadastrado e a entrada lançada.",
+    });
+  }
+
+  const novos = registros.filter((r) => r.situacao === "NOVO");
+  const resumo = {
+    total: registros.length,
+    novos: novos.length,
+    existentes: registros.filter((r) => r.situacao === "EXISTENTE").length,
+    duplicados: registros.filter((r) => r.situacao === "DUPLICADO").length,
+    invalidos: registros.filter((r) => r.situacao === "INVALIDO").length,
+    medicamentosNovos: novos.filter((r) => !r.medicamentoId).length,
+    medicamentosCadastrados: novos.filter((r) => r.medicamentoId).length,
+    unidades: novos.reduce((s, r) => s + r.quantidade, 0),
+    valorTotal: Number(
+      novos
+        .reduce((s, r) => s + r.quantidade * (r.valorUnitario || 0), 0)
+        .toFixed(2),
+    ),
+  };
+  return { registros, resumo };
+}
+
+/** Prévia: classifica sem gravar nada. */
+export async function analisarImportacaoEntradas(linhas = []) {
+  try {
+    await requireAdminModulo(MODULOS.FARMACIA);
+    const { registros, resumo } = await classificarImportacaoEntradas(linhas);
+    return { success: true, registros, resumo };
+  } catch (error) {
+    console.error("Erro ao analisar importação de entradas:", error);
+    return { success: false, error: error.message };
+  }
+}
+
+/** Grava as entradas novas em uma transação única. Idempotente. */
+export async function importarEntradas(linhas = []) {
+  try {
+    const user = await requireAdminModulo(MODULOS.FARMACIA);
+    const { registros, resumo } = await classificarImportacaoEntradas(linhas);
+    const novos = registros.filter((r) => r.situacao === "NOVO");
+    if (!novos.length) return { success: true, inseridos: 0, resumo };
+
+    let medicamentosCriados = 0;
+    let lotesCriados = 0;
+    let unidades = 0;
+    const hoje = new Date();
+
+    await prisma.$transaction(async (tx) => {
+      const cache = new Map();
+      for (const r of novos) {
+        let medicamentoId = r.medicamentoId;
+        if (!medicamentoId) {
+          const chave = `${normalizarNomeCaixaAlta(r.nome)}|${chaveDosagem(r.dosagem)}`;
+          if (cache.has(chave)) {
+            medicamentoId = cache.get(chave);
+          } else {
+            const criado = await tx.$queryRaw`
+              INSERT INTO public.farmacia_medicamentos
+                (nome, tipo, dosagem, volume_frasco_ml, ativo)
+              VALUES (
+                ${normalizarNomeCaixaAlta(r.nome)},
+                ${r.tipo},
+                ${r.dosagem},
+                ${null},
+                true
+              )
+              RETURNING id
+            `;
+            medicamentoId = Number(criado[0].id);
+            cache.set(chave, medicamentoId);
+            medicamentosCriados += 1;
+          }
+        }
+
+        const dataEntrada = r.dataEntrada || hoje;
+        const dataValidade = r.dataValidade || dataEntrada;
+        await tx.$executeRaw`
+          INSERT INTO public.farmacia_lotes_medicamentos
+            (medicamento_id, numero_lote, fornecedor, qtd_inicial,
+             valor_unitario, data_entrada, data_validade)
+          VALUES (
+            ${medicamentoId},
+            ${r.numeroLote},
+            ${r.fornecedor || "Não informado"},
+            ${r.quantidade},
+            ${r.valorUnitario || 0},
+            ${dataEntrada},
+            ${dataValidade}
+          )
+        `;
+        lotesCriados += 1;
+        unidades += r.quantidade;
+      }
+    });
+
+    await registrarAuditoria({
+      user,
+      acao: "CRIAR",
+      modulo: "FARMACIA_JUDICIAL",
+      entidade: "LoteMedicamento",
+      entidadeId: "importacao",
+      descricao: `Importação de entradas por planilha: ${lotesCriados} lote(s) de ${resumo.total} linha(s)`,
+      detalhes: {
+        origem: "importacao_excel",
+        total: resumo.total,
+        medicamentosCriados,
+        lotesCriados,
+        unidades,
+        existentes: resumo.existentes,
+        duplicados: resumo.duplicados,
+        invalidos: resumo.invalidos,
+      },
+    });
+
+    revalidatePath("/camara-tecnica/farmacia-judicial");
+    return {
+      success: true,
+      inseridos: lotesCriados,
+      medicamentosCriados,
+      lotesCriados,
+      unidades,
+      resumo,
+    };
+  } catch (error) {
+    console.error("Erro ao importar entradas:", error);
+    return { success: false, error: error.message };
+  }
+}

@@ -1,11 +1,20 @@
 "use client";
 
 import { useState } from "react";
+import { Upload } from "lucide-react";
 import styles from "./RegistrarEntrada.module.css";
 import { useConfirm } from "@/components/ConfirmDialog";
+import BotaoAcao from "@/components/BotaoAcao";
+import ImportarEntradasModal from "./ImportarEntradasModal";
 
-export default function TabRegistrarEntrada({ catalogo = [], onCreateLote }) {
+export default function TabRegistrarEntrada({
+  catalogo = [],
+  onCreateLote,
+  podeImportar = false,
+}) {
   const confirm = useConfirm();
+  // Importação de entradas por planilha (só administrador do módulo).
+  const [importarAberto, setImportarAberto] = useState(false);
   const [searchMedInput, setSearchMedInput] = useState("");
   const [showMedDropdown, setShowMedDropdown] = useState(false);
 
@@ -61,6 +70,21 @@ export default function TabRegistrarEntrada({ catalogo = [], onCreateLote }) {
   return (
     <div className={styles.card}>
       <h3 className={styles.sectionTitle}>Entrada de Novo Lote no Estoque</h3>
+
+      {podeImportar && (
+        <div className={styles.barraImportar}>
+          <BotaoAcao variante="import" onClick={() => setImportarAberto(true)}>
+            <Upload size={16} /> Importar Excel
+          </BotaoAcao>
+        </div>
+      )}
+
+      {importarAberto && (
+        <ImportarEntradasModal
+          onFechar={() => setImportarAberto(false)}
+          onImportado={() => window.location.reload()}
+        />
+      )}
 
       <form onSubmit={handleSubmit} className={styles.formGrid}>
         <div className={styles.fieldGroup} style={{ position: "relative" }}>

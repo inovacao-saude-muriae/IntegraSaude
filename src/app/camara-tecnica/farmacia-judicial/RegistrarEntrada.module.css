@@ -115,3 +115,9 @@
     grid-template-columns: 1fr;
   }
 }
+/* Importação de entradas por planilha, alinhada à direita. */
+.barraImportar {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0 0 1rem;
+}

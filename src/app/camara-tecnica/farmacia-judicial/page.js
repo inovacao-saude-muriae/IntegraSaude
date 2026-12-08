@@ -292,7 +292,11 @@ function FarmaciaJudicialPageContent() {
       )}
 
       {activeTab === "ESTOQUE" && activeSubTab === "ENTRADA" && (
-        <RegistrarEntrada catalogo={catalogo} onCreateLote={handleCreateLote} />
+        <RegistrarEntrada
+          catalogo={catalogo}
+          onCreateLote={handleCreateLote}
+          podeImportar={podeImportarEstoque}
+        />
       )}
 
       {activeTab === "ESTOQUE" && activeSubTab === "CADASTRAR" && (

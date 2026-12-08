@@ -334,7 +334,7 @@ export default function TabSaldoEstoque({
             onClick={() => setImportarAberto(true)}
           >
             <Upload size={16} />
-            <span>Importar Excel</span>
+            <span>Importar Estoque</span>
           </BotaoAcao>
         )}
       </BarraAcoesCadastro>
