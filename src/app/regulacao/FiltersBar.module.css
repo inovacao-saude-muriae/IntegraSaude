@@ -163,11 +163,12 @@
   gap: 0.625rem;
 }
 
+/* Mesma tipografia do título "Identificação do Paciente" (NovoPedido). */
 .sectionTitle {
-  font-size: var(--fs-titulo-card);
-  font-weight: 400;
+  font-size: var(--fs-texto);
+  font-weight: 800;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.03em;
   color: #475569;
 }
 
