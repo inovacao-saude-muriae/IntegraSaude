@@ -52,7 +52,7 @@
   /* ── Largura da Sidebar: FONTE ÚNICA ──────────────────────────────────────
      Sidebar, Header, área de conteúdo e qualquer elemento preso à lateral
      usam APENAS estas variáveis. Mudar a largura = mudar aqui. */
-  --sidebar-width: 300px;              /* expandida, desktop */
+  --sidebar-width: 320px;              /* expandida, desktop */
   --sidebar-collapsed-width: 76px;     /* recolhida (modo compacto) */
   --sidebar-width-expanded: var(--sidebar-width);   /* compatibilidade */
   --sidebar-width-collapsed: var(--sidebar-collapsed-width);
