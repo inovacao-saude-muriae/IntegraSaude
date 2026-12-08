@@ -633,14 +633,24 @@
 }
 
 .sectionHeaderTitle {
-  font-size: var(--fs-titulo-secao);
+  font-size: var(--fs-texto);
   font-weight: 800;
-  color: #1e293b;
+  color: #475569;
   text-transform: uppercase;
   letter-spacing: 0.03em;
   margin: 0 0 1rem 0;
   padding-bottom: 0.5rem;
   border-bottom: 1px solid #e2e8f0;
+}
+
+/* Título da Identificação do Paciente no Bloqueio: mesma tipografia dos
+   demais títulos de seção (o componente usa <h4>). */
+.tituloSecaoBloqueio {
+  font-size: var(--fs-texto);
+  font-weight: 800;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
 }
 
 /* Título de seção do Novo Processo: classe duplicada vence

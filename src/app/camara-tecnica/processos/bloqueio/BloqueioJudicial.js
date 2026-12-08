@@ -366,6 +366,7 @@ export default function BloqueioJudicial({
               <div className={styles.blocoIdentificacao}>
                 <IdentificacaoPaciente
                   titulo="Identificação do Paciente"
+                  tituloClassName={styles.tituloSecaoBloqueio}
                   buscaLabel="Nome do Paciente"
                   buscaPlaceholder="Digite o nome ou CPF para buscar..."
                   buscaTexto={buscaPaciente}

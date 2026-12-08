@@ -33,12 +33,13 @@
   min-width: 0;
 }
 
+/* Mesma tipografia do título de seção do sistema (14px, peso 800). */
 .cardFiltrosHeader h2 {
   margin: 0;
-  font-size: var(--fs-titulo-card);
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  color: #334155;
+  font-size: var(--fs-texto);
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: #475569;
   padding-bottom: 0.75rem;
   border-bottom: 1px solid #e2e8f0;
 }
