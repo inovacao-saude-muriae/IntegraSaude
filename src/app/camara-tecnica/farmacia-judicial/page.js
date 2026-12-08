@@ -34,9 +34,11 @@ import SaldoEstoque from "./SaldoEstoque";
 import RegistrarEntrada from "./RegistrarEntrada";
 import CadastrarMedicamento from "./CadastrarMedicamentos";
 
+import { usePermissoesFarmaciaJudicial } from "./PermissoesFarmaciaJudicialContext";
 import styles from "./page.module.css";
 
 function FarmaciaJudicialPageContent() {
+  const { podeImportarEstoque } = usePermissoesFarmaciaJudicial();
   const searchParams = useSearchParams();
   const router = useRouter();
 
@@ -285,6 +287,7 @@ function FarmaciaJudicialPageContent() {
           onAjustarEstoque={handleAjustarEstoque}
           onGetAjustes={handleGetAjustes}
           loading={loading}
+          podeImportar={podeImportarEstoque}
         />
       )}
 

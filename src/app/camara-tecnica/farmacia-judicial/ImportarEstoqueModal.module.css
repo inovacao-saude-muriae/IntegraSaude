@@ -1,0 +1,32 @@
+/* Layout ÚNICO de importação por planilha do sistema.
+   O desenho mora em src/components/importacao/importacaoModal.module.css;
+   aqui cada classe apenas o "compõe" (CSS Modules `composes`), para o modal
+   continuar usando `styles.*` sem declarar estilo próprio. */
+.overlay { composes: overlay from "@/components/importacao/importacaoModal.module.css"; }
+.modal { composes: modal from "@/components/importacao/importacaoModal.module.css"; }
+.topo { composes: topo from "@/components/importacao/importacaoModal.module.css"; }
+.titulo { composes: titulo from "@/components/importacao/importacaoModal.module.css"; }
+.subtitulo { composes: subtitulo from "@/components/importacao/importacaoModal.module.css"; }
+.btnFechar { composes: btnFechar from "@/components/importacao/importacaoModal.module.css"; }
+.corpo { composes: corpo from "@/components/importacao/importacaoModal.module.css"; }
+.texto { composes: texto from "@/components/importacao/importacaoModal.module.css"; }
+.colunas { composes: colunas from "@/components/importacao/importacaoModal.module.css"; }
+.arquivoLinha { composes: arquivoLinha from "@/components/importacao/importacaoModal.module.css"; }
+.arquivoNome { composes: arquivoNome from "@/components/importacao/importacaoModal.module.css"; }
+.avisoErro { composes: avisoErro from "@/components/importacao/importacaoModal.module.css"; }
+.avisoSucesso { composes: avisoSucesso from "@/components/importacao/importacaoModal.module.css"; }
+.resumo { composes: resumo from "@/components/importacao/importacaoModal.module.css"; }
+.numNovo { composes: numNovo from "@/components/importacao/importacaoModal.module.css"; }
+.numExistente { composes: numExistente from "@/components/importacao/importacaoModal.module.css"; }
+.numDuplicado { composes: numDuplicado from "@/components/importacao/importacaoModal.module.css"; }
+.numInvalido { composes: numInvalido from "@/components/importacao/importacaoModal.module.css"; }
+.tabelaWrapper { composes: tabelaWrapper from "@/components/importacao/importacaoModal.module.css"; }
+.tabela { composes: tabela from "@/components/importacao/importacaoModal.module.css"; }
+.sitNovo { composes: sitNovo from "@/components/importacao/importacaoModal.module.css"; }
+.sitExistente { composes: sitExistente from "@/components/importacao/importacaoModal.module.css"; }
+.sitDuplicado { composes: sitDuplicado from "@/components/importacao/importacaoModal.module.css"; }
+.sitInvalido { composes: sitInvalido from "@/components/importacao/importacaoModal.module.css"; }
+.detalhe { composes: detalhe from "@/components/importacao/importacaoModal.module.css"; }
+.rodape { composes: rodape from "@/components/importacao/importacaoModal.module.css"; }
+.btnGhost { composes: btnGhost from "@/components/importacao/importacaoModal.module.css"; }
+.btnPrimario { composes: btnPrimario from "@/components/importacao/importacaoModal.module.css"; }

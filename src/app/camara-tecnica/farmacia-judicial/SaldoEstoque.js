@@ -5,7 +5,8 @@ import * as XLSX from 'xlsx';
 import Pagination from '@/components/Pagination';
 import BotaoAcao from '@/components/BotaoAcao';
 import BarraAcoesCadastro from '@/components/cadastros/BarraAcoesCadastro';
-import { FileDown } from 'lucide-react';
+import { FileDown, Upload } from 'lucide-react';
+import ImportarEstoqueModal from './ImportarEstoqueModal';
 import styles from './SaldoEstoque.module.css';
 
 const LOTE_VAZIO = {
@@ -60,7 +61,10 @@ export default function TabSaldoEstoque({
   onAjustarEstoque = () => {},
   onGetAjustes = async () => [],
   loading = false,
+  podeImportar = false,
 }) {
+  // Importação de estoque por planilha (só administrador do módulo).
+  const [importarAberto, setImportarAberto] = useState(false);
   // Ajuste de estoque (saldo) por medicamento.
   const [ajusteMed, setAjusteMed] = useState(null); // medicamento selecionado
   const [ajusteTab, setAjusteTab] = useState('AJUSTAR'); // 'AJUSTAR' | 'HISTORICO'
@@ -320,9 +324,27 @@ export default function TabSaldoEstoque({
           disabled={loading || estoqueAgrupado.length === 0}
         >
           <FileDown size={16} />
-          <span>Exportar Excel</span>
+          <span>Exportar Estoque</span>
         </BotaoAcao>
+
+        {podeImportar && (
+          <BotaoAcao
+            variante="import"
+            className="barraAcaoDireita"
+            onClick={() => setImportarAberto(true)}
+          >
+            <Upload size={16} />
+            <span>Importar Excel</span>
+          </BotaoAcao>
+        )}
       </BarraAcoesCadastro>
+
+      {importarAberto && (
+        <ImportarEstoqueModal
+          onFechar={() => setImportarAberto(false)}
+          onImportado={() => window.location.reload()}
+        />
+      )}
 
       {loading ? (
         <div className={styles.loadingBox}>Carregando estoque...</div>

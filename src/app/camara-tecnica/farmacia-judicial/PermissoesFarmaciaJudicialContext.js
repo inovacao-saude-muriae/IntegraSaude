@@ -13,17 +13,26 @@ const PermissoesFarmaciaJudicialContext = createContext({
   podeExcluirProcesso: false,
   // Edição do processo (situação + medicamentos): mesma regra administrativa.
   podeEditarProcesso: false,
+  // Importação de estoque por planilha: ação administrativa do módulo
+  // (mesma regra de requireAdminModulo). Backend revalida sempre.
+  podeImportarEstoque: false,
 });
 
 export function FarmaciaJudicialPermProvider({
   podeGerenciarPessoas = false,
   podeExcluirProcesso = false,
   podeEditarProcesso = false,
+  podeImportarEstoque = false,
   children,
 }) {
   return (
     <PermissoesFarmaciaJudicialContext.Provider
-      value={{ podeGerenciarPessoas, podeExcluirProcesso, podeEditarProcesso }}
+      value={{
+        podeGerenciarPessoas,
+        podeExcluirProcesso,
+        podeEditarProcesso,
+        podeImportarEstoque,
+      }}
     >
       {children}
     </PermissoesFarmaciaJudicialContext.Provider>

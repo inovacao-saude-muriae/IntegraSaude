@@ -32,6 +32,9 @@ export default async function FarmaciaJudicialLayout({ children }) {
   // Exclusão de processo: só administrador do módulo (requireAdminModulo).
   const podeExcluirProcesso = await usuarioEhAdminModulo(ctx.user, MODULOS.FARMACIA);
 
+  // Importação de estoque por planilha: mesma regra administrativa do módulo.
+  const podeImportarEstoque = podeExcluirProcesso;
+
   // Edição do processo segue a permissão nominal do catálogo (FARMACIA >
   // Pacientes > editar), como o botão "Editar" da aba Pacientes. O backend
   // revalida com a mesma permissão.
@@ -47,6 +50,7 @@ export default async function FarmaciaJudicialLayout({ children }) {
       podeGerenciarPessoas={podeGerenciarPessoas}
       podeExcluirProcesso={podeExcluirProcesso}
       podeEditarProcesso={podeEditarProcesso}
+      podeImportarEstoque={podeImportarEstoque}
     >
       {children}
     </FarmaciaJudicialPermProvider>
