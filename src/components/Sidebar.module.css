@@ -245,6 +245,10 @@
   padding: 8px 10px;
   font-family: inherit;
   font-size: var(--fs-texto);
+  /* O rótulo nunca é cortado pelo destaque do item ativo: o texto encolhe
+     dentro da linha em vez de estourar a caixa (item "Especialidades e
+     Procedimentos" do Gerenciamento era o mais longo do menu). */
+  min-width: 0;
   color: #d8e9ee;
   text-decoration: none;
   border-radius: 7px;
@@ -274,6 +278,16 @@
   gap: 8px;
   min-width: 0;
   flex: 1;
+  /* Respiro à direita: o destaque do item ativo envolve o rótulo inteiro, sem
+     deixar o texto no limite da caixa (mesmo respiro de 10px da linha). */
+  padding-right: 10px;
+  box-sizing: border-box;
+}
+
+.subItemContent > span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* 9. NESTED (nível 2) */
