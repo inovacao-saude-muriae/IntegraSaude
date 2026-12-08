@@ -215,9 +215,7 @@ export default function ConsultarAnimais({ onAbrirFicha = null }) {
               </select>
             </div>
 
-            {/* Coluna 8–12: o período fica na linha dos campos e os botões
-                caem sozinhos na última linha, alinhados à direita. */}
-            <div className={`${styles.fieldGroup} ${galeria.colPeriodoCadastroAnimais}`}>
+            <div className={`${styles.fieldGroup} ${galeria.colPeriodoCadastroAnimais} ${galeria.colPeriodoCadastroAnimaisLinha3}`}>
               <label>Período do Cadastro</label>
               <div className={styles.periodo}>
                 <input
@@ -236,20 +234,25 @@ export default function ConsultarAnimais({ onAbrirFicha = null }) {
               </div>
             </div>
 
-            <div className={styles.filtrosAcoes}>
-              <button type="submit" className={styles.btnPrimario} disabled={consultando}>
-                <Filter size={16} strokeWidth={2.5} aria-hidden="true" />
-                {consultando ? "Filtrando…" : "Filtrar"}
-              </button>
-              <button
-                type="button"
-                className={styles.btnGhost}
-                onClick={limpar}
-                disabled={consultando}
-              >
-                Limpar filtros
-              </button>
-            </div>
+          </div>
+
+          {/* Separador entre os campos e a linha de ações (mesmo padrão das
+              demais consultas). */}
+          <div className={styles.separadorFiltros} />
+
+          <div className={styles.filtrosAcoes}>
+            <button type="submit" className={styles.btnPrimario} disabled={consultando}>
+              <Filter size={16} strokeWidth={2.5} aria-hidden="true" />
+              {consultando ? "Filtrando…" : "Filtrar"}
+            </button>
+            <button
+              type="button"
+              className={styles.btnGhost}
+              onClick={limpar}
+              disabled={consultando}
+            >
+              Limpar filtros
+            </button>
           </div>
         </form>
 

@@ -809,6 +809,12 @@
 .colSituacaoAnimais { grid-column: span 2; }
 .colBairroAnimais { grid-column: span 2; }
 .colPeriodoCadastroAnimais { grid-column: span 4; }
+/* Terceira linha: só o período (4 colunas, sem esticar), com os botões fora
+   do grid, abaixo do separador. */
+.gridFiltrosAnimais .colPeriodoCadastroAnimaisLinha3 {
+  grid-column: 1 / span 4;
+  align-self: start;
+}
 
 .colPeriodoCadastroAnimais .periodo {
   flex: 0 1 auto;
@@ -828,9 +834,8 @@
   flex: 0 0 auto;
 }
 
-/* Botões na mesma linha do período, no canto direito do container. */
+/* Botões fora do grid, abaixo do separador e alinhados à direita. */
 .gridFiltrosAnimais > .filtrosAcoes {
-  grid-column: span 4;
   justify-content: flex-end;
   padding-top: 0;
 }
