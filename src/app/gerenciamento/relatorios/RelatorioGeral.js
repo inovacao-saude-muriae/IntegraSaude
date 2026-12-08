@@ -141,6 +141,7 @@ export default function RelatorioGeral() {
       {/* ── Pesquisa + identificação ── */}
       <IdentificacaoPaciente
         titulo="Relatório Geral da Pessoa"
+        tituloClassName={styles.tituloSecao}
         buscaLabel="Pesquisar Pessoa"
         buscaPlaceholder="Nome completo, CPF ou CNS..."
         buscaTexto={buscaTexto}

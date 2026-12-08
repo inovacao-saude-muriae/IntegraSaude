@@ -37,7 +37,9 @@ export default function RelatoriosGeraisPage() {
   if (!podeAuditoria) return <RelatorioGeral />;
 
   return (
-    <>
+    <div className={styles.painel}>
+      {/* Abas dentro do container, com o separador logo abaixo (padrão
+          paginaAbas do sistema). */}
       <div className="paginaAbas" role="tablist" aria-label="Relatórios gerais">
         <button
           type="button"
@@ -65,6 +67,6 @@ export default function RelatoriosGeraisPage() {
           <AuditoriaUsuario />
         </div>
       )}
-    </>
+    </div>
   );
 }
