@@ -15,7 +15,7 @@
   flex: 0 0 var(--sidebar-width, 300px);
   display: flex;
   flex-direction: column;
-  padding: 14px 12px;
+  padding: 14px 10px;
   color: #f4fcff;
   background: radial-gradient(ellipse at 100% 80%, #154758, transparent 65%), #0a2639;
   font: 15px/1.5 system-ui, sans-serif;
