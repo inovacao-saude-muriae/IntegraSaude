@@ -645,7 +645,7 @@
 
 /* Título da Identificação do Paciente no Bloqueio: mesma tipografia dos
    demais títulos de seção (o componente usa <h4>). */
-.tituloSecaoBloqueio {
+.tituloSecaoBloqueio.tituloSecaoBloqueio {
   font-size: var(--fs-texto);
   font-weight: 800;
   color: #475569;
