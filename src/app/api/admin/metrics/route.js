@@ -107,7 +107,7 @@ export async function GET() {
       junta: await usuarioEhAdminModulo(user, MODULOS.JUNTA),
       ccz: await usuarioEhAdminModulo(user, MODULOS.CCZ),
       processos: await usuarioEhAdminModulo(user, MODULOS.PROCESSOS),
-      usuarios: await usuarioTemPermissao(user, MODULOS.GESTAO, "painel", "visualizar"),
+      usuarios: await usuarioTemPermissao(user, MODULOS.GESTAO, "usuarios", "visualizar"),
     };
 
     const agora = new Date();

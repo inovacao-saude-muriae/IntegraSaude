@@ -195,7 +195,7 @@ export async function requireAdminModulo(modulo) {
  * enquanto as rotas migram uma a uma — todas passam a exigir permissão.
  */
 export async function requirePermissaoGestao(
-  funcionalidade = "acessos",
+  funcionalidade = "usuarios",
   permissao = "editar",
 ) {
   return requirePermissao(MODULOS.GESTAO, funcionalidade, permissao);
@@ -307,7 +307,7 @@ export async function requireAdminDeAlgumModulo({ opcional = false } = {}) {
   const user = await carregarUsuarioSessao();
   const ok =
     (await usuarioEhAdminDeAlgumModulo(user)) ||
-    (await usuarioTemPermissao(user, MODULOS.GESTAO, "painel", "visualizar"));
+    (await usuarioTemPermissao(user, MODULOS.GESTAO, "usuarios", "visualizar"));
   if (!ok) {
     if (!opcional) {
       await registrarAcessoNegado(user, {

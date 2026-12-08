@@ -23,7 +23,7 @@ import {
 
 export async function GET() {
   try {
-    await requirePermissaoGestao("acessos", "visualizar");
+    await requirePermissaoGestao("usuarios", "visualizar");
 
     // Serviços por módulo: vêm do BANCO (junta_servicos), não do código.
     // `servicos` = existentes (inclui inativos, para o vínculo antigo seguir

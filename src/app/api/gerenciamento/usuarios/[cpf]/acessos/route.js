@@ -22,7 +22,7 @@ import { prisma } from "@/lib/prisma";
 
 export async function GET(request, context) {
   try {
-    await requirePermissaoGestao("acessos", "visualizar");
+    await requirePermissaoGestao("usuarios", "visualizar");
     const { cpf } = await context.params;
     const dados = await listarAcessosUsuario(cpf);
     return NextResponse.json({ success: true, ...dados });
@@ -41,7 +41,7 @@ export async function GET(request, context) {
 export async function PUT(request, context) {
   try {
     // PUT e DELETE GRAVAM a configuração: exigem permissão de escrita.
-    const executor = await requirePermissaoGestao("acessos", "editar");
+    const executor = await requirePermissaoGestao("usuarios", "editar");
     const { cpf } = await context.params;
 
     let corpo = {};
@@ -82,7 +82,7 @@ export async function PUT(request, context) {
 export async function DELETE(request, context) {
   try {
     // PUT e DELETE GRAVAM a configuração: exigem permissão de escrita.
-    const executor = await requirePermissaoGestao("acessos", "editar");
+    const executor = await requirePermissaoGestao("usuarios", "editar");
     const { cpf } = await context.params;
     const { searchParams } = new URL(request.url);
     const modulo = searchParams.get("modulo");

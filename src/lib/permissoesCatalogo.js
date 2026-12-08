@@ -253,18 +253,18 @@ export const MODULOS_CATALOGO = {
     administracao: true,
     escopoServico: null,
     funcionalidades: [
-      { chave: 'painel', nome: 'Painel Gerencial', permissoes: [V] },
-      { chave: 'indicadores', nome: 'Indicadores Consolidados', permissoes: [V, EXP] },
+      // Só funcionalidades COM TELA e com checagem de servidor. "Painel
+      // Gerencial", "Indicadores Consolidados", "Perfis e Acessos", "Auditoria
+      // Global" e "UBS e Serviços" existiam apenas no catálogo (sem tela por
+      // trás) e foram removidos: conceder não mudava nada na prática.
       {
         chave: 'usuarios',
         nome: 'Usuários',
         permissoes: [V, C, E, G, PERMISSOES.RESETAR_SENHA],
       },
       { chave: 'pessoas', nome: 'Cadastro de Pessoas', permissoes: [V, C, E] },
-      { chave: 'acessos', nome: 'Perfis e Acessos', permissoes: [V, C, E, G] },
+
       { chave: 'relatorios', nome: 'Relatórios Gerais', permissoes: [V, EXP] },
-      { chave: 'auditoria', nome: 'Auditoria Global', permissoes: [V, EXP] },
-      { chave: 'unidades', nome: 'UBS e Serviços', permissoes: [V, C, E, X] },
       // ── Itens do menu Gerenciamento, escolhidos um a um na configuração de
       // acessos. Cada um é independente: conceder Médicos não abre UBS.
       // Os dados continuam sendo do módulo dono de cada cadastro; aqui a
@@ -482,17 +482,12 @@ const PACOTES = {
   // processo judicial nem ficha do CCZ — esses exigem vínculo de módulo.
   [MODULOS.GESTAO]: {
     [PERFIS.ADMINISTRADOR]: {
-      painel: [V],
-      indicadores: [V, EXP],
       usuarios: [V, C, E, G, PERMISSOES.RESETAR_SENHA],
-      acessos: [V, C, E, G],
       // Cadastro central: exclusão DEFINITIVA, inativação e reativação são
       // permissões próprias da Gestão Geral — nunca herdadas de administrador
       // de módulo (Regulação, Câmara Técnica, Junta, CCZ).
       pessoas: [V, C, E, X, PERMISSOES.INATIVAR, PERMISSOES.REATIVAR],
       relatorios: [V, EXP],
-      auditoria: [V, EXP],
-      unidades: [V, C, E, X],
       // Itens do menu Gerenciamento: o administrador da Gestão Geral já opera
       // todos, como hoje. Quem precisa de menos recebe item a item.
       ger_medicos: [V, C, E, X, "importar"],
@@ -506,8 +501,6 @@ const PACOTES = {
       ger_termos: [V, C, E, EXP],
     },
     [PERFIS.OPERADOR]: {
-      painel: [V],
-      indicadores: [V],
       relatorios: [V],
       // Consulta dos cadastros do Gerenciamento, sem alterar nada.
       ger_medicos: [V],
@@ -521,10 +514,7 @@ const PACOTES = {
       ger_termos: [V],
     },
     [PERFIS.AUDITOR]: {
-      painel: [V],
-      indicadores: [V, EXP],
       relatorios: [V, EXP],
-      auditoria: [V, EXP],
       ger_medicos: [V],
       ger_ubs: [V],
       ger_medicamentos: [V],

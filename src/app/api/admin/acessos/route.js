@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 
 export async function GET(req) {
   try {
-    await requirePermissaoGestao("acessos", "visualizar");
+    await requirePermissaoGestao("usuarios", "visualizar");
 
     const { searchParams } = new URL(req.url);
     const userCpf = searchParams.get("userCpf");

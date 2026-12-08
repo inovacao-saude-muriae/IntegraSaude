@@ -61,7 +61,7 @@ export default async function RegulacaoLayout({ children }) {
   // Aba "Auditoria de Alterações": GESTOR ∨ REGULACAO/ADMIN (regra revisada:
   // o admin da Regulação passou a ver a auditoria; antes era só Gestor).
   const podeVerAuditoria =
-    (await usuarioTemPermissao(ctx.user, MODULOS.GESTAO, "auditoria", "visualizar")) ||
+    (await usuarioTemPermissao(ctx.user, MODULOS.GESTAO, "relatorios", "visualizar")) ||
     (await usuarioEhAdminModulo(ctx.user, MODULOS.REGULACAO));
 
   return (
