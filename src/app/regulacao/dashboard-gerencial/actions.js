@@ -26,9 +26,8 @@
 import { prisma } from "@/lib/prisma";
 import { requireAcessoModulo } from "@/lib/auth";
 import { MODULOS } from "@/lib/permissions";
+import { diaLocalParaUtc } from "@/lib/datas/diaLocal";
 import { Prisma } from "@prisma/client";
-
-const FUSO_OFFSET_MS = 3 * 60 * 60 * 1000;
 
 // Rótulo longo da competência ("2026-07" → "Julho/2026"). Usado nos tetos de
 // cota do bloco financeiro; nunca deriva de Date para não sofrer fuso.
@@ -55,13 +54,6 @@ function responder(erro) {
 }
 
 // yyyy-mm-dd → Date no início/fim do dia LOCAL (America/Sao_Paulo).
-function diaLocalParaUtc(valor, limite) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(valor || "").trim());
-  if (!m) return null;
-  const base = new Date(`${m[1]}-${m[2]}-${m[3]}T00:00:00.000Z`);
-  if (Number.isNaN(base.getTime())) return null;
-  return new Date(base.getTime() - FUSO_OFFSET_MS + (limite === "fim" ? 86400000 - 1 : 0));
-}
 
 const texto = (v) => String(v ?? "").trim();
 const inteiro = (v) => {

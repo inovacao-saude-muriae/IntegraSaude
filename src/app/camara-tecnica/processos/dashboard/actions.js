@@ -23,10 +23,10 @@
 import { prisma } from "@/lib/prisma";
 import { requirePermissao } from "@/lib/auth";
 import { MODULOS } from "@/lib/permissions";
+import { diaLocalParaUtc } from "@/lib/datas/diaLocal";
 import { Prisma } from "@prisma/client";
 
 const FUNCIONALIDADE = "processo_judicial";
-const FUSO_OFFSET_MS = 3 * 60 * 60 * 1000;
 const STATUS_PROCESSO = { ATIVO: "ATIVO", INATIVO: "INATIVO" };
 
 function responder(erro) {
@@ -36,15 +36,6 @@ function responder(erro) {
 }
 
 // yyyy-mm-dd → Date no início/fim do dia LOCAL (America/Sao_Paulo).
-function diaLocalParaUtc(valor, limite) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(valor || "").trim());
-  if (!m) return null;
-  const base = new Date(`${m[1]}-${m[2]}-${m[3]}T00:00:00.000Z`);
-  if (Number.isNaN(base.getTime())) return null;
-  return new Date(
-    base.getTime() - FUSO_OFFSET_MS + (limite === "fim" ? 24 * 60 * 60 * 1000 - 1 : 0),
-  );
-}
 
 // Condições do conjunto de processos filtrado — usadas por TODAS as consultas
 // para que cards, gráficos e indicadores falem do mesmo conjunto. A mesma lista
