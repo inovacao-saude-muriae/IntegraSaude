@@ -17,6 +17,7 @@ import {
   usuarioEhAdminModulo,
   usuarioTemPermissao,
 } from '@/lib/permissions';
+import { dataDeCalendario, dataLocalDeInstante, intervaloDePeriodo } from '@/lib/datas/diaLocal';
 
 // Helper para converter BigInt e Objetos Date sem erro de serialização no Next.js
 function serializeData(data) {
@@ -379,12 +380,10 @@ export async function registrarAtendimentoServico(data) {
       });
     }
 
-    // Normaliza a data para 'YYYY-MM-DD' e monta o dia em UTC (coluna é @db.Date),
-    // evitando divergência de fuso que faria o registro cair em outro dia.
+    // Data do atendimento (coluna @db.Date): o dia informado é o dia gravado.
+    // Sem data válida, cai no dia local de hoje.
     const dataStr = String(dataAtendimento || dataForm || '').split('T')[0];
-    const [ano, mesN, diaN] = (dataStr || '').split('-').map(Number);
-    const dataFinal =
-      ano && mesN && diaN ? new Date(Date.UTC(ano, mesN - 1, diaN)) : new Date();
+    const dataFinal = dataDeCalendario(dataStr) || dataDeCalendario(dataLocalDeInstante(new Date()));
 
     const diaInicio = new Date(dataFinal);
     const diaFim = new Date(dataFinal);
@@ -554,7 +553,6 @@ export async function getEspecialidadesPorServico(servicoNome) {
  * A tabela central `pessoa` não é alterada por estas ações.
  * ───────────────────────────────────────────────────────────────────────── */
 const PEDIDOS_PAGINA_TAMANHO = 100;
-const FUSO_OFFSET_MS = 3 * 60 * 60 * 1000;
 
 // Situações do pedido — as MESMAS usadas no registro do atendimento.
 const SITUACOES_PEDIDO = {
@@ -573,17 +571,6 @@ const dataIsoParaBr = (v) => {
   const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v || ''));
   return iso ? `${iso[3]}/${iso[2]}/${iso[1]}` : '';
 };
-
-// yyyy-mm-dd válido → Date no início/fim do dia LOCAL (America/Sao_Paulo).
-function diaLocalParaUtcPedido(valor, limite) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(valor || '').trim());
-  if (!m) return null;
-  const base = new Date(`${m[1]}-${m[2]}-${m[3]}T00:00:00.000Z`);
-  if (Number.isNaN(base.getTime())) return null;
-  return new Date(
-    base.getTime() - FUSO_OFFSET_MS + (limite === 'fim' ? 24 * 60 * 60 * 1000 - 1 : 0),
-  );
-}
 
 // Ids dos serviços que o vínculo da Junta alcança (null = todos).
 async function idsServicosDoEscopo(user) {
@@ -745,10 +732,10 @@ export async function listarPedidosJunta({
     const sit = String(situacao || 'todos').toUpperCase();
     if (SITUACOES_PEDIDO[sit]) and.push({ status: sit });
 
-    const de = diaLocalParaUtcPedido(dataInicio, 'inicio');
-    const ate = diaLocalParaUtcPedido(dataFim, 'fim');
+    // Período de cadastro: início inclusivo e fim EXCLUSIVO, no dia de Brasília.
+    const { de, ate } = intervaloDePeriodo(dataInicio, dataFim);
     if (de || ate) {
-      and.push({ createdAt: { ...(de ? { gte: de } : {}), ...(ate ? { lte: ate } : {}) } });
+      and.push({ createdAt: { ...(de ? { gte: de } : {}), ...(ate ? { lt: ate } : {}) } });
     }
 
     const where = and.length ? { AND: and } : {};
