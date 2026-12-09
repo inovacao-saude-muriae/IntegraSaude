@@ -12,6 +12,7 @@ import {
 import { requireImportacao, requirePermissao } from "@/lib/auth";
 import { registrarAuditoria } from "@/lib/audit";
 import { MODULOS } from "@/lib/permissions";
+import { dataDeCalendario, dataLocalDeInstante, intervaloDePeriodo } from "@/lib/datas/diaLocal";
 import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { normalizarCpfChave } from "@/lib/cpf";
@@ -1904,16 +1905,10 @@ const TIPOS_PROCEDIMENTO = [
 ];
 const STATUS_PROCEDIMENTO = ["Agendado", "Realizado", "Cancelado"];
 
-// Converte 'YYYY-MM-DD' em Date UTC (coluna @db.Date), sem desvio de fuso.
-const ymdParaDateUTC = (ymd) => {
-  const [a, m, d] = String(ymd || "")
-    .split("-")
-    .map(Number);
-  if (!a || !m || !d) return null;
-  return new Date(Date.UTC(a, m - 1, d));
-};
-const dateParaYMD = (data) =>
-  data ? new Date(data).toISOString().slice(0, 10) : "";
+// Colunas @db.Date: o dia informado é o dia gravado (dataDeCalendario) e a
+// leitura devolve o mesmo dia no fuso de Brasília (dataLocalDeInstante).
+const ymdParaDateUTC = (ymd) => dataDeCalendario(ymd);
+const dateParaYMD = (data) => dataLocalDeInstante(data) || "";
 
 // Origem do retorno de acompanhamento (zoonose que o solicitou), identificada
 // pelo vínculo já existente: mesmo animal + data do atendimento. Sem vínculo
@@ -2257,8 +2252,10 @@ export async function getAgendaProcedimentos(ano, mes) {
 
     // Janela do mês em UTC (coluna @db.Date). Inclui procedimentos cuja data
     // OU data de retorno caia dentro do mês.
-    const inicio = new Date(Date.UTC(y, m - 1, 1));
-    const fim = new Date(Date.UTC(y, m, 1)); // 1º dia do mês seguinte
+    const inicio = dataDeCalendario(`${y}-${String(m).padStart(2, "0")}-01`);
+    // 1º dia do mês seguinte (mês 13 vira janeiro do ano seguinte).
+    const proximo = m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, "0")}-01`;
+    const fim = dataDeCalendario(proximo);
 
     const procedimentos = await prisma.cadastroProcedimento.findMany({
       where: {
@@ -2912,17 +2909,6 @@ export async function listarEsporotricose() {
 // Conversão de dia local (UTC-3) para o intervalo UTC usado nos filtros de
 // data das consultas do CCZ (animais e esporotricose).
 const ESPORO_PAGINA_TAMANHO = 100;
-const ESPORO_FUSO_OFFSET_MS = 3 * 60 * 60 * 1000;
-
-function esporoDiaParaUtc(valor, limite) {
-  const t = String(valor || "").trim();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(t)) return null;
-  const d = new Date(`${t}T00:00:00.000Z`);
-  if (Number.isNaN(d.getTime())) return null;
-  return new Date(
-    d.getTime() - ESPORO_FUSO_OFFSET_MS + (limite === "fim" ? 86400000 - 1 : 0),
-  );
-}
 
 // ── CONSULTAR ANIMAIS (filtros + paginação no backend) ──────────────────────
 // Padrão da Consulta de Leishmaniose/Esporotricose: busca suspensa (nome/ID do
@@ -2953,10 +2939,9 @@ export async function consultarAnimais(filtros = {}) {
       )`);
     }
 
-    const de = esporoDiaParaUtc(filtros.periodoInicio, "inicio");
-    const ate = esporoDiaParaUtc(filtros.periodoFim, "fim");
+    const { de, ate } = intervaloDePeriodo(filtros.periodoInicio, filtros.periodoFim);
     if (de) AND.push(Prisma.sql`a.data_cadastro >= ${de}`);
-    if (ate) AND.push(Prisma.sql`a.data_cadastro <= ${ate}`);
+    if (ate) AND.push(Prisma.sql`a.data_cadastro < ${ate}`);
 
     const especie = String(filtros.especie || "").trim();
     if (especie) AND.push(Prisma.sql`btrim(a.especie) = ${especie}`);
@@ -3142,10 +3127,11 @@ export async function listarEsporotricoseConsulta(filtros = {}) {
         p.nome_completo ILIKE ${"%" + termo + "%"} OR
         replace(replace(replace(COALESCE(p.cpf, ''), '.', ''), '-', ''), ' ', '') ILIKE ${"%" + digitos + "%"})`);
     }
-    const de = esporoDiaParaUtc(filtros.periodoInicio, "inicio");
-    const ate = esporoDiaParaUtc(filtros.periodoFim, "fim");
-    if (de) condicoes.push(Prisma.sql`e."dataVisita" >= ${de}`);
-    if (ate) condicoes.push(Prisma.sql`e."dataVisita" <= ${ate}`);
+    // "dataVisita" é DATE: compara no dia de calendário, sem fuso.
+    const diaInicio = dataDeCalendario(filtros.periodoInicio);
+    const diaFim = dataDeCalendario(filtros.periodoFim);
+    if (diaInicio) condicoes.push(Prisma.sql`e."dataVisita" >= ${diaInicio}::date`);
+    if (diaFim) condicoes.push(Prisma.sql`e."dataVisita" <= ${diaFim}::date`);
 
     const conclusao = String(filtros.conclusao || "")
       .trim()
@@ -3280,17 +3266,11 @@ export async function listarProcedimentosConsulta(filtros = {}) {
     if (status)
       condicoes.push(Prisma.sql`btrim(COALESCE(p.status, '')) = ${status}`);
 
-    const de = esporoDiaParaUtc(filtros.periodoInicio, "inicio");
-    const ate = esporoDiaParaUtc(filtros.periodoFim, "fim");
-    // data_procedimento é DATE: comparar com a data local (YYYY-MM-DD), sem fuso.
-    const diaInicio = String(filtros.periodoInicio || "").trim();
-    const diaFim = String(filtros.periodoFim || "").trim();
-    if (de && /^\d{4}-\d{2}-\d{2}$/.test(diaInicio)) {
-      condicoes.push(Prisma.sql`p.data_procedimento >= ${diaInicio}::date`);
-    }
-    if (ate && /^\d{4}-\d{2}-\d{2}$/.test(diaFim)) {
-      condicoes.push(Prisma.sql`p.data_procedimento <= ${diaFim}::date`);
-    }
+    // data_procedimento é DATE: compara no dia de calendário, sem fuso.
+    const diaInicio = dataDeCalendario(filtros.periodoInicio);
+    const diaFim = dataDeCalendario(filtros.periodoFim);
+    if (diaInicio) condicoes.push(Prisma.sql`p.data_procedimento >= ${diaInicio}::date`);
+    if (diaFim) condicoes.push(Prisma.sql`p.data_procedimento <= ${diaFim}::date`);
 
     const where = condicoes.length
       ? Prisma.join(condicoes, " AND ")
@@ -3438,19 +3418,6 @@ export async function obterFiltrosProcedimentos() {
 // Consulta paginada no backend (100 por página), no padrão das demais telas do
 // CCZ. Uma linha = uma denúncia; o tipo (agressivo/doente) é filtro, não tela.
 const DENUNCIA_PAGINA_TAMANHO = 100;
-const DENUNCIA_FUSO_OFFSET_MS = 3 * 60 * 60 * 1000;
-
-// Data (YMD) → Date UTC do início do dia local (UTC-3).
-function denunciaDiaParaUtc(dia, modo) {
-  const valor = String(dia || "").trim();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(valor)) return null;
-  const [a, m, d] = valor.split("-").map(Number);
-  const base = Date.UTC(a, m - 1, d);
-  if (Number.isNaN(base)) return null;
-  return modo === "fim"
-    ? new Date(base + 24 * 60 * 60 * 1000 - 1 + DENUNCIA_FUSO_OFFSET_MS)
-    : new Date(base + DENUNCIA_FUSO_OFFSET_MS);
-}
 
 export async function listarDenunciasConsulta(filtros = {}) {
   try {
@@ -3488,10 +3455,9 @@ export async function listarDenunciasConsulta(filtros = {}) {
       );
 
     // "dataDenuncia" é o nome real da coluna (camelCase): exige aspas.
-    const de = denunciaDiaParaUtc(filtros.periodoInicio, "inicio");
+    const { de, ate } = intervaloDePeriodo(filtros.periodoInicio, filtros.periodoFim);
     if (de) condicoes.push(Prisma.sql`d."dataDenuncia" >= ${de}`);
-    const ate = denunciaDiaParaUtc(filtros.periodoFim, "fim");
-    if (ate) condicoes.push(Prisma.sql`d."dataDenuncia" <= ${ate}`);
+    if (ate) condicoes.push(Prisma.sql`d."dataDenuncia" < ${ate}`);
 
     const where = condicoes.length
       ? Prisma.join(condicoes, " AND ")

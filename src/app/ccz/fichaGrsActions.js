@@ -21,7 +21,7 @@ import { prisma } from "@/lib/prisma";
 import { requirePermissao } from "@/lib/auth";
 import { MODULOS, usuarioTemPermissao } from "@/lib/permissions";
 import { registrarAuditoria } from "@/lib/audit";
-import { dataDeCalendario as dataOuNull, diaLocalParaUtc } from "@/lib/datas/diaLocal";
+import { dataDeCalendario as dataOuNull, intervaloDePeriodo } from "@/lib/datas/diaLocal";
 
 const FUNCIONALIDADE = "zoonoses";
 const ENTIDADE = "FichaGrs";
@@ -536,8 +536,7 @@ export async function listarFichasGrs(filtros = {}) {
     }
     const numero = texto(filtros.numero).replace(/\D/g, "");
     if (numero) condicoes.push(Prisma.sql`f.numero = ${Number(numero)}`);
-    const de = diaLocalParaUtc(filtros.periodoInicio, "inicio");
-    const ate = diaLocalParaUtc(filtros.periodoFim, "fim");
+    const { de, ate } = intervaloDePeriodo(filtros.periodoInicio, filtros.periodoFim);
     if (de) condicoes.push(Prisma.sql`f.data_investigacao >= ${de}`);
     if (ate) condicoes.push(Prisma.sql`f.data_investigacao <= ${ate}`);
 

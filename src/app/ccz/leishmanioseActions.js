@@ -23,7 +23,7 @@ import { prisma } from "@/lib/prisma";
 import { requireAcessoModulo, requirePermissao } from "@/lib/auth";
 import { MODULOS, usuarioTemPermissao } from "@/lib/permissions";
 import { registrarAuditoria } from "@/lib/audit";
-import { dataDeCalendario as dataOuNull, diaLocalParaUtc } from "@/lib/datas/diaLocal";
+import { dataDeCalendario as dataOuNull, dataLocalDeInstante, intervaloDePeriodo } from "@/lib/datas/diaLocal";
 import {
   RETORNO_LEISHMANIOSE,
   agendarRetorno,
@@ -688,8 +688,7 @@ export async function listarLeishmaniose(filtros = {}) {
         f.tutor_nome ILIKE ${"%" + termo + "%"} OR
         replace(replace(replace(COALESCE(f.tutor_cpf, ''), '.', ''), '-', ''), ' ', '') ILIKE ${"%" + termo.replace(/\D/g, "") + "%"})`);
     }
-    const de = diaLocalParaUtc(filtros.periodoInicio, "inicio");
-    const ate = diaLocalParaUtc(filtros.periodoFim, "fim");
+    const { de, ate } = intervaloDePeriodo(filtros.periodoInicio, filtros.periodoFim);
     if (de) condicoes.push(Prisma.sql`f.data_fiscalizacao >= ${de}`);
     if (ate) condicoes.push(Prisma.sql`f.data_fiscalizacao <= ${ate}`);
     const situacao = texto(filtros.situacaoGeral);
@@ -847,7 +846,7 @@ export async function encerrarCasoLeishmaniose(dados = {}) {
     // A data do encerramento é a INFORMADA no modal (dia local, gravado ao
     // meio-dia UTC para não deslocar o dia em nenhum fuso). A data/hora reais
     // da operação ficam em `encerradoEm` e na auditoria.
-    const dataEncerramento = diaLocalParaUtc(dados.dataEncerramento);
+    const dataEncerramento = dataDeCalendario(dados.dataEncerramento);
     if (!dataEncerramento) {
       return {
         success: false,
@@ -903,7 +902,7 @@ export async function encerrarCasoLeishmaniose(dados = {}) {
       descricao: `Encerramento do acompanhamento de leishmaniose (${desfecho})`,
       detalhes: {
         desfecho,
-        dataEncerramento: dataEncerramento.toISOString().slice(0, 10),
+        dataEncerramento: dataLocalDeInstante(dataEncerramento),
         justificativa,
         situacaoAnterior: atual.situacaoCaso || SITUACAO_CASO.EM_ACOMPANHAMENTO,
         situacaoNova: SITUACAO_CASO.ENCERRADO,

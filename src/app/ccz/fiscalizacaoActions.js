@@ -22,7 +22,7 @@ import { prisma } from "@/lib/prisma";
 import { requireAcessoModulo, requirePermissao } from "@/lib/auth";
 import { MODULOS, usuarioTemPermissao } from "@/lib/permissions";
 import { registrarAuditoria } from "@/lib/audit";
-import { dataDeCalendario as dataOuNull, diaLocalParaUtc } from "@/lib/datas/diaLocal";
+import { dataDeCalendario as dataOuNull, intervaloDePeriodo } from "@/lib/datas/diaLocal";
 import {
   agendarRetorno,
   concluirAgendamentoPorOrigem,
@@ -685,8 +685,7 @@ export async function listarFiscalizacoes(filtros = {}) {
     const zoonose = texto(filtros.zoonose);
     if (zoonose)
       condicoes.push(Prisma.sql`f.zoonose ILIKE ${"%" + zoonose + "%"}`);
-    const de = diaLocalParaUtc(filtros.periodoInicio, "inicio");
-    const ate = diaLocalParaUtc(filtros.periodoFim, "fim");
+    const { de, ate } = intervaloDePeriodo(filtros.periodoInicio, filtros.periodoFim);
     if (de) condicoes.push(Prisma.sql`f.data_fiscalizacao >= ${de}`);
     if (ate) condicoes.push(Prisma.sql`f.data_fiscalizacao <= ${ate}`);
     const situacaoCaso = texto(filtros.situacaoCaso);
