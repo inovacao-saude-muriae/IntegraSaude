@@ -23,7 +23,12 @@ import { prisma } from "@/lib/prisma";
 import { requireAcessoModulo, requirePermissao } from "@/lib/auth";
 import { MODULOS, usuarioTemPermissao } from "@/lib/permissions";
 import { registrarAuditoria } from "@/lib/audit";
-import { dataDeCalendario as dataOuNull, dataLocalDeInstante, intervaloDePeriodo } from "@/lib/datas/diaLocal";
+import {
+  dataDeCalendario,
+  dataDeCalendario as dataOuNull,
+  dataLocalDeInstante,
+  intervaloDePeriodo,
+} from "@/lib/datas/diaLocal";
 import {
   RETORNO_LEISHMANIOSE,
   agendarRetorno,
@@ -571,12 +576,8 @@ export async function salvarLeishmaniose(dados = {}) {
       });
 
       if (base.encAcompanhamento) {
-        const agora = new Date();
-        const hoje = Date.UTC(
-          agora.getFullYear(),
-          agora.getMonth(),
-          agora.getDate(),
-        );
+        // "Hoje" no dia de Brasília, comparável ao dia de calendário do retorno.
+        const hoje = dataDeCalendario(dataLocalDeInstante(new Date())).getTime();
         for (const dia of diasAgenda) {
           const ymd = dataParaYmd(dia);
           if (!ymd) continue;

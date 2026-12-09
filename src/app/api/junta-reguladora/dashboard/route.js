@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAcessoModulo } from "@/lib/auth";
 import { MODULOS } from "@/lib/permissions";
+import { intervaloDoAno } from "@/lib/datas/diaLocal";
 
 const MESES = [
   "Jan", "Fev", "Mar", "Abr", "Mai", "Jun",
@@ -33,10 +34,11 @@ export async function GET(request) {
       filtrarAno && anoParam !== "todos"
         ? Number(anoParam) || new Date().getFullYear()
         : null;
-    const janela =
-      ano !== null
-        ? { gte: new Date(Date.UTC(ano, 0, 1)), lt: new Date(Date.UTC(ano + 1, 0, 1)) }
-        : undefined;
+    // Janela do ano no dia de Brasília, com fim exclusivo. Os indicadores abaixo
+    // usam tanto createdAt (timestamptz) quanto dataAtendimento (date), e o
+    // recorte é o mesmo: 1º jan 00:00 local até 1º jan seguinte.
+    const janelaAno = ano !== null ? intervaloDoAno(ano) : null;
+    const janela = janelaAno ? { gte: janelaAno.de, lt: janelaAno.ate } : undefined;
 
     // Total de pacientes cadastrados
     const totalPacientes = await prisma.pacienteJunta.count({

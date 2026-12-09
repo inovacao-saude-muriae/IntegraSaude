@@ -1113,10 +1113,10 @@ export async function getAgendamentosDoDia(servicoNome, dataYMD) {
       : null;
     if (!servico || !dataYMD) return [];
 
-    const [yA, mA, dA] = String(dataYMD).split('-').map(Number);
-    const inicio = new Date(Date.UTC(yA, mA - 1, dA));
-    const fim = new Date(inicio);
-    fim.setUTCDate(fim.getUTCDate() + 1);
+    // junta_agendamentos.data é @db.Date: o dia é o de calendário, sem fuso.
+    const inicio = dataDeCalendario(dataYMD);
+    const fim = inicio && new Date(inicio.getTime() + 24 * 60 * 60 * 1000);
+    if (!inicio) return [];
 
     const rows = await prisma.agendamentoJunta.findMany({
       where: {

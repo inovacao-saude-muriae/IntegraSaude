@@ -7,7 +7,7 @@ import {
   requirePermissao,
   requireUsuarioAutenticado,
 } from "@/lib/auth";
-import { intervaloDePeriodo } from "@/lib/datas/diaLocal";
+import { intervaloDePeriodo, intervaloDoAno } from "@/lib/datas/diaLocal";
 import { MODULOS } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
@@ -1049,14 +1049,13 @@ export async function getRelatorioSaidaPorMedicamento(inicio, fim) {
 export async function getDashboardMetrics(ano) {
   try {
     await requireAcessoModulo(MODULOS.FARMACIA);
-    const filtrar = !(ano === undefined || ano === null || ano === "todos");
-    const y = filtrar ? Number(ano) || new Date().getFullYear() : null;
-    // timestamptz (created_at, data_dispensacao)
-    const tsIni = y === null ? null : new Date(Date.UTC(y, 0, 1));
-    const tsFim = y === null ? null : new Date(Date.UTC(y + 1, 0, 1));
-    // date (data_entrada)
-    const dIni = y === null ? null : `${y}-01-01`;
-    const dFim = y === null ? null : `${y + 1}-01-01`;
+    const janela = intervaloDoAno(ano === undefined ? undefined : ano);
+    // timestamptz (created_at, data_dispensacao): instante do dia de Brasília.
+    const tsIni = janela ? janela.de : null;
+    const tsFim = janela ? janela.ate : null;
+    // date (data_entrada): dia de calendário, sem fuso.
+    const dIni = janela ? janela.de.toISOString().slice(0, 10) : null;
+    const dFim = janela ? janela.ate.toISOString().slice(0, 10) : null;
 
     const resMedsCat = await prisma.$queryRaw`
       SELECT COUNT(*)::integer AS total FROM public.farmacia_medicamentos WHERE ativo = true

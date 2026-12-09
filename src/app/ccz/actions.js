@@ -4573,12 +4573,13 @@ function dataDaPlanilha(valor) {
     return new Date(Date.UTC(1899, 11, 30) + numero * 86400000);
   }
   const texto = String(valor).trim();
+  // DD/MM/AAAA da planilha: dia de calendário, sem hora e sem fuso.
   const br = texto.match(/^(\d{1,2})[/\-.](\d{1,2})[/\-.](\d{4})$/);
   if (br) {
-    const d = new Date(
-      Date.UTC(Number(br[3]), Number(br[2]) - 1, Number(br[1]), 12),
+    const d = dataDeCalendario(
+      `${br[3]}-${br[2].padStart(2, "0")}-${br[1].padStart(2, "0")}`,
     );
-    return Number.isNaN(d.getTime()) ? null : d;
+    return d || null;
   }
   const iso = new Date(texto);
   return Number.isNaN(iso.getTime()) ? null : iso;

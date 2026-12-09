@@ -4,20 +4,19 @@
 // o solicitou, de modo que o Histórico do Animal consiga identificar a origem
 // do acompanhamento sem duplicar dados.
 
+import { dataDeCalendario, dataLocalDeInstante } from "@/lib/datas/diaLocal";
+
 export const RETORNO_ESPOROTRICOSE = "Retorno de Esporotricose";
 export const RETORNO_LEISHMANIOSE = "Retorno de Leishmaniose";
 
-// ymd (YYYY-MM-DD) → Date UTC (mesma convenção das colunas @db.Date).
+// Colunas @db.Date: o dia informado é o dia gravado (dataDeCalendario) e a
+// leitura devolve o mesmo dia no fuso de Brasília (dataLocalDeInstante).
 export function ymdParaDataUtc(ymd) {
-  const [a, m, d] = String(ymd || "")
-    .split("-")
-    .map(Number);
-  if (!a || !m || !d) return null;
-  return new Date(Date.UTC(a, m - 1, d));
+  return dataDeCalendario(ymd);
 }
 
 export function dataParaYmd(data) {
-  return data ? new Date(data).toISOString().slice(0, 10) : "";
+  return dataLocalDeInstante(data) || "";
 }
 
 export function gerarIdProcedimento(prefixo = "PRO") {
@@ -44,10 +43,8 @@ export async function agendarRetorno(
   const dataRetorno = ymdParaDataUtc(data);
   if (!dataRetorno) return null;
 
-  const hoje = new Date();
-  const hojeUtc = new Date(
-    Date.UTC(hoje.getFullYear(), hoje.getMonth(), hoje.getDate()),
-  );
+  // Compara com o dia local de hoje (nunca com a data do servidor em UTC).
+  const hojeUtc = dataDeCalendario(dataLocalDeInstante(new Date()));
   if (dataRetorno.getTime() < hojeUtc.getTime()) return null;
 
   const existente = await client.cadastroProcedimento.findFirst({
