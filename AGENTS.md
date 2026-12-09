@@ -11,7 +11,13 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 # Regras permanentes do IntegraSaúde
 
-Valem para qualquer IA ou pessoa que trabalhe neste repositório. Contexto completo em `CONTEXTO_INTEGRASAUDE.md`, estado em `ESTADO_ATUAL_DO_PROJETO.md`, instalação em `INSTALACAO_E_DEPLOY.md`, banco em `MAPA_DO_BANCO.md`. Idioma de trabalho e da interface: **português do Brasil**.
+Valem para qualquer IA ou pessoa que trabalhe neste repositório. Contexto completo em `CONTEXTO_INTEGRASAUDE.md`, estado em `ESTADO_ATUAL_DO_PROJETO.md`, instalação em `INSTALACAO_E_DEPLOY.md`, banco em `MAPA_DO_BANCO.md`, **organização do código em `ARQUITETURA_DO_PROJETO.md`**. Idioma de trabalho e da interface: **português do Brasil**.
+
+## Arquitetura (obrigatório)
+- **Siga `ARQUITETURA_DO_PROJETO.md`.** Toda funcionalidade nova respeita a estrutura-alvo: `src/app/<modulo>/` só com o que o App Router exige e as telas do módulo; componentes compartilhados em `src/components/`; regra pura e infraestrutura em `src/lib/`.
+- **Reutilize antes de criar.** Componente, modal, botão, tabela, gráfico, helper e estilo existentes vêm antes de qualquer arquivo novo. Se o componente só existe no módulo A e o módulo B precisa dele, ele sobe para `src/components/` — não se cria cópia.
+- **Estilo com fonte única.** Um `.module.css` que só faz `composes` de outro é redundante: elimine e aponte o import para o original. Importação por planilha usa **sempre** `src/components/importacao/importacaoModal.module.css`.
+- **Não mova, renomeie nem apague arquivos fora do escopo pedido.** Reorganização estrutural é feita em etapas autorizadas, uma por commit.
 
 ## Antes de modificar
 1. **Inspecione o código antes de alterar qualquer funcionalidade.** Leia os arquivos envolvidos, as `actions.js` vizinhas e a regra em `src/lib/`. Não presuma comportamento pela documentação: o código prevalece.
@@ -53,7 +59,7 @@ Valem para qualquer IA ou pessoa que trabalhe neste repositório. Contexto compl
 ## Interface
 - Mantenha **responsividade em notebooks** (1280×720 e 1366×768 sem rolagem horizontal) e em celular (390 px). Valide também 1440 px.
 - Preserve rótulos em português e o padrão visual existente. Estilos compartilhados ficam centralizados; evite `!important`.
-- Sidebar: 300 px expandida via variável CSS, expansão só por clique, destaque da rota ativa preservado.
+- Sidebar: **320 px** expandida e 76 px recolhida, via `--sidebar-width` / `--sidebar-collapsed-width` em `globals.css`; expansão só por clique, destaque da rota ativa preservado.
 - Telas de cadastro seguem o padrão único (um container, título interno, busca, "Adicionar novo", "Informações do Registro", listagem, filtros, ações de situação).
 
 ## Qualidade e entrega

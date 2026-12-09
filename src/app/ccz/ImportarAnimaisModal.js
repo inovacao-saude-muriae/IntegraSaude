@@ -29,7 +29,7 @@ import {
   importarAnimais,
 } from "./actions";
 import { compressImage } from "@/lib/imageCompression";
-import styles from "./ImportarAnimaisModal.module.css";
+import styles from "@/components/importacao/importacaoModal.module.css";
 
 const MAX_FOTO_BYTES = 5 * 1024 * 1024; // ~5MB, igual ao cadastro manual
 

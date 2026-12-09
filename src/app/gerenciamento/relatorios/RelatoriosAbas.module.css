@@ -1,6 +1,0 @@
-/* As abas usam o padrão único do sistema (padraoCadastro.css → .paginaAbas,
-   .paginaAba, .paginaAbaAtiva). Este arquivo mantém só o painel da aba. */
-
-.painelAuditoria {
-  padding: 1rem 1.5rem 1.5rem;
-}

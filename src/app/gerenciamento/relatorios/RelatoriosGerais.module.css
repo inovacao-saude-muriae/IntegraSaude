@@ -822,3 +822,10 @@
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
   min-width: 0;
 }
+
+/* Painel da aba "Auditoria de usuário" — o CSS precisa estar no arquivo que a
+   página importa (`RelatoriosGerais.module.css`), senão a classe não existe e
+   o padding não é aplicado. */
+.painelAuditoria {
+  padding: 1rem 1.5rem 1.5rem;
+}

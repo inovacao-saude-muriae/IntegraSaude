@@ -25,7 +25,7 @@ import { createPortal } from "react-dom";
 import { FileDown, Upload, X } from "lucide-react";
 import * as XLSX from "xlsx";
 import { analisarImportacaoEntradas, importarEntradas } from "./actions";
-import styles from "./ImportarEntradasModal.module.css";
+import styles from "@/components/importacao/importacaoModal.module.css";
 
 /** Remove acentos, pontuação e caixa para comparar títulos de coluna. */
 const chave = (v) =>

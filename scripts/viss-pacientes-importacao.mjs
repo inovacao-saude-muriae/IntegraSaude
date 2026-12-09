@@ -100,7 +100,7 @@ try {
 
   const abrir = async (arquivo) => {
     await page.goto(`${BASE}/gerenciamento/pessoas`, { waitUntil: "networkidle" });
-    await page.click('button:has-text("Importar Excel")');
+    await page.click('button:has-text("Importar Pacientes")');
     await page.setInputFiles('[role="dialog"] input[type="file"]', arquivo);
     await page.waitForSelector('[role="dialog"] table', { timeout: 90000 });
   };

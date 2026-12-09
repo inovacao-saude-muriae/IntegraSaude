@@ -26,7 +26,7 @@ import {
   analisarImportacaoCatalogoProcessos,
   importarCatalogoProcessos,
 } from "./actions";
-import styles from "./ImportarCatalogoModal.module.css";
+import styles from "@/components/importacao/importacaoModal.module.css";
 
 /** Remove acentos, pontuação e caixa para comparar títulos de coluna. */
 const chave = (v) =>

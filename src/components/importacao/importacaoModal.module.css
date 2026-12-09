@@ -250,6 +250,7 @@
 .sitExistente,
 .sitDuplicado,
 .sitDivergente,
+.sitPendente,
 .sitInvalido {
   display: inline-block;
   padding: 0.12rem 0.5rem;
@@ -263,6 +264,7 @@
 .sitExistente { background-color: #dbeafe; color: #1d4ed8; }
 .sitDuplicado { background-color: #fef3c7; color: #b45309; }
 .sitDivergente { background-color: #fef3c7; color: #92400e; letter-spacing: 0.02em; }
+.sitPendente { background-color: #fef3c7; color: #b45309; }
 .sitInvalido { background-color: #fee2e2; color: #b91c1c; }
 
 .detalhe { display: block; margin-top: 0.15rem; font-size: var(--fs-rotulo); color: #64748b; }

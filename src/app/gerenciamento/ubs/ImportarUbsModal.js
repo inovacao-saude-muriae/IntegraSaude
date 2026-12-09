@@ -18,7 +18,7 @@ import { createPortal } from "react-dom";
 import { FileDown, Upload, X } from "lucide-react";
 import * as XLSX from "xlsx";
 import { analisarImportacaoUbs, importarUbs } from "./ubsImportacao";
-import styles from "./ImportarUbsModal.module.css";
+import styles from "@/components/importacao/importacaoModal.module.css";
 
 const chave = (v) =>
   String(v ?? "")

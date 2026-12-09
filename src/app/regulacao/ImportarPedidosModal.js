@@ -14,7 +14,7 @@ import { FileDown, Upload, X } from "lucide-react";
 import * as XLSX from "xlsx";
 import { analisarImportacaoPedidos, importarPedidos } from "./pedidosImportacao";
 import { searchPessoasAutocomplete } from "./actions";
-import styles from "./ImportarPedidosModal.module.css";
+import styles from "@/components/importacao/importacaoModal.module.css";
 
 // Colunas reconhecidas pelo CABEÇALHO (nunca pela posição): a planilha pode
 // trazer colunas extras (ID, Protocolo…) sem deslocar os dados. Campos que não

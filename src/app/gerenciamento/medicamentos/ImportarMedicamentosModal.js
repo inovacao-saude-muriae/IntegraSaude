@@ -20,7 +20,7 @@ import {
   analisarImportacaoMedicamentos,
   importarMedicamentos,
 } from "./medicamentosImportacao";
-import styles from "./ImportarMedicamentosModal.module.css";
+import styles from "@/components/importacao/importacaoModal.module.css";
 
 const chave = (v) =>
   String(v ?? "")

@@ -24,7 +24,7 @@ import {
   analisarImportacaoServicos,
   importarServicos,
 } from "./servicosImportacao";
-import styles from "./ImportarServicosModal.module.css";
+import styles from "@/components/importacao/importacaoModal.module.css";
 
 const chave = (v) =>
   String(v ?? "")
