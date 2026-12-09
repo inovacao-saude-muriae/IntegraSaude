@@ -22,6 +22,7 @@ import { mensagemPessoaIndisponivel } from "@/lib/situacaoPessoa";
 import { requirePermissao } from "@/lib/auth";
 import { MODULOS } from "@/lib/permissions";
 import { registrarAuditoria } from "@/lib/audit";
+import { dataDeCalendario, intervaloDePeriodo } from "@/lib/datas/diaLocal";
 
 const FUNCIONALIDADE = "processo_judicial";
 const MODULO_AUDITORIA = "PROCESSOS";
@@ -318,15 +319,14 @@ export async function listarProcessos({
     // Procedimento é independente da especialidade nos filtros de consulta.
     if (procId) and.push({ procedimentoId: procId });
 
-    // Período de cadastro (data/hora do servidor, gravada em created_at).
-    // O dia é o local (America/Sao_Paulo, UTC-3), não o UTC.
-    const de = diaLocalParaUtc(dataInicio, "inicio");
-    const ate = diaLocalParaUtc(dataFim, "fim");
+    // Período de cadastro (data/hora do servidor, gravada em created_at):
+    // início inclusivo e fim EXCLUSIVO, no dia de Brasília.
+    const { de, ate } = intervaloDePeriodo(dataInicio, dataFim);
     if (de || ate) {
       and.push({
         createdAt: {
           ...(de ? { gte: de } : {}),
-          ...(ate ? { lte: ate } : {}),
+          ...(ate ? { lt: ate } : {}),
         },
       });
     }
@@ -1035,23 +1035,13 @@ function valorMonetario(bruto) {
   return centavos.toFixed(2);
 }
 
+// Data do bloqueio (coluna @db.Date): o dia informado é o dia gravado, sem
+// deslocamento de fuso. Aceita AAAA-MM-DD e DD/MM/AAAA.
 function dataDoFormulario(bruto) {
   const valor = String(bruto || "").trim();
-  const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(valor);
-  const br = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(valor);
-  const ano = iso ? iso[1] : br ? br[3] : null;
-  const mes = iso ? iso[2] : br ? br[2] : null;
-  const dia = iso ? iso[3] : br ? br[1] : null;
-  if (!ano || !mes || !dia) throw falha("Informe a data do bloqueio.");
-  const data = new Date(`${ano}-${mes}-${dia}T00:00:00.000Z`);
-  if (
-    Number.isNaN(data.getTime()) ||
-    data.getUTCFullYear() !== Number(ano) ||
-    data.getUTCMonth() + 1 !== Number(mes) ||
-    data.getUTCDate() !== Number(dia)
-  ) {
-    throw falha("Data do bloqueio inválida.");
-  }
+  if (!valor) throw falha("Informe a data do bloqueio.");
+  const data = dataDeCalendario(valor);
+  if (!data) throw falha("Data do bloqueio inválida.");
   return data;
 }
 
@@ -1060,18 +1050,6 @@ function dataDoFormularioOpcional(valor) {
   const t = typeof valor === "string" ? valor.trim() : "";
   if (!t) return null;
   return dataDoFormulario(t);
-}
-
-// Dia informado no filtro → instante UTC. O fuso do sistema é UTC-3:
-// início = 00:00 local; fim = 23:59:59.999 local (dia final inclusivo).
-const FUSO_OFFSET_MS = 3 * 60 * 60 * 1000;
-
-function diaLocalParaUtc(valor, limite) {
-  const dia = dataDoFormularioOpcional(valor);
-  if (!dia) return null;
-  return new Date(
-    dia.getTime() - FUSO_OFFSET_MS + (limite === "fim" ? 24 * 60 * 60 * 1000 - 1 : 0),
-  );
 }
 
 async function exigirBloqueio(id) {
