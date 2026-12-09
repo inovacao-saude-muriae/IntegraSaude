@@ -45,6 +45,14 @@ const limpar = async () => {
   await db.query("DELETE FROM pessoa WHERE cpf=$1", [cpf]);
 };
 await limpar();
+// Resíduo de execuções ANTERIORES desta suíte (o ID leva o sufixo do run).
+// Só este padrão é tocado: nenhum outro animal, de outra suíte ou de uso
+// manual, é removido. Os registros vinculados saem antes (FK animal_id).
+await db.query(
+  "DELETE FROM ccz_fiscalizacoes WHERE animal_id LIKE 'ANM-ZZ-FISC-%'");
+await db.query(
+  "DELETE FROM ccz_procedimentos WHERE animal_id LIKE 'ANM-ZZ-FISC-%'");
+await db.query("DELETE FROM ccz_animais WHERE id LIKE 'ANM-ZZ-FISC-%'");
 await db.query(
   `INSERT INTO pessoa (cpf,nome_completo,sexo,data_nascimento,nome_mae,telefone,situacao,ativo)
    VALUES ($1,'Tutor Ficha Fiscalizacao','M','1979-03-04','Marta','32988887777','ATIVO'::"SituacaoCadastral",true)`, [cpf]);
@@ -189,10 +197,14 @@ marcar("18. coluna Zoonose Fiscalizada na tabela",
   (await page.locator("th", { hasText: "Zoonose Fiscalizada" }).count()) > 0);
 await page.screenshot({ path: `${OUT}/4-consulta-1440.png`, fullPage: true });
 
-const campoZoonose = page.locator('input[placeholder*="Raiva, Leptospirose"]').first();
+// A zoonose é texto livre no formulário: na consulta o filtro é uma LISTA com
+// as zoonoses já registradas (nunca um campo de digitação).
+const campoZoonose = page
+  .locator('select[aria-label="Filtrar por zoonose fiscalizada"]')
+  .first();
 marcar("19. filtro por zoonose fiscalizada disponível", await campoZoonose.count() > 0);
 if (await campoZoonose.count()) {
-  await campoZoonose.fill(ZOONOSE_B);
+  await campoZoonose.selectOption({ label: ZOONOSE_B });
   await page.getByRole("button", { name: /Filtrar/ }).first().click();
   await page.waitForTimeout(2500);
   const linhas = await page.locator("tbody tr").allInnerTexts();
@@ -292,13 +304,12 @@ await page.evaluate(({ mes, ano }) => {
   }
 }, { mes: ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"][mesAgenda.getMonth()], ano: mesAgenda.getFullYear() });
 await page.waitForTimeout(2500);
-// Célula do dia = o menor bloco que começa pelo número do dia.
-await page.evaluate((d) => {
-  const alvo = [...document.querySelectorAll("div")]
-    .filter((el) => (el.innerText || "").trim().startsWith(`${d}\n`))
-    .sort((a, b) => a.innerText.length - b.innerText.length)[0];
-  alvo?.click();
-}, Number(dataRetorno.slice(8, 10)));
+// Abre o dia pelo próprio evento do retorno: quando o dia tem evento, a
+// célula repete o texto dele antes do número, e clicar pelo número falha.
+const eventoRetorno = page
+  .getByText(new RegExp(`Retorno de Fiscalização: Raiva Agenda ${SUF}`))
+  .first();
+if (await eventoRetorno.count()) await eventoRetorno.click();
 await page.waitForTimeout(2500);
 const textoAgenda = await page.evaluate(() => document.body.innerText);
 marcar("27. Agenda exibe 'Retorno de Fiscalização: <Zoonose>'",

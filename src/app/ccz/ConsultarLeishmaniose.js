@@ -383,6 +383,28 @@ export default function ConsultarLeishmaniose({
             )}
 
 
+            {/* Ficha de Fiscalização: a zoonose é texto livre, então o filtro é
+                uma lista das zoonoses já registradas. */}
+            {ehFiscalizacao && (
+              <div
+                className={`${styles.fieldGroup} ${styles.colZoonoseFiscalizacao}`}
+              >
+                <label>Zoonose Fiscalizada</label>
+                <select
+                  value={filtros.zoonose}
+                  onChange={(e) => alterarFiltro("zoonose", e.target.value)}
+                  aria-label="Filtrar por zoonose fiscalizada"
+                >
+                  <option value="">Todas</option>
+                  {opcoes.zoonoses.map((z) => (
+                    <option key={z} value={z}>
+                      {z}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
             <div className={`${styles.fieldGroup} ${styles.colSituacaoCasoLeish}`}>
               <label>Situação do Caso</label>
               <select

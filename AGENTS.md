@@ -19,6 +19,19 @@ Valem para qualquer IA ou pessoa que trabalhe neste repositório. Contexto compl
 - **Estilo com fonte única.** Um `.module.css` que só faz `composes` de outro é redundante: elimine e aponte o import para o original. Importação por planilha usa **sempre** `src/components/importacao/importacaoModal.module.css`.
 - **Não mova, renomeie nem apague arquivos fora do escopo pedido.** Reorganização estrutural é feita em etapas autorizadas, uma por commit.
 
+## Schema Prisma e banco de desenvolvimento (obrigatório)
+
+Toda coluna nova ou renomeada precisa existir nos **três** lugares: `prisma/schema.prisma`, uma migração em `prisma/migrations/` e o banco de desenvolvimento. Divergência entre eles só aparece em tempo de execução, como `PrismaClientValidationError: Unknown argument <campo>`, e derruba a gravação inteira da tela.
+
+- Ao separar um campo composto (ex.: `raca_pelagem` → `raca` + `pelagem`), **procure todas as tabelas que guardam o mesmo snapshot** — `ccz_animais` não é a única: `ccz_fiscalizacoes` e `ccz_leishmaniose` também copiam o animal.
+- Depois de aplicar migração, rode `npx prisma generate` e reinicie o servidor de desenvolvimento: o client em memória continua com o schema antigo.
+- Migração de separação é **aditiva**: cria as colunas novas, copia o conteúdo antigo e só então remove a antiga.
+- Divergência schema × banco pode ser conferida comparando `information_schema.columns` com os campos mapeados do schema; relações do Prisma não são colunas e não entram na comparação.
+
+## Suítes de teste que criam dados (obrigatório)
+
+Cada suíte que cria massa fictícia usa um **prefixo próprio** (ex.: `ANM-ZZ-FISC-<sufixo>`) e apaga o que criou no fim. No início, ela remove apenas o resíduo de execuções anteriores **com o mesmo prefixo**, para a massa ser reproduzível — nunca registros de outra suíte ou de uso manual.
+
 ## Datas, horas e fuso (obrigatório)
 - **Toda data e todo horário passam por `src/lib/datas/diaLocal.js`.** Nenhum módulo mantém conversão de dia local, janela de ano, formatação de data ou leitura de coluna de data própria. Funcionalidade equivalente usa a mesma implementação.
 - **Fuso de referência: `America/Sao_Paulo` (UTC-3).** O núcleo tem o offset explícito; nunca dependa do fuso do processo Node.

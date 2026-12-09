@@ -583,7 +583,8 @@ model Leishmaniose {
   animalEspecie       String? @map("animal_especie") @db.VarChar(50)
   animalSexo          String? @map("animal_sexo") @db.VarChar(20)
   animalIdade         String? @map("animal_idade") @db.VarChar(50)
-  animalRacaPelagem   String? @map("animal_raca_pelagem") @db.VarChar(100)
+  animalRaca          String? @map("animal_raca") @db.VarChar(100)
+  animalPelagem       String? @map("animal_pelagem") @db.VarChar(100)
   animalIdentificacao String? @map("animal_identificacao") @db.VarChar(20)
 
   // 3. Condição clínica e tratamento
@@ -729,7 +730,8 @@ model FiscalizacaoCcz {
   animalEspecie       String? @map("animal_especie") @db.VarChar(50)
   animalSexo          String? @map("animal_sexo") @db.VarChar(20)
   animalIdade         String? @map("animal_idade") @db.VarChar(50)
-  animalRacaPelagem   String? @map("animal_raca_pelagem") @db.VarChar(100)
+  animalRaca          String? @map("animal_raca") @db.VarChar(100)
+  animalPelagem       String? @map("animal_pelagem") @db.VarChar(100)
   animalIdentificacao String? @map("animal_identificacao") @db.VarChar(20)
 
   apresentaLesoes    String?   @map("apresenta_lesoes") @db.VarChar(20)

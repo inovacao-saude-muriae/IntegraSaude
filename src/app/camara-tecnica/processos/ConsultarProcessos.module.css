@@ -640,6 +640,9 @@
 }
 .colSituacaoGeralLeish { grid-column: span 2; }
 .colSituacaoCasoLeish { grid-column: span 3; }
+/* Ficha de Fiscalizacao: a zoonose ocupa o lugar da Situacao Geral (que nao
+   existe nessa ficha). */
+.colZoonoseFiscalizacao { grid-column: span 2; }
 .colBairroLeish { grid-column: span 4; }
 .colPeriodoLeish { grid-column: span 8; }
 

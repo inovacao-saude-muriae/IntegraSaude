@@ -66,7 +66,7 @@ Retrato do projeto no commit **`5ada818`** (HEAD local = `origin/main`). Context
 - **Escopo por UBS (Regulação)**: preparado, não ativo.
 
 ## 5. Erros conhecidos e pendências
-1. Suíte `scripts/viss-ccz-ficha-fiscalizacao.mjs`: **falha em investigação, pré-existente**. Executada em 09/12 contra o banco de desenvolvimento, falha em **10 passos**: 9 (fiscalização gravada em tabela própria), 10 (zoonose livre armazenada no banco), 11 (novo registro nasce Em acompanhamento), 12 (responsável gravado a partir da sessão), 13 (vínculo com o animal e snapshot do tutor), 14 (duas fiscalizações com zoonoses diferentes), 17 (consulta lista as fiscalizações), 19 (filtro por zoonose fiscalizada), 21 (detalhe exibe a zoonose fiscalizada) e 22 (detalhe identificado como Ficha de Fiscalização); o botão "Gerar PDF" estoura o timeout de 30s porque a tela de detalhe não abre. **Nenhum arquivo do CCZ foi alterado nas ocasiões em que falhou**, e a suíte rodada com e sem o Lote 3 da Etapa 2A apresenta **exatamente as mesmas 10 falhas** — não é regressão das refatorações. A hipótese mais provável é **massa de dados ausente no banco de dev**. **Pendente de investigação.**
+1. Suíte `scripts/viss-ccz-ficha-fiscalizacao.mjs`: **resolvida — 40 OK / 0 FALHA** (09/12). Ver §5-C para a causa e a correção.
 2. Suíte `scripts/viss-pacientes-importacao.mjs`: **33 OK / 0 FALHA** (executada em 09/12, commit `42e86f0`). O seletor do botão foi corrigido de `Importar Excel` para `Importar Pacientes`, acompanhando a renomeação dos rótulos.
 3. 2 registros legados com situação "INATIVO" fora do padrão.
 4. Regularizar uma conta de usuário de teste (CPF final 028) cujo reset aguarda autorização. **Não resetar sem pedido.**
@@ -118,6 +118,21 @@ Opções que reproduzem os comportamentos que já existiam: `cellDates`, `dateNF
 **Armadilha que a Etapa 2B fechou**: `diaLocalParaUtc` do núcleo ficou com a aritmética **antiga** como ponte de migração durante os grupos, para que o núcleo pudesse ser corrigido sem misturar com a migração dos consumidores. A ponte foi removida no último commit.
 
 **Pendência real restante**: nenhuma de data. Os `toISOString()` que sobraram são de **instantes completos** para a API (ex.: `createdAt` de auditoria), não de dia — não devem passar pelo núcleo.
+
+## 5-C. Ficha de Fiscalização do CCZ — causa e correção das falhas da suíte (concluída)
+
+A suíte `scripts/viss-ccz-ficha-fiscalizacao.mjs` falhava em 10 passos (9 a 14, 17, 19, 21 e 22) e estourava o tempo do botão "Gerar PDF". **Não era massa de dados ausente**: eram duas causas distintas.
+
+**Causa 1 — coluna divergente entre schema e banco (defeito real de produto).** A migração `20261205160000_animal_raca_pelagem_separados` separou raça e pelagem **apenas em `ccz_animais`**. `ccz_fiscalizacoes` e `ccz_leishmaniose` continuaram com a coluna única `animal_raca_pelagem`, mas o schema Prisma e as telas (histórico do animal, detalhe da consulta, PDF) já liam `animalRaca` e `animalPelagem`. Resultado: **toda gravação** de fiscalização falhava com `PrismaClientValidationError: Unknown argument animalRaca`, a ação devolvia "Erro ao processar a solicitação." e o registro não existia. Sem registro, a consulta vinha vazia, o detalhe não abria e o botão "Gerar PDF" não era renderizado — daí o timeout. A Leishmaniose tinha o mesmo defeito, ainda não exercitado por suíte.
+- Correção: `FiscalizacaoCcz` e `Leishmaniose` passam a declarar `animalRaca` + `animalPelagem` no `prisma/schema.prisma`, e a migração **aditiva** `20261209180000_ccz_raca_pelagem_separados_fiscalizacao_leishmaniose` cria `animal_raca`/`animal_pelagem` nas duas tabelas, preservando o conteúdo antigo em `animal_raca`. Nada foi apagado. Aplicada só no banco de dev (porta 5433) e `prisma generate` executado.
+
+**Causa 2 — seletor desatualizado no script (defeito do teste).**
+- Passo 19 procurava um `input` com placeholder `"Raiva, Leptospirose"`, mas a zoonose é texto livre no formulário: na consulta o filtro é uma **lista** com as zoonoses já registradas. O filtro passou a existir na tela (`select` "Zoonose Fiscalizada", em `ConsultarLeishmaniose.js`) e o script passou a usar `select[aria-label="Filtrar por zoonose fiscalizada"]` com `selectOption`.
+- Passos 28 e 29 clicavam no número do dia da Agenda. Quando o dia tem evento, a célula repete o texto do evento antes do número, e o clique não abria o dia. O script passou a clicar no **próprio evento** do retorno.
+
+**Isolamento dos dados fictícios.** A suíte cria um animal `ANM-ZZ-FISC-<sufixo>`, um tutor fictício e os registros vinculados, e apaga tudo no fim. O `limpar()` inicial passou a remover também o **resíduo de execuções anteriores com o mesmo padrão `ANM-ZZ-FISC-%`** (fiscalizações, procedimentos e animais, nesta ordem por causa da FK), para a massa ser reproduzível e não acumular. Nenhum outro animal, de outra suíte ou de uso manual, é tocado.
+
+**Validação (09/12):** suíte da Ficha **40 OK / 0 FALHA** em duas execuções seguidas; pacientes **33 OK / 0 FALHA**; `lib-datas` **79 OK**; `lib-excel` **28 OK**; `eslint` sem erros; `npm run build` compilado com sucesso. Navegador: cadastro, consulta com filtro por zoonose, detalhe, PDF, Agenda, retorno e encerramento.
 
 ## 6. Decisões técnicas importantes
 - Banco de desenvolvimento sem dados reais; arquitetura definitiva autorizada.
