@@ -12,7 +12,13 @@ import {
 import { requireImportacao, requirePermissao } from "@/lib/auth";
 import { registrarAuditoria } from "@/lib/audit";
 import { MODULOS } from "@/lib/permissions";
-import { dataDeCalendario, dataLocalDeInstante, intervaloDePeriodo } from "@/lib/datas/diaLocal";
+import {
+  dataDeCalendario,
+  dataLocalDeInstante,
+  filtroDaJanela,
+  intervaloDePeriodo,
+  intervaloDoAno,
+} from "@/lib/datas/diaLocal";
 import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { normalizarCpfChave } from "@/lib/cpf";
@@ -4335,19 +4341,19 @@ const resolverAno = (ano) => {
   return Number(ano) || new Date().getFullYear();
 };
 
-// Janela [1º de janeiro, 1º de janeiro do ano seguinte) em UTC; null = sem filtro.
+// Janela do ano e filtro Prisma vêm do núcleo de datas: [1º jan 00:00 local,
+// 1º jan seguinte), fim exclusivo. As colunas filtradas aqui são @db.Date, então
+// a comparação é feita no dia de calendário (sem fuso).
 const janelaAno = (ano) => {
   const y = resolverAno(ano);
-  if (y === null) return null;
-  return {
-    inicio: new Date(Date.UTC(y, 0, 1)),
-    fim: new Date(Date.UTC(y + 1, 0, 1)),
-  };
+  return y === null ? null : intervaloDoAno(y);
 };
 
-// Filtro Prisma { gte, lt } para um campo de data (undefined = sem filtro).
-const filtroData = (janela) =>
-  janela ? { gte: janela.inicio, lt: janela.fim } : undefined;
+const filtroData = (janela) => {
+  const f = filtroDaJanela(janela);
+  if (!f) return undefined;
+  return { gte: dataDeCalendario(dataLocalDeInstante(f.gte)), lt: dataDeCalendario(dataLocalDeInstante(f.lt)) };
+};
 
 // ── KPIs + PROCEDIMENTOS POR TIPO (filtrados pelo ano global) ───────────────
 // Usa count/groupBy no servidor (sem carregar listas).
@@ -4445,8 +4451,7 @@ export async function estatisticaAnimaisEntradaPorMes(ano) {
     const dentroDoAno = (d) =>
       !!d &&
       (!janela ||
-        (d.getTime() >= janela.inicio.getTime() &&
-          d.getTime() < janela.fim.getTime()));
+        (d.getTime() >= janela.de.getTime() && d.getTime() < janela.ate.getTime()));
 
     const dados = esqueletoMeses();
     for (const a of animais) {
@@ -4461,7 +4466,7 @@ export async function estatisticaAnimaisEntradaPorMes(ano) {
 
       if (!dentroDoAno(dataRef)) continue;
 
-      const mes = dataRef.getUTCMonth(); // 0-11
+      const mes = Number(dataLocalDeInstante(dataRef).slice(5, 7)) - 1; // 0-11
       if (a.pessoaCpf) dados[mes].comTutor += 1;
       else dados[mes].semTutor += 1;
     }
@@ -4497,7 +4502,7 @@ export async function estatisticaAnimaisDevolvidosPorMes(ano) {
     const dados = MESES_LABEL.map((mes) => ({ mes, semTutor: 0 }));
     for (const a of animais) {
       if (!a.dataDevolucao) continue;
-      dados[new Date(a.dataDevolucao).getUTCMonth()].semTutor += 1;
+      dados[Number(dataLocalDeInstante(a.dataDevolucao).slice(5, 7)) - 1].semTutor += 1;
     }
 
     return { success: true, data: dados };
