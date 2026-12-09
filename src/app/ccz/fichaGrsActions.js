@@ -21,11 +21,11 @@ import { prisma } from "@/lib/prisma";
 import { requirePermissao } from "@/lib/auth";
 import { MODULOS, usuarioTemPermissao } from "@/lib/permissions";
 import { registrarAuditoria } from "@/lib/audit";
+import { dataDeCalendario as dataOuNull, diaLocalParaUtc } from "@/lib/datas/diaLocal";
 
 const FUNCIONALIDADE = "zoonoses";
 const ENTIDADE = "FichaGrs";
 const PAGINA_TAMANHO = 50;
-const FUSO_OFFSET_MS = 3 * 60 * 60 * 1000;
 
 const texto = (v) => String(v ?? "").trim();
 const opcional = (v) => {
@@ -52,21 +52,6 @@ function responder(erro) {
     error: "Erro ao processar a solicitação.",
     status: 500,
   };
-}
-
-function dataOuNull(valor) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(texto(valor));
-  if (!m) return null;
-  const d = new Date(`${m[1]}-${m[2]}-${m[3]}T00:00:00.000Z`);
-  return Number.isNaN(d.getTime()) ? null : d;
-}
-
-function diaLocalParaUtc(valor, limite) {
-  const d = dataOuNull(valor);
-  if (!d) return null;
-  return new Date(
-    d.getTime() - FUSO_OFFSET_MS + (limite === "fim" ? 86400000 - 1 : 0),
-  );
 }
 
 const MAPA_ACENTOS = {

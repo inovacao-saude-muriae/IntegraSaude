@@ -1,6 +1,6 @@
 // Testes do núcleo src/lib/datas/diaLocal.js — sem banco, sem navegador.
 // Uso: node scripts/testes/lib-datas.mjs
-import { diaLocalParaUtc, FUSO_OFFSET_MS, UM_DIA_MS } from "../../src/lib/datas/diaLocal.js";
+import { diaLocalParaUtc, dataDeCalendario, FUSO_OFFSET_MS, UM_DIA_MS } from "../../src/lib/datas/diaLocal.js";
 
 let ok = 0;
 let falhas = 0;
@@ -75,6 +75,38 @@ confere("limite 'outro' = início", diaLocalParaUtc("2026-01-05", "outro"), "202
 // Retorno é sempre Date ou null
 confere("retorno é Date", diaLocalParaUtc("2026-01-05") instanceof Date, true);
 confere("retorno inválido não é Date", diaLocalParaUtc("x") instanceof Date, false);
+
+console.log("\ndataDeCalendario");
+
+// Meia-noite UTC do próprio dia — sem ajuste de fuso
+confere("2026-01-05", dataDeCalendario("2026-01-05"), "2026-01-05T00:00:00.000Z");
+confere("2026-12-31", dataDeCalendario("2026-12-31"), "2026-12-31T00:00:00.000Z");
+confere("2028-02-29 bissexto", dataDeCalendario("2028-02-29"), "2028-02-29T00:00:00.000Z");
+confere("texto com espaços", dataDeCalendario("  2026-01-05  "), "2026-01-05T00:00:00.000Z");
+
+// Diferença exata para diaLocalParaUtc: 3h (o offset NÃO é aplicado aqui)
+confere(
+  "diferença para diaLocalParaUtc = offset",
+  dataDeCalendario("2026-01-05").getTime() - diaLocalParaUtc("2026-01-05").getTime(),
+  FUSO_OFFSET_MS,
+);
+
+// Vazios e inválidos → null
+for (const [rotulo, valor] of [
+  ["vazio", ""],
+  ["null", null],
+  ["undefined", undefined],
+  ["só espaços", "   "],
+  ["formato BR", "05/01/2026"],
+  ["ISO completo", "2026-01-05T00:00:00Z"],
+  ["texto", "abc"],
+  ["sem dia", "2026-01"],
+]) {
+  confere(`${rotulo} → null`, dataDeCalendario(valor), "null");
+}
+
+// Não valida calendário (comportamento herdado)
+confere("2026-02-31 normaliza", dataDeCalendario("2026-02-31"), "2026-03-03T00:00:00.000Z");
 
 console.log(`\n${ok} OK / ${falhas} FALHA\n`);
 process.exit(falhas === 0 ? 0 : 1);

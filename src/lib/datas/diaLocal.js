@@ -36,3 +36,21 @@ export function diaLocalParaUtc(valor, limite) {
     base.getTime() - FUSO_OFFSET_MS + (limite === "fim" ? UM_DIA_MS - 1 : 0),
   );
 }
+
+/**
+ * "AAAA-MM-DD" → meia-noite UTC do próprio dia (sem ajuste de fuso).
+ *
+ * É o formato que os formulários enviam. Diferente de `diaLocalParaUtc`, NÃO
+ * aplica o deslocamento de Brasília: serve para datas que representam apenas
+ * um dia de calendário (data de fiscalização, retorno, início de tratamento),
+ * não um intervalo de filtro. Vazio, em outro formato ou inválido: `null`.
+ *
+ * @param {string} valor
+ * @returns {Date|null}
+ */
+export function dataDeCalendario(valor) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(valor ?? "").trim());
+  if (!m) return null;
+  const d = new Date(`${m[1]}-${m[2]}-${m[3]}T00:00:00.000Z`);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
