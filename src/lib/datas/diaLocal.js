@@ -259,34 +259,3 @@ export function dataBr(valor, vazio = "—") {
   const [ano, mes, dia] = iso.split("-");
   return `${dia}/${mes}/${ano}`;
 }
-
-// ───────────────────────────────────────────────────────────────────────────
-// Ponte de migração — NÃO USAR EM CÓDIGO NOVO.
-//
-// Alguns módulos ainda chamam `diaLocalParaUtc`. A função abaixo reproduz o
-// que esses módulos fazem hoje, para que o núcleo possa ser corrigido sem
-// misturar com a migração dos consumidores. Cada grupo migra para
-// `intervaloDePeriodo` / `inicioDoDiaLocal` e esta ponte desaparece ao fim da
-// Etapa 2B.
-// ───────────────────────────────────────────────────────────────────────────
-
-/**
- * @deprecated Migração. Use `intervaloDePeriodo` (coluna timestamptz) ou
- * `dataDeCalendario` (coluna date).
- *
- * Reproduz a aritmética antiga: meia-noite UTC do dia MENOS o offset, e
- * `limite: "fim"` = 24h − 1ms.
- *
- * @param {unknown} valor
- * @param {"inicio"|"fim"} [limite]
- * @returns {Date|null}
- */
-export function diaLocalParaUtc(valor, limite) {
-  const m = ISO_YM.exec(String(valor || "").trim());
-  if (!m) return null;
-  const base = new Date(`${m[1]}-${m[2]}-${m[3]}T00:00:00.000Z`);
-  if (Number.isNaN(base.getTime())) return null;
-  return new Date(
-    base.getTime() - FUSO_OFFSET_MS + (limite === "fim" ? UM_DIA_MS - 1 : 0),
-  );
-}
