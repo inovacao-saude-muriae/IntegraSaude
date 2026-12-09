@@ -11,7 +11,18 @@ Retrato do projeto no commit **`5ada818`** (HEAD local = `origin/main`). Context
 ## 2. Últimas alterações (mais recentes primeiro)
 | Commit | Resumo |
 |---|---|
-| `5ada818` | **Etapa 2B, Lote 1**: `diaLocalParaUtc` compartilhado em `src/lib/datas/` (5 cópias) |
+| `77d061c` | **Etapa 2B concluída**: convenção única de datas e fuso em todos os módulos (§5-B) |
+| `2fc8325` | Etapa 2B: dashboards, retornos do CCZ e agenda da Junta no dia local |
+| `ef12154` | Etapa 2B: dashboard do CCZ (janela de ano e mês) |
+| `239dc70` | Etapa 2B: Regulação (ano, liberação e comunicação) |
+| `8ba8fa8` | Etapa 2B: Relatório Geral (exibição e auditoria) |
+| `f27f4fa` | Etapa 2B: CCZ (colunas `date` e filtros de período) |
+| `0fd72c4` | Etapa 2B: Junta Reguladora (data de atendimento e período) |
+| `fe3a259` | Etapa 2B: Processos Judiciais (data de bloqueio e período) |
+| `c7dd8ed` | Etapa 2B: Farmácia Judicial (período do cadastro) |
+| `f3a83e0` | Etapa 2B: filtros de período dos 5 dashboards |
+| `0e360ef` | Etapa 2B: núcleo `src/lib/datas/diaLocal.js` na convenção correta |
+| `5ada818` | Etapa 2B, Lote 1: `diaLocalParaUtc` compartilhado (5 cópias) — substituído por `0e360ef` |
 | `62e86d3` | **Etapa 2A, Lote 3**: importação de Animais do CCZ no núcleo de planilhas |
 | `2bf3920` | **Etapa 2A, Lote 2**: Regulação e Câmara Técnica no núcleo de planilhas |
 | `7bb4856` | **Etapa 2A, Lote 1**: núcleo `src/lib/excel/planilha.js` + Gerenciamento |
@@ -80,23 +91,33 @@ Opções que reproduzem os comportamentos que já existiam: `cellDates`, `dateNF
 
 **11 modais migrados**, todos apontando também para o CSS único `src/components/importacao/importacaoModal.module.css`. A equivalência antes/depois foi conferida com as mesmas planilhas de teste, incluindo as reais de estoque e de entradas (60 linhas) — nenhuma diferença não justificada. Exportadores Excel (`relatorioGeralExcel.js`, `rotaExcel.js`, `regulacao/page.js`) e a exportação de inconsistências dos modais continuam usando o `xlsx` diretamente: **estão fora do escopo**.
 
-## 5-B. Etapa 2B — datas e fuso (em andamento)
+## 5-B. Etapa 2B — datas e fuso (concluída)
 
-Núcleo em **`src/lib/datas/diaLocal.js`** com `diaLocalParaUtc(valor, limite)`, `FUSO_OFFSET_MS` e `UM_DIA_MS`, testado por `scripts/testes/lib-datas.mjs` (**34 OK / 0 FALHA**). `npm test` passou a rodar os dois testes de núcleo (`lib-excel.mjs` e `lib-datas.mjs`) antes das suítes VISS.
+**Convenção oficial** em `src/lib/datas/diaLocal.js`, testada por `scripts/testes/lib-datas.mjs` (**79 OK / 0 FALHA**). O núcleo não usa o fuso do processo Node: o offset é explícito, então o resultado é idêntico em qualquer servidor.
 
-**Lote 1 (`5ada818`)**: substituídas as **5 cópias com equivalência comprovada** — `regulacao/dashboard-gerencial`, `ccz/dashboard-gerencial`, `junta-reguladora/dashboard-gerencial`, `camara-tecnica/farmacia-judicial/dashboard-gerencial` e `camara-tecnica/processos/dashboard` (esta diferia só na grafia de `86400000`, equivalência confirmada em 189 combinações de entrada × limite). Deixadas intactas, por comportamentos diferentes: `farmacia-judicial/actions.js`, `processos/actions.js` (passa por `dataDoFormulario`), `diaLocalParaUtcPedido` da Junta e os três `diaLocalParaUtc` do CCZ apoiados em `dataOuNull`.
+| Tipo no PostgreSQL | Regra | Função |
+| --- | --- | --- |
+| `@db.Date` | O dia informado é o dia gravado e o dia exibido. Nunca desloca. | `dataDeCalendario` |
+| `@db.Timestamptz` | Instante real: 00:00 de Brasília = `03:00Z`. | `inicioDoDiaLocal`, `fimDoDiaLocal` |
+| Filtro por período | Início inclusivo, **fim exclusivo** (`>= de`, `< ate`). | `intervaloDePeriodo` |
+| Ano de dashboard | `[1º jan 00:00 local, 1º jan seguinte)`. | `intervaloDoAno`, `filtroDaJanela` |
+| Instante → dia | Dia de Brasília (nunca `toISOString().slice(0,10)`). | `dataLocalDeInstante`, `dataLocalBrDeInstante` |
+| Texto → DD/MM/AAAA | Só texto, sem `Date`. | `dataBr` |
+| Entrada inválida | Rejeitada com mensagem; opcional vazio segue `null`. | `exigirData`, `exigirPeriodo` |
 
-### Pendência técnica: cálculo do fuso horário
+**Grupos migrados** (um commit cada): dashboards dos 5 módulos (`f3a83e0`), Farmácia Judicial (`c7dd8ed`), Processos Judiciais (`fe3a259`), Junta Reguladora (`0fd72c4`), CCZ (`f27f4fa`), Relatório Geral (`8ba8fa8`), Regulação (`239dc70`), dashboard do CCZ (`ef12154`), dashboards restantes + retornos do CCZ + agenda da Junta (`2fc8325`) e remoção da ponte `diaLocalParaUtc` (`77d061c`). **Nenhum módulo mantém implementação própria** de conversão de dia local, janela de ano, formatação de data ou leitura de coluna de data.
 
-Registrada em `5ada818`, **não corrigida** — exige análise própria, porque mexer nela altera filtros sobre **registros históricos**.
+**Correções de comportamento** (o banco de desenvolvimento não tem dados reais, então a equivalência com o comportamento errado não foi preservada):
 
-1. **Subtração em vez de soma**: as implementações montam a meia-noite UTC do dia e subtraem 3h, chegando a **21:00Z do dia anterior** — não ao instante de 00:00 local (que seria `03:00Z`). Um filtro "a partir de 05/01" começa, na prática, às 21:00 de 04/01 no horário de Brasília.
-2. **`limite: "fim"`** soma `24h − 1ms` ao resultado anterior, então o intervalo coberto fica deslocado em 3h nas duas pontas.
-3. **Datas inválidas não são validadas**: `2026-02-31` é aceito e o JavaScript normaliza para 03/03; `2026-13-01` gera `Invalid Date` e cai no `Number.isNaN` → `null`, o que mascara o erro do usuário em vez de avisá-lo.
-4. **Formatos**: só `AAAA-MM-DD` é aceito; `05/01/2026` devolve `null` sem mensagem.
-5. **Divergência entre as versões restantes**: a Farmácia Judicial **soma** o offset (`Date.UTC + FUSO`), enquanto as demais **subtraem** — as duas famílias não são equivalentes.
+1. **Subtração em vez de soma**: as cópias montavam a meia-noite UTC e subtraíam 3h, chegando a **21:00Z do dia anterior**. Um filtro "a partir de 05/01" começava às 21:00 de 04/01.
+2. **`limite: "fim"`** somava `24h − 1ms` ao resultado deslocado e o consumidor usava `lte` — as duas pontas erradas.
+3. **Datas inválidas** (`31/02`, mês 13) viravam outro dia em silêncio; agora são rejeitadas.
+4. **`toISOString().slice(0,10)`** trocava o dia depois das 21h locais na leitura de `timestamptz`.
+5. **Divergência entre módulos**: a Farmácia somava o offset e os demais subtraíam. A aritmética correta (soma) passou a valer para todos.
 
-Antes de qualquer correção: definir a semântica correta (dia local → instante UTC), verificar se os dados históricos foram gravados com a regra atual e decidir se o ajuste precisa de migração de dados ou de janela de transição. **Enquanto isso, o comportamento atual é o oficial.**
+**Armadilha que a Etapa 2B fechou**: `diaLocalParaUtc` do núcleo ficou com a aritmética **antiga** como ponte de migração durante os grupos, para que o núcleo pudesse ser corrigido sem misturar com a migração dos consumidores. A ponte foi removida no último commit.
+
+**Pendência real restante**: nenhuma de data. Os `toISOString()` que sobraram são de **instantes completos** para a API (ex.: `createdAt` de auditoria), não de dia — não devem passar pelo núcleo.
 
 ## 6. Decisões técnicas importantes
 - Banco de desenvolvimento sem dados reais; arquitetura definitiva autorizada.
@@ -117,7 +138,7 @@ Antes de qualquer correção: definir a semântica correta (dia local → instan
 ## 7. Próximos passos recomendados
 1. ~~Commitar os documentos e enviar os commits locais~~ — feito: `main` = `origin/main` = `62e86d3`.
 2. Resolver as falhas da suíte de fiscalização do CCZ (item 1 de §5); a suíte de importação de pacientes está **33 OK / 0 FALHA**.
-3. Etapa 2B: **Lote 1 concluído** (`5ada818`). Lotes seguintes **planejados, aguardando autorização** — começam pelas 3 cópias do CCZ com `dataOuNull`, depois as duas famílias divergentes (Farmácia e Processos), e a formatação em componentes de cliente por último.
+3. ~~Etapa 2B~~ — **concluída** (§5-B): convenção única de datas e fuso em todos os módulos, com `diaLocalParaUtc` removido do código.
 4. Definir se `movimentacoes/documentos/acompanhamento` serão construídas ou removidas do catálogo.
 5. Preparar pipeline de deploy na VPS (Node + PostgreSQL + processo gerenciado + proxy reverso HTTPS) e rotina de backup (`INSTALACAO_E_DEPLOY.md`).
 6. Considerar framework de testes automatizados com banco de teste isolado.

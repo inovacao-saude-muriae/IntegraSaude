@@ -19,6 +19,16 @@ Valem para qualquer IA ou pessoa que trabalhe neste repositório. Contexto compl
 - **Estilo com fonte única.** Um `.module.css` que só faz `composes` de outro é redundante: elimine e aponte o import para o original. Importação por planilha usa **sempre** `src/components/importacao/importacaoModal.module.css`.
 - **Não mova, renomeie nem apague arquivos fora do escopo pedido.** Reorganização estrutural é feita em etapas autorizadas, uma por commit.
 
+## Datas, horas e fuso (obrigatório)
+- **Toda data e todo horário passam por `src/lib/datas/diaLocal.js`.** Nenhum módulo mantém conversão de dia local, janela de ano, formatação de data ou leitura de coluna de data própria. Funcionalidade equivalente usa a mesma implementação.
+- **Fuso de referência: `America/Sao_Paulo` (UTC-3).** O núcleo tem o offset explícito; nunca dependa do fuso do processo Node.
+- **Respeite o tipo da coluna.** `@db.Date` = dia de calendário → `dataDeCalendario` (o dia informado é o dia gravado e o exibido). `@db.Timestamptz` = instante real → `inicioDoDiaLocal` / `intervaloDePeriodo`.
+- **Filtro por período: início inclusivo e fim EXCLUSIVO** (`>= de`, `< ate`). Não use `23:59:59.999` nem `lte` na ponta final.
+- **Nunca `toISOString().slice(0,10)`** para exibir ou comparar dia: troca o dia depois das 21h locais. Use `dataLocalDeInstante` / `dataLocalBrDeInstante`.
+- **Data inválida é rejeitada com mensagem** (`exigirData`, `exigirPeriodo`); campo opcional vazio continua `null`.
+- **Comportamento incorreto identificado é corrigido com teste**, não preservado por compatibilidade. Diferença entre módulos só permanece com justificativa funcional escrita no código e em `ESTADO_ATUAL_DO_PROJETO.md`.
+- **Testes**: `node scripts/testes/lib-datas.mjs` (núcleo) e `npm test`. Toda correção de data cobre virada de dia, mês e ano, bissexto e borda do fim exclusivo.
+
 ## Antes de modificar
 1. **Inspecione o código antes de alterar qualquer funcionalidade.** Leia os arquivos envolvidos, as `actions.js` vizinhas e a regra em `src/lib/`. Não presuma comportamento pela documentação: o código prevalece.
 2. **Reutilize** componentes, helpers e CSS existentes (`src/components/`, `src/components/cadastros/`, `src/lib/`, `padraoCadastro.css`, variáveis de `globals.css`). Não crie variante paralela do que já existe.

@@ -93,6 +93,31 @@ public/                     imagens e assets
 - **Nunca** crie elemento que não exista na tela de referência; meça no
   navegador antes de afirmar que está igual.
 
+## Datas, horas e fuso
+
+Existe **um** núcleo de data: `src/lib/datas/diaLocal.js`, com testes em
+`scripts/testes/lib-datas.mjs`. Fuso de referência: **`America/Sao_Paulo`**.
+
+- Funcionalidade equivalente **compartilha** a implementação. Nenhum módulo
+  mantém cópia de conversão de dia local, janela de ano, formatação de data ou
+  leitura de coluna de data.
+- A regra depende do **tipo da coluna**:
+  - `@db.Date` → `dataDeCalendario` (dia de calendário; o dia informado é o dia
+    gravado e o exibido, sem deslocamento).
+  - `@db.Timestamptz` → `inicioDoDiaLocal` / `fimDoDiaLocal` / `intervaloDePeriodo`
+    (instante real; 00:00 de Brasília = `03:00Z`).
+- **Filtro por período**: início inclusivo e **fim exclusivo** (`>= de`, `< ate`).
+- **Instante → dia**: `dataLocalDeInstante` / `dataLocalBrDeInstante`. Nunca
+  `toISOString().slice(0,10)` para dia.
+- **Janela de ano de dashboard**: `intervaloDoAno` + `filtroDaJanela`.
+- **Entrada inválida**: `exigirData` / `exigirPeriodo` rejeitam com mensagem;
+  campo opcional vazio continua `null`.
+- Comportamento incorreto encontrado **é corrigido com teste**, não preservado.
+  Diferença entre módulos exige justificativa funcional no código e no
+  `ESTADO_ATUAL_DO_PROJETO.md`.
+- Instante completo para API (`createdAt`, `updatedAt`) não é "dia": continua
+  indo como ISO na resposta; a formatação para o usuário é que passa pelo núcleo.
+
 ## Importação por planilha
 
 Existe **um** desenho de modal de importação:
