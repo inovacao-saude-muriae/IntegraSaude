@@ -40,7 +40,7 @@
 import { prisma } from "@/lib/prisma";
 import { requirePermissao } from "@/lib/auth";
 import { MODULOS } from "@/lib/permissions";
-import { diaLocalParaUtc } from "@/lib/datas/diaLocal";
+import { intervaloDePeriodo } from "@/lib/datas/diaLocal";
 import { Prisma } from "@prisma/client";
 
 const SITUACOES_ANIMAL = [
@@ -69,10 +69,9 @@ const texto = (v) => String(v ?? "").trim();
 // Condições do cadastro do animal (período, espécie, sexo, situação, bairro).
 function condicoesAnimal(filtros = {}) {
   const sql = [];
-  const de = diaLocalParaUtc(filtros.cadastroInicio, "inicio");
-  const ate = diaLocalParaUtc(filtros.cadastroFim, "fim");
+  const { de, ate } = intervaloDePeriodo(filtros.cadastroInicio, filtros.cadastroFim);
   if (de) sql.push(Prisma.sql`a.data_cadastro >= ${de}`);
-  if (ate) sql.push(Prisma.sql`a.data_cadastro <= ${ate}`);
+  if (ate) sql.push(Prisma.sql`a.data_cadastro < ${ate}`);
 
   const especie = texto(filtros.especie);
   if (especie) sql.push(Prisma.sql`btrim(a.especie) = ${especie}`);
@@ -103,10 +102,9 @@ function chaveBairro(expr) {
 // Condições das denúncias (período, situação, bairro do LOCAL).
 function condicoesDenuncia(filtros = {}) {
   const sql = [];
-  const de = diaLocalParaUtc(filtros.cadastroInicio, "inicio");
-  const ate = diaLocalParaUtc(filtros.cadastroFim, "fim");
+  const { de, ate } = intervaloDePeriodo(filtros.cadastroInicio, filtros.cadastroFim);
   if (de) sql.push(Prisma.sql`d."dataDenuncia" >= ${de}`);
-  if (ate) sql.push(Prisma.sql`d."dataDenuncia" <= ${ate}`);
+  if (ate) sql.push(Prisma.sql`d."dataDenuncia" < ${ate}`);
 
   const situacao = texto(filtros.situacaoDenuncia);
   if (situacao) sql.push(Prisma.sql`btrim(d.situacao) = ${situacao}`);

@@ -23,7 +23,7 @@
 import { prisma } from "@/lib/prisma";
 import { requirePermissao } from "@/lib/auth";
 import { MODULOS } from "@/lib/permissions";
-import { diaLocalParaUtc } from "@/lib/datas/diaLocal";
+import { intervaloDePeriodo } from "@/lib/datas/diaLocal";
 import { Prisma } from "@prisma/client";
 
 const FUNCIONALIDADE = "processo_judicial";
@@ -44,12 +44,11 @@ function montarCondicoes({ dataInicio, dataFim, especialidade, procedimento, sta
   const condicoes = [];
   const sql = [];
 
-  const de = diaLocalParaUtc(dataInicio, "inicio");
-  const ate = diaLocalParaUtc(dataFim, "fim");
+  const { de, ate } = intervaloDePeriodo(dataInicio, dataFim);
   if (de || ate) {
-    condicoes.push({ createdAt: { ...(de ? { gte: de } : {}), ...(ate ? { lte: ate } : {}) } });
+    condicoes.push({ createdAt: { ...(de ? { gte: de } : {}), ...(ate ? { lt: ate } : {}) } });
     if (de) sql.push(Prisma.sql`p.created_at >= ${de}`);
-    if (ate) sql.push(Prisma.sql`p.created_at <= ${ate}`);
+    if (ate) sql.push(Prisma.sql`p.created_at < ${ate}`);
   }
 
   // Especialidade/procedimento por NOME de espelho do processo: registros

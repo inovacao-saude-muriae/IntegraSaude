@@ -26,7 +26,7 @@
 import { prisma } from "@/lib/prisma";
 import { requireAcessoModulo } from "@/lib/auth";
 import { MODULOS } from "@/lib/permissions";
-import { diaLocalParaUtc } from "@/lib/datas/diaLocal";
+import { intervaloDePeriodo } from "@/lib/datas/diaLocal";
 import { Prisma } from "@prisma/client";
 
 // Rótulo longo da competência ("2026-07" → "Julho/2026"). Usado nos tetos de
@@ -94,14 +94,13 @@ function condicoesComuns(filtros = {}) {
       sql.push(Prisma.sql`upper(btrim(p.tipo_cota)) = ${alvo}`);
     }
   }
-  const deEntrada = diaLocalParaUtc(filtros.entradaInicio, "inicio");
-  const ateEntrada = diaLocalParaUtc(filtros.entradaFim, "fim");
+  const { deEntrada, ateEntrada } = intervaloDePeriodo(filtros.entradaInicio, filtros.entradaFim);
   if (deEntrada || ateEntrada) {
     cond.push({
-      dataSolicitacao: { ...(deEntrada ? { gte: deEntrada } : {}), ...(ateEntrada ? { lte: ateEntrada } : {}) },
+      dataSolicitacao: { ...(deEntrada ? { gte: deEntrada } : {}), ...(ateEntrada ? { lt: ateEntrada } : {}) },
     });
     if (deEntrada) sql.push(Prisma.sql`p.data_solicitacao >= ${deEntrada}`);
-    if (ateEntrada) sql.push(Prisma.sql`p.data_solicitacao <= ${ateEntrada}`);
+    if (ateEntrada) sql.push(Prisma.sql`p.data_solicitacao < ${ateEntrada}`);
   }
   return { cond, sql };
 }
@@ -115,14 +114,13 @@ function montarFiltros(filtros = {}) {
     cond.push({ status });
     sql.push(Prisma.sql`p.status = ${status}`);
   }
-  const deLib = diaLocalParaUtc(filtros.liberacaoInicio, "inicio");
-  const ateLib = diaLocalParaUtc(filtros.liberacaoFim, "fim");
+  const { deLib, ateLib } = intervaloDePeriodo(filtros.liberacaoInicio, filtros.liberacaoFim);
   if (deLib || ateLib) {
     cond.push({
-      dataLiberacao: { ...(deLib ? { gte: deLib } : {}), ...(ateLib ? { lte: ateLib } : {}) },
+      dataLiberacao: { ...(deLib ? { gte: deLib } : {}), ...(ateLib ? { lt: ateLib } : {}) },
     });
     if (deLib) sql.push(Prisma.sql`p.data_liberacao >= ${deLib}`);
-    if (ateLib) sql.push(Prisma.sql`p.data_liberacao <= ${ateLib}`);
+    if (ateLib) sql.push(Prisma.sql`p.data_liberacao < ${ateLib}`);
   }
   return {
     where: cond.length ? { AND: cond } : {},

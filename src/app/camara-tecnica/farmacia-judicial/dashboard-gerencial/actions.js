@@ -34,7 +34,7 @@
 import { prisma } from "@/lib/prisma";
 import { requirePermissao } from "@/lib/auth";
 import { MODULOS } from "@/lib/permissions";
-import { diaLocalParaUtc } from "@/lib/datas/diaLocal";
+import { intervaloDePeriodo } from "@/lib/datas/diaLocal";
 import { Prisma } from "@prisma/client";
 
 const FUNCIONALIDADE = "pacientes";
@@ -60,12 +60,11 @@ const inteiro = (v) => {
 function filtrosProcessos(filtros = {}) {
   const cond = [];
   const sql = [];
-  const de = diaLocalParaUtc(filtros.cadastroInicio, "inicio");
-  const ate = diaLocalParaUtc(filtros.cadastroFim, "fim");
+  const { de, ate } = intervaloDePeriodo(filtros.cadastroInicio, filtros.cadastroFim);
   if (de || ate) {
-    cond.push({ createdAt: { ...(de ? { gte: de } : {}), ...(ate ? { lte: ate } : {}) } });
+    cond.push({ createdAt: { ...(de ? { gte: de } : {}), ...(ate ? { lt: ate } : {}) } });
     if (de) sql.push(Prisma.sql`pc.created_at >= ${de}`);
-    if (ate) sql.push(Prisma.sql`pc.created_at <= ${ate}`);
+    if (ate) sql.push(Prisma.sql`pc.created_at < ${ate}`);
   }
   const situacao = texto(filtros.situacao).toUpperCase();
   if (situacao === "ATIVO" || situacao === "INATIVO") {
@@ -79,10 +78,9 @@ function filtrosProcessos(filtros = {}) {
 // O universo de processos entra por EXISTS, sem depender de alias externo.
 function filtrosDispensacoes(filtros = {}, processosWhere) {
   const sql = [];
-  const de = diaLocalParaUtc(filtros.dispensacaoInicio, "inicio");
-  const ate = diaLocalParaUtc(filtros.dispensacaoFim, "fim");
+  const { de, ate } = intervaloDePeriodo(filtros.dispensacaoInicio, filtros.dispensacaoFim);
   if (de) sql.push(Prisma.sql`d.data_dispensacao >= ${de}`);
-  if (ate) sql.push(Prisma.sql`d.data_dispensacao <= ${ate}`);
+  if (ate) sql.push(Prisma.sql`d.data_dispensacao < ${ate}`);
   const medId = inteiro(filtros.medicamentoId);
   if (medId) sql.push(Prisma.sql`lm.medicamento_id = ${medId}`);
   if (processosWhere) {

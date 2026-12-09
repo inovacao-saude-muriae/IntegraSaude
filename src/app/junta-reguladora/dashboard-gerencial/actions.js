@@ -32,7 +32,7 @@
 import { prisma } from "@/lib/prisma";
 import { requireAcessoModulo } from "@/lib/auth";
 import { MODULOS, usuarioEhAdminModulo } from "@/lib/permissions";
-import { diaLocalParaUtc } from "@/lib/datas/diaLocal";
+import { intervaloDePeriodo } from "@/lib/datas/diaLocal";
 import { Prisma } from "@prisma/client";
 
 const SITUACOES = {
@@ -144,15 +144,13 @@ function montarCondicoes(filtros, permitidos) {
   const situacao = texto(filtros.situacao);
   if (situacao) sql.push(Prisma.sql`a.status = ${situacao}`);
 
-  const deEntrada = diaLocalParaUtc(filtros.entradaInicio, "inicio");
-  const ateEntrada = diaLocalParaUtc(filtros.entradaFim, "fim");
+  const { deEntrada, ateEntrada } = intervaloDePeriodo(filtros.entradaInicio, filtros.entradaFim);
   if (deEntrada) sql.push(Prisma.sql`a.created_at >= ${deEntrada}`);
-  if (ateEntrada) sql.push(Prisma.sql`a.created_at <= ${ateEntrada}`);
+  if (ateEntrada) sql.push(Prisma.sql`a.created_at < ${ateEntrada}`);
 
-  const deMov = diaLocalParaUtc(filtros.movimentacaoInicio, "inicio");
-  const ateMov = diaLocalParaUtc(filtros.movimentacaoFim, "fim");
+  const { deMov, ateMov } = intervaloDePeriodo(filtros.movimentacaoInicio, filtros.movimentacaoFim);
   if (deMov) sql.push(Prisma.sql`a.data_atendimento >= ${deMov}`);
-  if (ateMov) sql.push(Prisma.sql`a.data_atendimento <= ${ateMov}`);
+  if (ateMov) sql.push(Prisma.sql`a.data_atendimento < ${ateMov}`);
 
   const responsavel = texto(filtros.responsavel);
   if (responsavel) sql.push(Prisma.sql`btrim(a.profissional_responsavel) = ${responsavel}`);
