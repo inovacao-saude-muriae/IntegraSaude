@@ -23,7 +23,12 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { FileDown, Upload, X } from "lucide-react";
-import * as XLSX from "xlsx";
+import {
+  chaveCabecalho,
+  lerPlanilha,
+  mapearColunas,
+  primeiraColunaAusente,
+} from "@/lib/excel/planilha";
 import {
   analisarImportacaoAnimais,
   importarAnimais,
@@ -34,13 +39,6 @@ import styles from "@/components/importacao/importacaoModal.module.css";
 const MAX_FOTO_BYTES = 5 * 1024 * 1024; // ~5MB, igual ao cadastro manual
 
 /** Remove acentos, pontuação e caixa para comparar títulos de coluna. */
-const chave = (v) =>
-  String(v ?? "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, "");
-
 const CAMPOS = [
   { campo: "id", apelidos: ["idanimal", "id", "codigo", "codigoanimal"] },
   { campo: "dataCadastro", apelidos: ["datacadastro", "data", "datadecadastro"] },
@@ -58,26 +56,12 @@ const CAMPOS = [
   { campo: "nome", apelidos: ["nome", "nomeanimal"] },
 ];
 
-/** Descobre a coluna de cada campo, aceitando variações de escrita. */
-function mapearColunas(cabecalho) {
-  const chaves = cabecalho.map(chave);
-  const mapa = {};
-  for (const { campo, apelidos } of CAMPOS) {
-    const indice = chaves.findIndex((c) => apelidos.includes(c));
-    mapa[campo] =
-      indice >= 0
-        ? indice
-        : chaves.findIndex((c) => apelidos.some((a) => c.includes(a)));
-  }
-  return mapa;
-}
-
 /**
  * Chave de associação da foto: o nome do arquivo, sem extensão e sem o
  * sufixo de cópia que o Windows acrescenta (" (1)", " - Cópia").
  */
 function chaveFoto(nomeArquivo) {
-  return chave(
+  return chaveCabecalho(
     String(nomeArquivo)
       .replace(/\.[^.]+$/, "")
       .replace(/\s*\(\d+\)\s*$/, "")
@@ -118,19 +102,18 @@ export default function ImportarAnimaisModal({ onFechar, onImportado }) {
     setResultado(null);
     setNomeArquivo(arquivo.name);
     try {
-      const buffer = await arquivo.arrayBuffer();
-      const livro = XLSX.read(buffer, { type: "array", cellDates: true });
-      const folha = livro.Sheets[livro.SheetNames[0]];
-      const linhas = XLSX.utils.sheet_to_json(folha, {
-        header: 1,
-        blankrows: false,
+      // raw: true — a data de cadastro precisa chegar como o Excel a tem
+      // (serial ou Date); texto formatado mudaria o valor enviado ao servidor.
+      const { cabecalho, linhas } = await lerPlanilha(arquivo, {
+        cellDates: true,
+        raw: true,
       });
       if (!linhas.length) {
         setErro("A planilha está vazia.");
         return;
       }
-      const mapa = mapearColunas(linhas[0]);
-      if (mapa.id < 0) {
+      const mapa = mapearColunas(cabecalho, CAMPOS, { buscaParcial: true });
+      if (primeiraColunaAusente(mapa, ["id"])) {
         setErro(
           "Não foi possível localizar a coluna 'ID Animal' na primeira linha da planilha.",
         );
@@ -141,12 +124,12 @@ export default function ImportarAnimaisModal({ onFechar, onImportado }) {
         mapa[campo] >= 0 ? linha[mapa[campo]] : "";
 
       const registros = [];
-      for (let i = 1; i < linhas.length; i += 1) {
+      for (let i = 0; i < linhas.length; i += 1) {
         const linha = linhas[i] || [];
         const id = String(valor(linha, "id") ?? "").trim();
         if (!id) continue;
         registros.push({
-          linha: i + 1,
+          linha: i + 2,
           id,
           dataCadastro: valor(linha, "dataCadastro") ?? "",
           especie: String(valor(linha, "especie") ?? "").trim(),
