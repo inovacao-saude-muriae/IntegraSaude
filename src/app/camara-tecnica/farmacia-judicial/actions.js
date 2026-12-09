@@ -7,6 +7,7 @@ import {
   requirePermissao,
   requireUsuarioAutenticado,
 } from "@/lib/auth";
+import { intervaloDePeriodo } from "@/lib/datas/diaLocal";
 import { MODULOS } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
@@ -1186,15 +1187,6 @@ export async function buscarPessoaExistente(termo) {
 // um processo com vários medicamentos nunca é duplicado (um registro por
 // `farmacia_pacientes`, com os medicamentos agregados).
 const CONSULTA_PAGINA_TAMANHO = 100;
-const FUSO_OFFSET_MS = 3 * 60 * 60 * 1000;
-
-// Data local (UTC-3) → instante UTC do início do dia.
-function diaLocalParaUtc(dia) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dia || "").trim());
-  if (!m) return null;
-  const ms = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-  return new Date(ms + FUSO_OFFSET_MS);
-}
 
 export async function listarProcessosFarmacia({
   busca = "",
@@ -1207,10 +1199,9 @@ export async function listarProcessosFarmacia({
   try {
     await requireAcessoModulo(MODULOS.FARMACIA);
 
-    const inicio = diaLocalParaUtc(dataInicio);
-    // Fim inclusivo: soma 1 dia e usa "<".
-    const fimBase = diaLocalParaUtc(dataFim);
-    const fim = fimBase ? new Date(fimBase.getTime() + 24 * 60 * 60 * 1000) : null;
+    // Período do cadastro: início inclusivo e fim EXCLUSIVO (00:00 de
+    // Brasília), sobre pfj.created_at (@db.Timestamptz).
+    const { de: inicio, ate: fim } = intervaloDePeriodo(dataInicio, dataFim);
     const med = Number(medicamentoId) || null;
     const sit = String(situacao || "todos").toLowerCase();
 
