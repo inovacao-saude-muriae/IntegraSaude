@@ -51,15 +51,15 @@ Retrato do projeto no commit **`8c7825b`** (HEAD local de `main`). Contexto gera
 - **Escopo por UBS (Regulação)**: preparado, não ativo.
 
 ## 5. Erros conhecidos e pendências
-1. Suíte `scripts/viss-ccz-ficha-fiscalizacao.mjs`: sessão da suíte corrigida (`users.id` em vez do CPF `00000000000`); **não executada** aqui — sem PostgreSQL local.
-2. Suíte `scripts/viss-pacientes-importacao.mjs`: contrato de CPF em branco atualizado (CPF provisório) e contagem por motivo em vez de busca textual; **não executada** aqui — sem PostgreSQL local.
+1. Suíte `scripts/viss-ccz-ficha-fiscalizacao.mjs`: **falha em investigação**. Executada em 09/12 contra o banco de desenvolvimento (commit `42e86f0`), falhou nos passos 17 (consulta lista as fiscalizações), 19 (filtro por zoonose fiscalizada), 21 (detalhe exibe a zoonose fiscalizada), 22 (detalhe identificado como Ficha de Fiscalização) e no passo que aciona o botão "Gerar PDF" (timeout de 30s — a tela de detalhe não abriu). Nenhum arquivo do CCZ foi alterado na ocasião (só o import de CSS do `ImportarAnimaisModal.js`), o que sugere **massa de dados ausente no banco de dev**, não regressão de código. **Pendente de investigação.**
+2. Suíte `scripts/viss-pacientes-importacao.mjs`: **33 OK / 0 FALHA** (executada em 09/12, commit `42e86f0`). O seletor do botão foi corrigido de `Importar Excel` para `Importar Pacientes`, acompanhando a renomeação dos rótulos.
 3. 2 registros legados com situação "INATIVO" fora do padrão.
 4. Regularizar uma conta de usuário de teste (CPF final 028) cujo reset aguarda autorização. **Não resetar sem pedido.**
 5. Warnings de lint pré-existentes (0 erros).
 6. "Dados do Paciente" no PDF da Junta: ajuste pendente.
 7. Um registro de Esporotricose (`ESP-MWV5ACBY`) com desfecho `NULL`.
 8. Medicamentos fictícios com vínculo que a suíte não consegue remover.
-9. Não há `npm test`: testes são scripts avulsos contra o banco de desenvolvimento.
+9. `npm test` existe e roda as duas suítes VISS em sequência.
 10. A senha do `.env.local` (`GESTOR_SENHA`) pode **não** ser a atual; se for necessário acessar, usar a redefinição segura.
 
 ## 6. Decisões técnicas importantes
