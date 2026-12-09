@@ -23,18 +23,16 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { FileDown, Upload, X } from "lucide-react";
-import * as XLSX from "xlsx";
+import {
+  chaveCabecalho,
+  lerPlanilha,
+  leitorDeLinha,
+  mapearColunas,
+} from "@/lib/excel/planilha";
 import { analisarImportacaoEntradas, importarEntradas } from "./actions";
 import styles from "@/components/importacao/importacaoModal.module.css";
 
 /** Remove acentos, pontuação e caixa para comparar títulos de coluna. */
-const chave = (v) =>
-  String(v ?? "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, "");
-
 const CAMPOS = [
   { campo: "medicacao", apelidos: ["medicacao", "medicamento", "medicamentos", "produto"] },
   { campo: "tipo", apelidos: ["tipo", "formafarmaceutica", "apresentacao"] },
@@ -46,15 +44,9 @@ const CAMPOS = [
   { campo: "dataValidade", apelidos: ["validade", "datavalidade", "vencimento"] },
 ];
 
-function mapearColunas(cabecalho) {
-  const chaves = cabecalho.map(chave);
-  const mapa = {};
-  for (const { campo, apelidos } of CAMPOS) {
-    const indice = chaves.findIndex((c) => apelidos.includes(c));
-    mapa[campo] =
-      indice >= 0 ? indice : chaves.findIndex((c) => apelidos.some((a) => c === a || c.startsWith(a)));
-  }
-  return mapa;
+/** Mapa de colunas: apelido exato e, na falta dele, cabeçalho que comece com o apelido. */
+function mapearColunasDaFarmacia(cabecalho) {
+  return mapearColunas(cabecalho, CAMPOS, { buscaParcial: true, modoParcial: "prefixo" });
 }
 
 export default function ImportarEntradasModal({ onFechar, onImportado }) {
@@ -84,15 +76,19 @@ export default function ImportarEntradasModal({ onFechar, onImportado }) {
     setResultado(null);
     setNomeArquivo(arquivo.name);
     try {
-      const buffer = await arquivo.arrayBuffer();
-      const livro = XLSX.read(buffer, { type: "array", cellDates: true });
-      const folha = livro.Sheets[livro.SheetNames[0]];
-      const linhas = XLSX.utils.sheet_to_json(folha, { header: 1, blankrows: false, defval: "" });
+      // raw: true — datas de entrada/validade precisam chegar como serial ou
+      // Date, e valor/quantidade como número; o texto formatado da célula
+      // ("R$ 12.58", "8/24/26") não serve para o servidor.
+      const { cabecalho, linhas } = await lerPlanilha(arquivo, {
+        cellDates: true,
+        raw: true,
+        defval: "",
+      });
       if (!linhas.length) {
         setErro("A planilha está vazia.");
         return;
       }
-      const mapa = mapearColunas(linhas[0]);
+      const mapa = mapearColunasDaFarmacia(cabecalho);
       if (mapa.medicacao < 0 || mapa.quantidade < 0) {
         setErro(
           "A primeira linha deve ter as colunas 'Medicacao' e 'QTD_MEDICAMENTO'.",
@@ -101,21 +97,23 @@ export default function ImportarEntradasModal({ onFechar, onImportado }) {
       }
 
       const registros = [];
-      for (let i = 1; i < linhas.length; i += 1) {
-        const linha = linhas[i] || [];
-        const medicacao = String(linha[mapa.medicacao] ?? "").trim();
-        if (!medicacao && !String(linha[mapa.quantidade] ?? "").trim()) continue;
+      for (let i = 0; i < linhas.length; i += 1) {
+        // Linha inteira: as datas precisam chegar como serial/Date, e o
+        // valor como número — a conversão é feita no servidor.
+        const ler = leitorDeLinha(linhas[i], mapa, { linhaInteira: true });
+        const medicacao = String(ler("medicacao") ?? "").trim();
+        if (!medicacao && !String(ler("quantidade") ?? "").trim()) continue;
 
         registros.push({
-          linha: i + 1,
+          linha: i + 2,
           medicacao,
-          tipo: String(linha[mapa.tipo] ?? "").trim(),
-          quantidade: String(linha[mapa.quantidade] ?? "").trim(),
-          valorUnitario: String(linha[mapa.valorUnitario] ?? "").trim(),
-          dataEntrada: linha[mapa.dataEntrada] ?? "",
-          fornecedor: String(linha[mapa.fornecedor] ?? "").trim(),
-          lote: String(linha[mapa.lote] ?? "").trim(),
-          dataValidade: linha[mapa.dataValidade] ?? "",
+          tipo: String(ler("tipo") ?? "").trim(),
+          quantidade: String(ler("quantidade") ?? "").trim(),
+          valorUnitario: String(ler("valorUnitario") ?? "").trim(),
+          dataEntrada: ler("dataEntrada"),
+          fornecedor: String(ler("fornecedor") ?? "").trim(),
+          lote: String(ler("lote") ?? "").trim(),
+          dataValidade: ler("dataValidade"),
         });
       }
 

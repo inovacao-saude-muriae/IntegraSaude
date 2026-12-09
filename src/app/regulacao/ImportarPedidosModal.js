@@ -12,6 +12,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { FileDown, Upload, X } from "lucide-react";
 import * as XLSX from "xlsx";
+import { lerPlanilha, mapearColunas } from "@/lib/excel/planilha";
 import { analisarImportacaoPedidos, importarPedidos } from "./pedidosImportacao";
 import { searchPessoasAutocomplete } from "./actions";
 import styles from "@/components/importacao/importacaoModal.module.css";
@@ -46,26 +47,13 @@ const COLUNAS = [
   { campo: "ano", titulo: "Ano", apelidos: ["ano", "anoexercicio", "anocompetencia"] },
 ];
 
-const chave = (v) =>
-  String(v ?? "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, "");
-
 const brl = (v) =>
   `R$ ${(Number(v) || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-function mapearColunas(cabecalho) {
-  const chaves = cabecalho.map(chave);
-  const mapa = {};
-  const faltando = [];
-  for (const { campo, titulo, apelidos } of COLUNAS) {
-    let indice = chaves.findIndex((c) => apelidos.some((a) => a === c));
-    if (indice < 0) indice = chaves.findIndex((c) => apelidos.some((a) => c.includes(a)));
-    mapa[campo] = indice;
-    if (indice < 0) faltando.push(titulo);
-  }
+/** Mapa de colunas + títulos que faltaram (mensagem de erro da tela). */
+function mapearColunasDoPedido(cabecalho) {
+  const mapa = mapearColunas(cabecalho, COLUNAS, { buscaParcial: true });
+  const faltando = COLUNAS.filter(({ campo }) => mapa[campo] < 0).map(({ titulo }) => titulo);
   return { mapa, faltando };
 }
 
@@ -143,14 +131,9 @@ export default function ImportarPedidosModal({ onFechar, onImportado }) {
     setLinhas(null);
     setNomeArquivo(arquivo.name);
     try {
-      const buffer = await arquivo.arrayBuffer();
-      const livro = XLSX.read(buffer, { type: "array", cellDates: false });
-      const folha = livro.Sheets[livro.SheetNames[0]];
       // raw: true preserva o serial numérico do Excel (45978.5) e o valor
       // numérico da coluna Valor: converter para texto antes perderia a data.
-      const matriz = XLSX.utils.sheet_to_json(folha, {
-        header: 1,
-        blankrows: false,
+      const { cabecalho, linhas: matriz } = await lerPlanilha(arquivo, {
         raw: true,
         defval: "",
       });
@@ -158,15 +141,15 @@ export default function ImportarPedidosModal({ onFechar, onImportado }) {
         setErro("A planilha está vazia.");
         return;
       }
-      const { mapa, faltando } = mapearColunas(matriz[0]);
+      const { mapa, faltando } = mapearColunasDoPedido(cabecalho);
       if (faltando.length) {
         setErro(`Colunas não encontradas no cabeçalho: ${faltando.join(", ")}.`);
         return;
       }
       const registros = [];
-      for (let i = 1; i < matriz.length; i += 1) {
+      for (let i = 0; i < matriz.length; i += 1) {
         const linha = matriz[i] || [];
-        const registro = { linha: i + 1 };
+        const registro = { linha: i + 2 };
         let algum = false;
         for (const { campo } of COLUNAS) {
           const bruto = linha[mapa[campo]];

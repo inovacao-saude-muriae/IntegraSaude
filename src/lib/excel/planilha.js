@@ -50,13 +50,13 @@ export const OPCOES_LEITURA = Object.freeze({ raw: false, blankrows: false });
  * Lê o primeiro cabeçalho e as linhas de dados da primeira aba.
  *
  * @param {File|Blob|ArrayBuffer|Uint8Array} arquivo
- * @param {{ cellDates?: boolean, dateNF?: string, blankrows?: boolean, raw?: boolean }} [opcoes]
+ * @param {{ cellDates?: boolean, dateNF?: string, blankrows?: boolean, raw?: boolean, defval?: any }} [opcoes]
  * @returns {Promise<{ cabecalho: any[], linhas: any[][] }>}
  *   `cabecalho` é a primeira linha; `linhas` são as seguintes, já sem as vazias.
  *   Arquivo sem nenhuma linha devolve `{ cabecalho: [], linhas: [] }`.
  */
 export async function lerPlanilha(arquivo, opcoes = {}) {
-  const { cellDates = false, dateNF, blankrows = false, raw = false } = opcoes;
+  const { cellDates = false, dateNF, blankrows = false, raw = false, defval } = opcoes;
   let buffer;
   if (arquivo instanceof ArrayBuffer) buffer = arquivo;
   else if (ArrayBuffer.isView(arquivo)) buffer = arquivo.buffer;
@@ -67,6 +67,7 @@ export async function lerPlanilha(arquivo, opcoes = {}) {
   const folha = livro.Sheets[livro.SheetNames[0]];
   const config = { header: 1, blankrows, raw };
   if (dateNF) config.dateNF = dateNF;
+  if (defval !== undefined) config.defval = defval;
 
   const todas = XLSX.utils.sheet_to_json(folha, config);
   if (!todas.length) return { cabecalho: [], linhas: [] };
@@ -84,20 +85,24 @@ export async function lerPlanilha(arquivo, opcoes = {}) {
  * `buscaParcial` vale para a chamada inteira (é assim que os modais se
  * comportavam): quem não quer a busca parcial simplesmente não a liga.
  *
+ * `modoParcial: "prefixo"` aceita cabeçalho que **comece** com o apelido — é o
+ * critério usado pela Farmácia Judicial.
+ *
  * @param {any[]} cabecalho
  * @param {{ campo: string, apelidos: string[] }[]} campos
- * @param {{ buscaParcial?: boolean }} [opcoes]
+ * @param {{ buscaParcial?: boolean, modoParcial?: "contem"|"prefixo" }} [opcoes]
  * @returns {Record<string, number>}
  */
 export function mapearColunas(cabecalho, campos, opcoes = {}) {
-  const { buscaParcial = false } = opcoes;
+  const { buscaParcial = false, modoParcial = "contem" } = opcoes;
   const chaves = (cabecalho || []).map(chaveCabecalho);
+  const casa = (c, a) => (modoParcial === "prefixo" ? c.startsWith(a) : c.includes(a));
   const mapa = {};
   for (const { campo, apelidos } of campos) {
     const normalizados = apelidos.map(chaveCabecalho);
     let indice = chaves.findIndex((c) => normalizados.includes(c));
     if (indice < 0 && buscaParcial) {
-      indice = chaves.findIndex((c) => normalizados.some((a) => c.includes(a)));
+      indice = chaves.findIndex((c) => normalizados.some((a) => casa(c, a)));
     }
     mapa[campo] = indice;
   }
@@ -108,10 +113,15 @@ export function mapearColunas(cabecalho, campos, opcoes = {}) {
  * Devolve uma função `ler(campo)` que já resolve a coluna e devolve texto.
  * Campo ausente na planilha → "".
  */
-export function leitorDeLinha(linha, mapa) {
+export function leitorDeLinha(linha, mapa, opcoes = {}) {
+  const { linhaInteira = false } = opcoes;
+  const dados = linha || [];
   return (campo) => {
     const indice = mapa?.[campo];
-    return indice >= 0 ? texto((linha || [])[indice]) : "";
+    if (!(indice >= 0)) return "";
+    const valor = dados[indice];
+    if (linhaInteira) return valor === null || valor === undefined ? "" : valor;
+    return texto(valor);
   };
 }
 

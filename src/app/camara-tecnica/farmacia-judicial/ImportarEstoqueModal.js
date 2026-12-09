@@ -22,18 +22,16 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { FileDown, Upload, X } from "lucide-react";
-import * as XLSX from "xlsx";
+import {
+  chaveCabecalho,
+  lerPlanilha,
+  leitorDeLinha,
+  mapearColunas,
+} from "@/lib/excel/planilha";
 import { analisarImportacaoEstoque, importarEstoque } from "./actions";
 import styles from "@/components/importacao/importacaoModal.module.css";
 
 /** Remove acentos, pontuação e caixa para comparar títulos de coluna. */
-const chave = (v) =>
-  String(v ?? "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, "");
-
 const CAMPOS = [
   { campo: "medicamento", apelidos: ["medicamento", "medicamentos", "nomedomedicamento", "produto"] },
   { campo: "mg", apelidos: ["mg", "dosagem", "concentracao", "concentracaomg"] },
@@ -46,7 +44,7 @@ const CAMPOS = [
 function mapearAjustes(cabecalho) {
   const mapa = new Map();
   cabecalho.forEach((titulo, indice) => {
-    const c = chave(titulo);
+    const c = chaveCabecalho(titulo);
     const m = c.match(/^ajuste(\d+)(data|justificativa|qtdinserida|quantidade|qtd)$/);
     if (!m) return;
     const numero = Number(m[1]);
@@ -60,15 +58,9 @@ function mapearAjustes(cabecalho) {
   return mapa;
 }
 
-function mapearColunas(cabecalho) {
-  const chaves = cabecalho.map(chave);
-  const mapa = {};
-  for (const { campo, apelidos } of CAMPOS) {
-    const indice = chaves.findIndex((c) => apelidos.includes(c));
-    mapa[campo] =
-      indice >= 0 ? indice : chaves.findIndex((c) => apelidos.some((a) => c === a || c.startsWith(a)));
-  }
-  return mapa;
+/** Mapa de colunas: apelido exato e, na falta dele, cabeçalho que comece com o apelido. */
+function mapearColunasDaFarmacia(cabecalho) {
+  return mapearColunas(cabecalho, CAMPOS, { buscaParcial: true, modoParcial: "prefixo" });
 }
 
 export default function ImportarEstoqueModal({ onFechar, onImportado }) {
@@ -98,16 +90,20 @@ export default function ImportarEstoqueModal({ onFechar, onImportado }) {
     setResultado(null);
     setNomeArquivo(arquivo.name);
     try {
-      const buffer = await arquivo.arrayBuffer();
-      const livro = XLSX.read(buffer, { type: "array", cellDates: true });
-      const folha = livro.Sheets[livro.SheetNames[0]];
-      const linhas = XLSX.utils.sheet_to_json(folha, { header: 1, blankrows: false, defval: "" });
+      // raw: true — datas de entrada/validade precisam chegar como serial ou
+      // Date, e valor/quantidade como número; o texto formatado da célula
+      // ("R$ 12.58", "8/24/26") não serve para o servidor.
+      const { cabecalho, linhas } = await lerPlanilha(arquivo, {
+        cellDates: true,
+        raw: true,
+        defval: "",
+      });
       if (!linhas.length) {
         setErro("A planilha está vazia.");
         return;
       }
-      const mapa = mapearColunas(linhas[0]);
-      const ajustesCols = mapearAjustes(linhas[0]);
+      const mapa = mapearColunasDaFarmacia(cabecalho);
+      const ajustesCols = mapearAjustes(cabecalho);
       if (mapa.medicamento < 0 || mapa.quantidade < 0) {
         setErro(
           "A primeira linha deve ter as colunas 'Medicamento' e 'QTD_MEDICAMENTO'.",
@@ -116,10 +112,13 @@ export default function ImportarEstoqueModal({ onFechar, onImportado }) {
       }
 
       const registros = [];
-      for (let i = 1; i < linhas.length; i += 1) {
+      for (let i = 0; i < linhas.length; i += 1) {
+        // Linha inteira: datas de ajuste e valores precisam chegar como vêm
+        // da planilha (serial/Date e número), não como texto formatado.
         const linha = linhas[i] || [];
-        const medicamento = String(linha[mapa.medicamento] ?? "").trim();
-        if (!medicamento && !String(linha[mapa.quantidade] ?? "").trim()) continue;
+        const ler = leitorDeLinha(linha, mapa, { linhaInteira: true });
+        const medicamento = String(ler("medicamento") ?? "").trim();
+        if (!medicamento && !String(ler("quantidade") ?? "").trim()) continue;
 
         const ajustes = [];
         for (const numero of [...ajustesCols.keys()].sort((a, b) => a - b)) {
@@ -134,12 +133,12 @@ export default function ImportarEstoqueModal({ onFechar, onImportado }) {
         }
 
         registros.push({
-          linha: i + 1,
+          linha: i + 2,
           medicamento,
-          mg: String(linha[mapa.mg] ?? "").trim(),
-          tipo: String(linha[mapa.tipo] ?? "").trim(),
-          quantidade: Number(String(linha[mapa.quantidade] ?? "").replace(",", ".")),
-          valorUnitario: Number(String(linha[mapa.valorUnitario] ?? "").replace(",", ".")) || null,
+          mg: String(ler("mg") ?? "").trim(),
+          tipo: String(ler("tipo") ?? "").trim(),
+          quantidade: Number(String(ler("quantidade") ?? "").replace(",", ".")),
+          valorUnitario: Number(String(ler("valorUnitario") ?? "").replace(",", ".")) || null,
           ajustes,
         });
       }

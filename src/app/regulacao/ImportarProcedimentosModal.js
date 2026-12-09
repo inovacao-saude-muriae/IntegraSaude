@@ -16,36 +16,23 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { FileDown, Upload, X } from "lucide-react";
-import * as XLSX from "xlsx";
+import {
+  lerPlanilha,
+  mapearColunas,
+  leitorDeLinha,
+  primeiraColunaAusente,
+} from "@/lib/excel/planilha";
 import {
   analisarImportacaoProcedimentos,
   importarProcedimentos,
 } from "./procedimentosImportacao";
 import styles from "@/components/importacao/importacaoModal.module.css";
 
-const chave = (v) =>
-  String(v ?? "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, "");
-
 const CAMPOS = [
   { campo: "nome", apelidos: ["nomedoprocedimento", "procedimento", "nome", "descricao"] },
   { campo: "valor", apelidos: ["valor", "valorr", "valorrs", "preco", "valorprocedimento"] },
   { campo: "exame", apelidos: ["exame", "tipodeexame", "tipodoexame", "categoria"] },
 ];
-
-function mapearColunas(cabecalho) {
-  const chaves = cabecalho.map(chave);
-  const mapa = {};
-  for (const { campo, apelidos } of CAMPOS) {
-    const indice = chaves.findIndex((c) => apelidos.includes(c));
-    mapa[campo] =
-      indice >= 0 ? indice : chaves.findIndex((c) => apelidos.some((a) => c.includes(a)));
-  }
-  return mapa;
-}
 
 export default function ImportarProcedimentosModal({ onFechar, onImportado }) {
   const [montado] = useState(() => typeof document !== "undefined");
@@ -76,20 +63,13 @@ export default function ImportarProcedimentosModal({ onFechar, onImportado }) {
     setAtualizarDivergentes(false);
     setNomeArquivo(arquivo.name);
     try {
-      const buffer = await arquivo.arrayBuffer();
-      const livro = XLSX.read(buffer, { type: "array" });
-      const folha = livro.Sheets[livro.SheetNames[0]];
-      const linhas = XLSX.utils.sheet_to_json(folha, {
-        header: 1,
-        blankrows: false,
-        raw: false,
-      });
+      const { cabecalho, linhas } = await lerPlanilha(arquivo);
       if (!linhas.length) {
         setErro("A planilha está vazia.");
         return;
       }
-      const mapa = mapearColunas(linhas[0]);
-      if (mapa.nome < 0 || mapa.valor < 0 || mapa.exame < 0) {
+      const mapa = mapearColunas(cabecalho, CAMPOS, { buscaParcial: true });
+      if (primeiraColunaAusente(mapa, ["nome", "valor", "exame"])) {
         setErro(
           "Não foi possível localizar as três colunas na primeira linha: " +
             "'Nome do Procedimento', 'Valor' e 'Exame'.",
@@ -98,13 +78,13 @@ export default function ImportarProcedimentosModal({ onFechar, onImportado }) {
       }
 
       const registros = [];
-      for (let i = 1; i < linhas.length; i += 1) {
-        const linha = linhas[i] || [];
-        const nome = String(linha[mapa.nome] ?? "").trim();
-        const valor = String(linha[mapa.valor] ?? "").trim();
-        const exame = String(linha[mapa.exame] ?? "").trim();
+      for (let i = 0; i < linhas.length; i += 1) {
+        const ler = leitorDeLinha(linhas[i], mapa);
+        const nome = ler("nome");
+        const valor = ler("valor");
+        const exame = ler("exame");
         if (!nome && !valor && !exame) continue;
-        registros.push({ linha: i + 1, nome, valor, exame });
+        registros.push({ linha: i + 2, nome, valor, exame });
       }
 
       if (!registros.length) {
