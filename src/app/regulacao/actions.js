@@ -21,6 +21,7 @@ import {
   gravarEnderecoTx,
 } from "@/lib/pessoa";
 import { gerarCpfProvisorio, isCpfProvisorio } from "@/lib/cpf";
+import { dataLocalDeInstante, intervaloDoAno } from "@/lib/datas/diaLocal";
 
 // Função auxiliar com fuso horário seguro para formatar DATE em DD/MM/YYYY
 function formatDateToBR(dateObjOrString) {
@@ -104,20 +105,16 @@ export async function getPedidosExames() {
 // REGRA DE DATA (única para todo o dashboard, para que taxa de liberação,
 // valores, fila, auditoria e tempo médio fiquem coerentes entre si):
 //   • o pedido pertence ao ano de PedidoExame.dataSolicitacao (data do pedido).
-// Janela em UTC [1º jan, 1º jan do ano seguinte), igual ao CCZ. Pedidos sem
-// dataSolicitacao ficam fora quando há filtro de ano.
+// Janela do ano no dia de Brasília: [1º jan 00:00 local, 1º jan seguinte),
+// fim EXCLUSIVO, igual ao resto do sistema. Pedidos sem dataSolicitacao ficam
+// fora quando há filtro de ano.
 export async function getPedidosDashboard(ano) {
   try {
     await requireAcessoModulo(MODULOS.REGULACAO);
     let where;
-    if (!(ano === null || ano === "todos")) {
-      const y = Number(ano) || new Date().getFullYear();
-      where = {
-        dataSolicitacao: {
-          gte: new Date(Date.UTC(y, 0, 1)),
-          lt: new Date(Date.UTC(y + 1, 0, 1)),
-        },
-      };
+    const janela = intervaloDoAno(ano);
+    if (janela) {
+      where = { dataSolicitacao: { gte: janela.de, lt: janela.ate } };
     }
     return { success: true, data: await buscarPedidosMapeados(where) };
   } catch (error) {
@@ -146,12 +143,9 @@ async function buscarPedidosMapeados(where) {
     });
 
     return data.map((item) => {
-      const dataLiberacaoStr = item.dataLiberacao
-        ? item.dataLiberacao.toISOString().split("T")[0]
-        : null;
-      const dataSolicitacaoRaw = item.dataSolicitacao
-        ? item.dataSolicitacao.toISOString().split("T")[0]
-        : "";
+      // Instante → dia de Brasília (toISOString trocava de dia após as 21h).
+      const dataLiberacaoStr = dataLocalDeInstante(item.dataLiberacao);
+      const dataSolicitacaoRaw = dataLocalDeInstante(item.dataSolicitacao) || "";
 
       const examName = item.procedimento?.tipoExame?.nome || "EXA";
       const prefix = examName.trim().substring(0, 3).toUpperCase();
@@ -207,9 +201,7 @@ async function buscarPedidosMapeados(where) {
         requestUbsId: item.ubsResponsavelId || "",
         justification: item.observacao || "",
         status: item.status,
-        communicationDate: item.dataComunicacao
-          ? item.dataComunicacao.toISOString().split("T")[0]
-          : "",
+        communicationDate: dataLocalDeInstante(item.dataComunicacao) || "",
         communicationStatus: item.statusComunicacao || "",
         quota: item.tipoCota || "",
         generalObservation: item.observacao || "",
