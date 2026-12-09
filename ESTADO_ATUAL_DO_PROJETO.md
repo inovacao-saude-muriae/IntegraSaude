@@ -1,16 +1,17 @@
 # ESTADO_ATUAL_DO_PROJETO
 
-Retrato do projeto no commit **`62e86d3`** (HEAD local = `origin/main`). Contexto geral em `CONTEXTO_INTEGRASAUDE.md`; regras em `AGENTS.md`.
+Retrato do projeto no commit **`5ada818`** (HEAD local = `origin/main`). Contexto geral em `CONTEXTO_INTEGRASAUDE.md`; regras em `AGENTS.md`.
 
 ## 1. Situação do Git
 - Repositório remoto: `origin` = `inovacao-saude-muriae/IntegraSaude` (GitHub).
-- **`main` e `origin/main` no mesmo commit (`62e86d3`): tudo enviado.** O push continua exigindo autorização do dono do projeto.
+- **`main` e `origin/main` no mesmo commit (`5ada818`): tudo enviado.** O push continua exigindo autorização do dono do projeto.
 - Árvore de trabalho limpa.
 - Arquivos ignorados e fora do repositório: `.env*`, `backups/`, `relatorios/`, `*.log`.
 
 ## 2. Últimas alterações (mais recentes primeiro)
 | Commit | Resumo |
 |---|---|
+| `5ada818` | **Etapa 2B, Lote 1**: `diaLocalParaUtc` compartilhado em `src/lib/datas/` (5 cópias) |
 | `62e86d3` | **Etapa 2A, Lote 3**: importação de Animais do CCZ no núcleo de planilhas |
 | `2bf3920` | **Etapa 2A, Lote 2**: Regulação e Câmara Técnica no núcleo de planilhas |
 | `7bb4856` | **Etapa 2A, Lote 1**: núcleo `src/lib/excel/planilha.js` + Gerenciamento |
@@ -79,6 +80,24 @@ Opções que reproduzem os comportamentos que já existiam: `cellDates`, `dateNF
 
 **11 modais migrados**, todos apontando também para o CSS único `src/components/importacao/importacaoModal.module.css`. A equivalência antes/depois foi conferida com as mesmas planilhas de teste, incluindo as reais de estoque e de entradas (60 linhas) — nenhuma diferença não justificada. Exportadores Excel (`relatorioGeralExcel.js`, `rotaExcel.js`, `regulacao/page.js`) e a exportação de inconsistências dos modais continuam usando o `xlsx` diretamente: **estão fora do escopo**.
 
+## 5-B. Etapa 2B — datas e fuso (em andamento)
+
+Núcleo em **`src/lib/datas/diaLocal.js`** com `diaLocalParaUtc(valor, limite)`, `FUSO_OFFSET_MS` e `UM_DIA_MS`, testado por `scripts/testes/lib-datas.mjs` (**34 OK / 0 FALHA**). `npm test` passou a rodar os dois testes de núcleo (`lib-excel.mjs` e `lib-datas.mjs`) antes das suítes VISS.
+
+**Lote 1 (`5ada818`)**: substituídas as **5 cópias com equivalência comprovada** — `regulacao/dashboard-gerencial`, `ccz/dashboard-gerencial`, `junta-reguladora/dashboard-gerencial`, `camara-tecnica/farmacia-judicial/dashboard-gerencial` e `camara-tecnica/processos/dashboard` (esta diferia só na grafia de `86400000`, equivalência confirmada em 189 combinações de entrada × limite). Deixadas intactas, por comportamentos diferentes: `farmacia-judicial/actions.js`, `processos/actions.js` (passa por `dataDoFormulario`), `diaLocalParaUtcPedido` da Junta e os três `diaLocalParaUtc` do CCZ apoiados em `dataOuNull`.
+
+### Pendência técnica: cálculo do fuso horário
+
+Registrada em `5ada818`, **não corrigida** — exige análise própria, porque mexer nela altera filtros sobre **registros históricos**.
+
+1. **Subtração em vez de soma**: as implementações montam a meia-noite UTC do dia e subtraem 3h, chegando a **21:00Z do dia anterior** — não ao instante de 00:00 local (que seria `03:00Z`). Um filtro "a partir de 05/01" começa, na prática, às 21:00 de 04/01 no horário de Brasília.
+2. **`limite: "fim"`** soma `24h − 1ms` ao resultado anterior, então o intervalo coberto fica deslocado em 3h nas duas pontas.
+3. **Datas inválidas não são validadas**: `2026-02-31` é aceito e o JavaScript normaliza para 03/03; `2026-13-01` gera `Invalid Date` e cai no `Number.isNaN` → `null`, o que mascara o erro do usuário em vez de avisá-lo.
+4. **Formatos**: só `AAAA-MM-DD` é aceito; `05/01/2026` devolve `null` sem mensagem.
+5. **Divergência entre as versões restantes**: a Farmácia Judicial **soma** o offset (`Date.UTC + FUSO`), enquanto as demais **subtraem** — as duas famílias não são equivalentes.
+
+Antes de qualquer correção: definir a semântica correta (dia local → instante UTC), verificar se os dados históricos foram gravados com a regra atual e decidir se o ajuste precisa de migração de dados ou de janela de transição. **Enquanto isso, o comportamento atual é o oficial.**
+
 ## 6. Decisões técnicas importantes
 - Banco de desenvolvimento sem dados reais; arquitetura definitiva autorizada.
 - **Modelo de acesso**: Módulo → Perfil → Serviço → Funcionalidade → Permissão; escopo explícito; vazio ≠ irrestrito; escopo só na Junta (grava `TODOS` nos demais).
@@ -98,7 +117,7 @@ Opções que reproduzem os comportamentos que já existiam: `cellDates`, `dateNF
 ## 7. Próximos passos recomendados
 1. ~~Commitar os documentos e enviar os commits locais~~ — feito: `main` = `origin/main` = `62e86d3`.
 2. Resolver as falhas da suíte de fiscalização do CCZ (item 1 de §5); a suíte de importação de pacientes está **33 OK / 0 FALHA**.
-3. Etapa 2B (separar `src/lib/datas/` e remover apelidos duplicados): **planejada, aguardando autorização**.
+3. Etapa 2B: **Lote 1 concluído** (`5ada818`). Lotes seguintes **planejados, aguardando autorização** — começam pelas 3 cópias do CCZ com `dataOuNull`, depois as duas famílias divergentes (Farmácia e Processos), e a formatação em componentes de cliente por último.
 4. Definir se `movimentacoes/documentos/acompanhamento` serão construídas ou removidas do catálogo.
 5. Preparar pipeline de deploy na VPS (Node + PostgreSQL + processo gerenciado + proxy reverso HTTPS) e rotina de backup (`INSTALACAO_E_DEPLOY.md`).
 6. Considerar framework de testes automatizados com banco de teste isolado.
