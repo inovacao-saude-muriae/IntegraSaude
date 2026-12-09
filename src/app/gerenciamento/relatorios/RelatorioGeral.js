@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import IdentificacaoPaciente from "@/components/IdentificacaoPaciente";
 import Pagination from "@/components/Pagination";
+import { dataLocalBrDeInstante } from "@/lib/datas/diaLocal";
 import { gerarPdfRelatorioGeral } from "./relatorioGeralPdf";
 import {
   exportarAuditoriaExcel,
@@ -39,11 +40,17 @@ const NOME_MODULO = {
   CCZ: "CCZ",
 };
 
-const dataBr = (v) => (v ? new Date(v).toLocaleDateString("pt-BR") : "—");
-const dataHoraBr = (v) =>
-  v
-    ? new Date(v).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })
-    : "—";
+// Datas sempre no dia de Brasília — a mesma convenção do servidor.
+const dataBr = (v) => dataLocalBrDeInstante(v) || "—";
+const dataHoraBr = (v) => {
+  const d = v ? new Date(v) : null;
+  if (!d || Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleString("pt-BR", {
+    dateStyle: "short",
+    timeStyle: "short",
+    timeZone: "America/Sao_Paulo",
+  });
+};
 const valor = (v) => (v === null || v === undefined || v === "" ? "—" : v);
 const moeda = (v) =>
   v === null || v === undefined

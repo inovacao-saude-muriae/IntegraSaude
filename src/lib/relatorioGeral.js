@@ -14,18 +14,15 @@
 
 import { prisma } from "@/lib/prisma";
 import { MODULOS, usuarioTemPermissao } from "@/lib/permissions";
+import { dataLocalBrDeInstante, intervaloDePeriodo } from "@/lib/datas/diaLocal";
 
 const MAX_POR_MODULO = 200; // teto por consulta; a UI sinaliza quando truncar
 const MAX_TIMELINE = 400;
 
 const iso = (v) => (v ? new Date(v).toISOString() : null);
 
-const dataBr = (v) => {
-  if (!v) return "";
-  const d = new Date(v);
-  if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
-};
+// Data (instante) no dia de Brasília — mesma convenção de todo o sistema.
+const dataBr = (v) => dataLocalBrDeInstante(v);
 
 const textoDataHora = (v) => {
   if (!v) return "";
@@ -996,6 +993,9 @@ export async function consultarAuditoriaPessoa({
   const pagina = Math.max(1, Number(page) || 1);
   const tamanho = Math.min(100, Math.max(5, Number(limit) || 20));
 
+  // Período da auditoria: início inclusivo e fim EXCLUSIVO, no dia de Brasília.
+  const { de: auditoriaDe, ate: auditoriaAte } = intervaloDePeriodo(dataInicio, dataFim);
+
   const where = {
     AND: [
       {
@@ -1019,11 +1019,15 @@ export async function consultarAuditoriaPessoa({
             },
           ]
         : []),
-      ...(dataInicio
-        ? [{ createdAt: { gte: new Date(`${dataInicio}T00:00:00-03:00`) } }]
-        : []),
-      ...(dataFim
-        ? [{ createdAt: { lte: new Date(`${dataFim}T23:59:59-03:00`) } }]
+      ...(auditoriaDe || auditoriaAte
+        ? [
+            {
+              createdAt: {
+                ...(auditoriaDe ? { gte: auditoriaDe } : {}),
+                ...(auditoriaAte ? { lt: auditoriaAte } : {}),
+              },
+            },
+          ]
         : []),
     ],
   };

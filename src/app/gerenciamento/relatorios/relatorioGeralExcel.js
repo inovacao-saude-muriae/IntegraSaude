@@ -5,8 +5,10 @@
 // servidor devolveu os dados, isto é, com permissão de exportar auditoria).
 
 import * as XLSX from "xlsx";
+import { dataLocalBrDeInstante } from "@/lib/datas/diaLocal";
 
-const dataBr = (v) => (v ? new Date(v).toLocaleDateString("pt-BR") : "");
+// Data no dia de Brasília (mesma convenção do sistema).
+const dataBr = (v) => dataLocalBrDeInstante(v);
 
 const dataHoraBr = (v) =>
   v ? new Date(v).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "";
