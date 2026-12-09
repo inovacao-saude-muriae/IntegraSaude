@@ -1,16 +1,19 @@
 # ESTADO_ATUAL_DO_PROJETO
 
-Retrato do projeto no commit **`8c7825b`** (HEAD local de `main`). Contexto geral em `CONTEXTO_INTEGRASAUDE.md`; regras em `AGENTS.md`.
+Retrato do projeto no commit **`62e86d3`** (HEAD local = `origin/main`). Contexto geral em `CONTEXTO_INTEGRASAUDE.md`; regras em `AGENTS.md`.
 
 ## 1. Situação do Git
 - Repositório remoto: `origin` = `inovacao-saude-muriae/IntegraSaude` (GitHub).
-- **`main` está 31 commits à frente de `origin/main`: nada disso foi enviado.** O push exige autorização do dono do projeto.
-- Árvore de trabalho limpa na data desta documentação (apenas os 5 documentos novos, que devem ser commitados).
+- **`main` e `origin/main` no mesmo commit (`62e86d3`): tudo enviado.** O push continua exigindo autorização do dono do projeto.
+- Árvore de trabalho limpa.
 - Arquivos ignorados e fora do repositório: `.env*`, `backups/`, `relatorios/`, `*.log`.
 
 ## 2. Últimas alterações (mais recentes primeiro)
 | Commit | Resumo |
 |---|---|
+| `62e86d3` | **Etapa 2A, Lote 3**: importação de Animais do CCZ no núcleo de planilhas |
+| `2bf3920` | **Etapa 2A, Lote 2**: Regulação e Câmara Técnica no núcleo de planilhas |
+| `7bb4856` | **Etapa 2A, Lote 1**: núcleo `src/lib/excel/planilha.js` + Gerenciamento |
 | `8c7825b` | **Administrador Técnico com login institucional, sem CPF** (ver §3) |
 | `a9a82c8` | Bootstrap: administrador inicial recebe vínculo explícito em cada módulo |
 | `f847f1d` | Bootstrap usa as credenciais já configuradas |
@@ -51,7 +54,7 @@ Retrato do projeto no commit **`8c7825b`** (HEAD local de `main`). Contexto gera
 - **Escopo por UBS (Regulação)**: preparado, não ativo.
 
 ## 5. Erros conhecidos e pendências
-1. Suíte `scripts/viss-ccz-ficha-fiscalizacao.mjs`: **falha em investigação**. Executada em 09/12 contra o banco de desenvolvimento (commit `42e86f0`), falhou nos passos 17 (consulta lista as fiscalizações), 19 (filtro por zoonose fiscalizada), 21 (detalhe exibe a zoonose fiscalizada), 22 (detalhe identificado como Ficha de Fiscalização) e no passo que aciona o botão "Gerar PDF" (timeout de 30s — a tela de detalhe não abriu). Nenhum arquivo do CCZ foi alterado na ocasião (só o import de CSS do `ImportarAnimaisModal.js`), o que sugere **massa de dados ausente no banco de dev**, não regressão de código. **Pendente de investigação.**
+1. Suíte `scripts/viss-ccz-ficha-fiscalizacao.mjs`: **falha em investigação, pré-existente**. Executada em 09/12 contra o banco de desenvolvimento, falha em **10 passos**: 9 (fiscalização gravada em tabela própria), 10 (zoonose livre armazenada no banco), 11 (novo registro nasce Em acompanhamento), 12 (responsável gravado a partir da sessão), 13 (vínculo com o animal e snapshot do tutor), 14 (duas fiscalizações com zoonoses diferentes), 17 (consulta lista as fiscalizações), 19 (filtro por zoonose fiscalizada), 21 (detalhe exibe a zoonose fiscalizada) e 22 (detalhe identificado como Ficha de Fiscalização); o botão "Gerar PDF" estoura o timeout de 30s porque a tela de detalhe não abre. **Nenhum arquivo do CCZ foi alterado nas ocasiões em que falhou**, e a suíte rodada com e sem o Lote 3 da Etapa 2A apresenta **exatamente as mesmas 10 falhas** — não é regressão das refatorações. A hipótese mais provável é **massa de dados ausente no banco de dev**. **Pendente de investigação.**
 2. Suíte `scripts/viss-pacientes-importacao.mjs`: **33 OK / 0 FALHA** (executada em 09/12, commit `42e86f0`). O seletor do botão foi corrigido de `Importar Excel` para `Importar Pacientes`, acompanhando a renomeação dos rótulos.
 3. 2 registros legados com situação "INATIVO" fora do padrão.
 4. Regularizar uma conta de usuário de teste (CPF final 028) cujo reset aguarda autorização. **Não resetar sem pedido.**
@@ -61,6 +64,20 @@ Retrato do projeto no commit **`8c7825b`** (HEAD local de `main`). Contexto gera
 8. Medicamentos fictícios com vínculo que a suíte não consegue remover.
 9. `npm test` existe e roda as duas suítes VISS em sequência.
 10. A senha do `.env.local` (`GESTOR_SENHA`) pode **não** ser a atual; se for necessário acessar, usar a redefinição segura.
+
+## 5-A. Etapa 2A — leitura de planilhas centralizada (concluída)
+
+Núcleo único em **`src/lib/excel/planilha.js`**, com teste próprio em `scripts/testes/lib-excel.mjs` (**28 OK / 0 FALHA**, sem banco nem navegador). Ele faz só quatro coisas: lê o arquivo (`lerPlanilha`), normaliza o cabeçalho (`chaveCabecalho`), descobre a coluna de cada campo (`mapearColunas`) e converte a célula (`texto`, `numero`, `leitorDeLinha`, `primeiraColunaAusente`). **Não classifica linha, não decide obrigatoriedade, não detecta duplicidade e não conhece regra de módulo** — cada importação continua dona da sua regra.
+
+Opções que reproduzem os comportamentos que já existiam: `cellDates`, `dateNF`, `raw`, `blankrows`, `defval`; `buscaParcial` com `modoParcial: "contem"` (padrão) ou `"prefixo"` (Farmácia Judicial); e `linhaInteira` no `leitorDeLinha`, para quem precisa de serial de data e número de verdade (Pedidos, Estoque, Entradas, Animais).
+
+| Lote | Commit | Importações migradas |
+|---|---|---|
+| 1 | `7bb4856` | UBS, Médicos, Medicamentos, Serviços e Especialidades, Pacientes |
+| 2 | `2bf3920` | Regulação (Pedidos, Procedimentos), Processos (Catálogo), Farmácia Judicial (Estoque, Entradas) |
+| 3 | `62e86d3` | CCZ (Animais) |
+
+**11 modais migrados**, todos apontando também para o CSS único `src/components/importacao/importacaoModal.module.css`. A equivalência antes/depois foi conferida com as mesmas planilhas de teste, incluindo as reais de estoque e de entradas (60 linhas) — nenhuma diferença não justificada. Exportadores Excel (`relatorioGeralExcel.js`, `rotaExcel.js`, `regulacao/page.js`) e a exportação de inconsistências dos modais continuam usando o `xlsx` diretamente: **estão fora do escopo**.
 
 ## 6. Decisões técnicas importantes
 - Banco de desenvolvimento sem dados reais; arquitetura definitiva autorizada.
@@ -79,8 +96,9 @@ Retrato do projeto no commit **`8c7825b`** (HEAD local de `main`). Contexto gera
 - Input de arquivo oculto: usar o padrão já existente (a regra `.field input` sobrescreve estilos simples).
 
 ## 7. Próximos passos recomendados
-1. Commitar estes 5 documentos e, **com autorização**, fazer `git push` dos commits locais.
-2. Resolver as falhas das suítes de fiscalização e importação de pacientes.
-3. Definir se `movimentacoes/documentos/acompanhamento` serão construídas ou removidas do catálogo.
-4. Preparar pipeline de deploy na VPS (Node + PostgreSQL + processo gerenciado + proxy reverso HTTPS) e rotina de backup (`INSTALACAO_E_DEPLOY.md`).
-5. Considerar framework de testes automatizados com banco de teste isolado.
+1. ~~Commitar os documentos e enviar os commits locais~~ — feito: `main` = `origin/main` = `62e86d3`.
+2. Resolver as falhas da suíte de fiscalização do CCZ (item 1 de §5); a suíte de importação de pacientes está **33 OK / 0 FALHA**.
+3. Etapa 2B (separar `src/lib/datas/` e remover apelidos duplicados): **planejada, aguardando autorização**.
+4. Definir se `movimentacoes/documentos/acompanhamento` serão construídas ou removidas do catálogo.
+5. Preparar pipeline de deploy na VPS (Node + PostgreSQL + processo gerenciado + proxy reverso HTTPS) e rotina de backup (`INSTALACAO_E_DEPLOY.md`).
+6. Considerar framework de testes automatizados com banco de teste isolado.
