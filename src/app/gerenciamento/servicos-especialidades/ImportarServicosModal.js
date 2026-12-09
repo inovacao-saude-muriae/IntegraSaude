@@ -19,19 +19,17 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { FileDown, Upload, X } from "lucide-react";
-import * as XLSX from "xlsx";
+import {
+  lerPlanilha,
+  mapearColunas,
+  leitorDeLinha,
+  primeiraColunaAusente,
+} from "@/lib/excel/planilha";
 import {
   analisarImportacaoServicos,
   importarServicos,
 } from "./servicosImportacao";
 import styles from "@/components/importacao/importacaoModal.module.css";
-
-const chave = (v) =>
-  String(v ?? "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, "");
 
 const CAMPOS = [
   {
@@ -43,17 +41,6 @@ const CAMPOS = [
     apelidos: ["especialidade", "especialidades", "nomedespecialidade"],
   },
 ];
-
-function mapearColunas(cabecalho) {
-  const chaves = cabecalho.map(chave);
-  const mapa = {};
-  for (const { campo, apelidos } of CAMPOS) {
-    const indice = chaves.findIndex((c) => apelidos.includes(c));
-    mapa[campo] =
-      indice >= 0 ? indice : chaves.findIndex((c) => apelidos.some((a) => c.includes(a)));
-  }
-  return mapa;
-}
 
 export default function ImportarServicosModal({ onFechar, onImportado }) {
   const [montado] = useState(() => typeof document !== "undefined");
@@ -82,20 +69,13 @@ export default function ImportarServicosModal({ onFechar, onImportado }) {
     setResultado(null);
     setNomeArquivo(arquivo.name);
     try {
-      const buffer = await arquivo.arrayBuffer();
-      const livro = XLSX.read(buffer, { type: "array" });
-      const folha = livro.Sheets[livro.SheetNames[0]];
-      const linhas = XLSX.utils.sheet_to_json(folha, {
-        header: 1,
-        blankrows: false,
-        raw: false,
-      });
+      const { cabecalho, linhas } = await lerPlanilha(arquivo);
       if (!linhas.length) {
         setErro("A planilha está vazia.");
         return;
       }
-      const mapa = mapearColunas(linhas[0]);
-      if (mapa.servico < 0) {
+      const mapa = mapearColunas(cabecalho, CAMPOS, { buscaParcial: true });
+      if (primeiraColunaAusente(mapa, ["servico"])) {
         setErro(
           "Não foi possível localizar a coluna 'Serviço' na primeira linha da planilha.",
         );
@@ -103,15 +83,12 @@ export default function ImportarServicosModal({ onFechar, onImportado }) {
       }
 
       const registros = [];
-      for (let i = 1; i < linhas.length; i += 1) {
-        const linha = linhas[i] || [];
-        const servico = String(linha[mapa.servico] ?? "").trim();
-        const especialidade =
-          mapa.especialidade >= 0
-            ? String(linha[mapa.especialidade] ?? "").trim()
-            : "";
+      for (let i = 0; i < linhas.length; i += 1) {
+        const ler = leitorDeLinha(linhas[i], mapa);
+        const servico = ler("servico");
+        const especialidade = ler("especialidade");
         if (!servico && !especialidade) continue;
-        registros.push({ linha: i + 1, servico, especialidade });
+        registros.push({ linha: i + 2, servico, especialidade });
       }
 
       if (!registros.length) {

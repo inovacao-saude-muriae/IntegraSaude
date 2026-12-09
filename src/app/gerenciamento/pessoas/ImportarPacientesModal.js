@@ -21,19 +21,18 @@ import { createPortal } from "react-dom";
 import { FileDown, Upload, X } from "lucide-react";
 import * as XLSX from "xlsx";
 import {
+  lerPlanilha,
+  mapearColunas,
+  leitorDeLinha,
+  primeiraColunaAusente,
+} from "@/lib/excel/planilha";
+import {
   analisarImportacaoPessoas,
   importarPessoas,
 } from "./pessoasImportacao";
 import styles from "@/components/importacao/importacaoModal.module.css";
 
 /** Remove acentos, pontuação e caixa para comparar títulos de coluna. */
-const chave = (v) =>
-  String(v ?? "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, "");
-
 const CAMPOS = [
   { campo: "nomeCompleto", apelidos: ["nomecompleto", "nome", "nomepaciente", "paciente"] },
   { campo: "cns", apelidos: ["cns", "cartaosns", "cartaonacionaldesaude", "cartaoSUS".toLowerCase()] },
@@ -63,24 +62,6 @@ const CAMPOS = [
   },
 ];
 
-/** Descobre a coluna de cada campo, aceitando variações de escrita. */
-function mapearColunas(cabecalho) {
-  const chaves = cabecalho.map(chave);
-  const mapa = {};
-  for (const { campo, apelidos } of CAMPOS) {
-    const indice = chaves.findIndex((c) => apelidos.includes(c));
-    mapa[campo] = indice;
-  }
-  return mapa;
-}
-
-/** Célula → texto, preservando zeros à esquerda de CPF/CNS/número. */
-function texto(valor) {
-  if (valor === null || valor === undefined) return "";
-  if (valor instanceof Date) return valor.toISOString().slice(0, 10);
-  return String(valor).trim();
-}
-
 export default function ImportarPacientesModal({ onFechar, onImportado }) {
   const [montado] = useState(() => typeof document !== "undefined");
   const [nomeArquivo, setNomeArquivo] = useState("");
@@ -108,33 +89,27 @@ export default function ImportarPacientesModal({ onFechar, onImportado }) {
     setResultado(null);
     setNomeArquivo(arquivo.name);
     try {
-      const buffer = await arquivo.arrayBuffer();
       // raw: false preserva o texto da célula (zeros à esquerda de CPF/CNS).
-      const livro = XLSX.read(buffer, { type: "array", cellDates: true });
-      const folha = livro.Sheets[livro.SheetNames[0]];
-      const linhas = XLSX.utils.sheet_to_json(folha, {
-        header: 1,
-        blankrows: false,
-        raw: false,
+      const { cabecalho, linhas } = await lerPlanilha(arquivo, {
+        cellDates: true,
         dateNF: "dd/mm/yyyy",
       });
       if (!linhas.length) {
         setErro("A planilha está vazia.");
         return;
       }
-      const mapa = mapearColunas(linhas[0]);
+      const mapa = mapearColunas(cabecalho, CAMPOS);
       // Somente o CPF é obrigatório: sem essa coluna não há como identificar.
-      if (mapa.cpf < 0) {
+      if (primeiraColunaAusente(mapa, ["cpf"])) {
         setErro("Não foi possível localizar a coluna 'CPF' na primeira linha da planilha.");
         return;
       }
 
       const registros = [];
-      for (let i = 1; i < linhas.length; i += 1) {
-        const linha = linhas[i] || [];
-        const ler = (campo) => (mapa[campo] >= 0 ? texto(linha[mapa[campo]]) : "");
+      for (let i = 0; i < linhas.length; i += 1) {
+        const ler = leitorDeLinha(linhas[i], mapa);
         const registro = {
-          linha: i + 1,
+          linha: i + 2,
           nomeCompleto: ler("nomeCompleto"),
           cns: ler("cns"),
           telefone: ler("telefone"),

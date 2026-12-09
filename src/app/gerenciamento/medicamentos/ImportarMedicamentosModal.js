@@ -15,38 +15,25 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { FileDown, Upload, X } from "lucide-react";
-import * as XLSX from "xlsx";
+import {
+  lerPlanilha,
+  mapearColunas,
+  leitorDeLinha,
+  primeiraColunaAusente,
+} from "@/lib/excel/planilha";
 import {
   analisarImportacaoMedicamentos,
   importarMedicamentos,
 } from "./medicamentosImportacao";
 import styles from "@/components/importacao/importacaoModal.module.css";
 
-const chave = (v) =>
-  String(v ?? "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, "");
-
 const CAMPOS = [
   { campo: "nome", apelidos: ["medicamento", "nomemedicamento", "nomedomedicamento", "nome", "produto"] },
   { campo: "concentracao", apelidos: ["concentracao", "dosagem", "concentracaodosagem"] },
   { campo: "tipo", apelidos: ["tipo", "tipomedicamento", "formafarmaceutica", "apresentacao"] },
   // Coluna opcional: se existir, o volume do frasco já entra preenchido.
-  { campo: "volumeFrascoMl", apelidos: ["volumedofrascoml", "volumedofrasco", "volumefrasco", "volumeml", "volume"], opcional: true },
+  { campo: "volumeFrascoMl", apelidos: ["volumedofrascoml", "volumedofrasco", "volumefrasco", "volumeml", "volume"] },
 ];
-
-function mapearColunas(cabecalho) {
-  const chaves = cabecalho.map(chave);
-  const mapa = {};
-  for (const { campo, apelidos } of CAMPOS) {
-    const indice = chaves.findIndex((c) => apelidos.includes(c));
-    mapa[campo] =
-      indice >= 0 ? indice : chaves.findIndex((c) => apelidos.some((a) => c.includes(a)));
-  }
-  return mapa;
-}
 
 export default function ImportarMedicamentosModal({ onFechar, onImportado }) {
   const [montado] = useState(() => typeof document !== "undefined");
@@ -75,20 +62,13 @@ export default function ImportarMedicamentosModal({ onFechar, onImportado }) {
     setResultado(null);
     setNomeArquivo(arquivo.name);
     try {
-      const buffer = await arquivo.arrayBuffer();
-      const livro = XLSX.read(buffer, { type: "array", cellDates: false });
-      const folha = livro.Sheets[livro.SheetNames[0]];
-      const linhas = XLSX.utils.sheet_to_json(folha, {
-        header: 1,
-        blankrows: false,
-        raw: false,
-      });
+      const { cabecalho, linhas } = await lerPlanilha(arquivo);
       if (!linhas.length) {
         setErro("A planilha está vazia.");
         return;
       }
-      const mapa = mapearColunas(linhas[0]);
-      if (mapa.nome < 0 || mapa.concentracao < 0 || mapa.tipo < 0) {
+      const mapa = mapearColunas(cabecalho, CAMPOS, { buscaParcial: true });
+      if (primeiraColunaAusente(mapa, ["nome", "concentracao", "tipo"])) {
         setErro(
           "Não foi possível localizar as três colunas na primeira linha: " +
             "'Medicamento', 'Concentração' e 'Tipo'.",
@@ -97,16 +77,15 @@ export default function ImportarMedicamentosModal({ onFechar, onImportado }) {
       }
 
       const registros = [];
-      for (let i = 1; i < linhas.length; i += 1) {
-        const linha = linhas[i] || [];
-        const ler = (indice) => (indice >= 0 ? String(linha[indice] ?? "").trim() : "");
-        const nome = ler(mapa.nome);
-        const concentracao = ler(mapa.concentracao);
-        const tipo = ler(mapa.tipo);
-        const volumeFrascoMl = ler(mapa.volumeFrascoMl);
+      for (let i = 0; i < linhas.length; i += 1) {
+        const ler = leitorDeLinha(linhas[i], mapa);
+        const nome = ler("nome");
+        const concentracao = ler("concentracao");
+        const tipo = ler("tipo");
+        const volumeFrascoMl = ler("volumeFrascoMl");
         if (!nome && !concentracao && !tipo) continue;
         registros.push({
-          linha: i + 1,
+          linha: i + 2,
           nome,
           concentracao,
           tipo,

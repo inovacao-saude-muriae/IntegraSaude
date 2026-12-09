@@ -18,7 +18,12 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { FileDown, Upload, X } from "lucide-react";
-import * as XLSX from "xlsx";
+import {
+  lerPlanilha,
+  mapearColunas,
+  leitorDeLinha,
+  primeiraColunaAusente,
+} from "@/lib/excel/planilha";
 import {
   analisarImportacaoMedicos,
   importarMedicos,
@@ -26,13 +31,6 @@ import {
 import styles from "@/components/importacao/importacaoModal.module.css";
 
 /** Remove acentos, pontuação e caixa para comparar títulos de coluna. */
-const chave = (v) =>
-  String(v ?? "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, "");
-
 const CAMPOS = [
   { campo: "nome", apelidos: ["nomedoprofissional", "nome", "nomecompleto", "profissional", "medico"] },
   { campo: "crm", apelidos: ["crmmg", "crm", "crmuf", "numerocrm"] },
@@ -40,19 +38,6 @@ const CAMPOS = [
 ];
 
 /** Descobre a coluna de cada campo, aceitando variações de escrita. */
-function mapearColunas(cabecalho) {
-  const chaves = cabecalho.map(chave);
-  const mapa = {};
-  for (const { campo, apelidos } of CAMPOS) {
-    const indice = chaves.findIndex((c) => apelidos.includes(c));
-    mapa[campo] =
-      indice >= 0
-        ? indice
-        : chaves.findIndex((c) => apelidos.some((a) => c.includes(a)));
-  }
-  return mapa;
-}
-
 /**
  * CRM + UF a partir do texto da célula: "12345", "12345/MG", "CRM 12345",
  * "CRM-MG 12345". A UF só é reconhecida como palavra isolada.
@@ -100,16 +85,13 @@ export default function ImportarMedicosModal({ onFechar, onImportado }) {
     setResultado(null);
     setNomeArquivo(arquivo.name);
     try {
-      const buffer = await arquivo.arrayBuffer();
-      const livro = XLSX.read(buffer, { type: "array" });
-      const folha = livro.Sheets[livro.SheetNames[0]];
-      const linhas = XLSX.utils.sheet_to_json(folha, { header: 1, blankrows: false });
+      const { cabecalho, linhas } = await lerPlanilha(arquivo);
       if (!linhas.length) {
         setErro("A planilha está vazia.");
         return;
       }
-      const mapa = mapearColunas(linhas[0]);
-      if (mapa.nome < 0) {
+      const mapa = mapearColunas(cabecalho, CAMPOS, { buscaParcial: true });
+      if (primeiraColunaAusente(mapa, ["nome"])) {
         setErro(
           "Não foi possível localizar a coluna 'Nome do Profissional' na primeira linha da planilha.",
         );
@@ -117,21 +99,17 @@ export default function ImportarMedicosModal({ onFechar, onImportado }) {
       }
 
       const registros = [];
-      for (let i = 1; i < linhas.length; i += 1) {
-        const linha = linhas[i] || [];
-        const nome = String(linha[mapa.nome] ?? "").trim();
+      for (let i = 0; i < linhas.length; i += 1) {
+        const ler = leitorDeLinha(linhas[i], mapa);
+        const nome = ler("nome");
         // Coluna de CRM ausente na planilha: o campo entra em branco.
-        const crmBruto =
-          mapa.crm >= 0 ? String(linha[mapa.crm] ?? "").trim() : "";
-        const especialidade =
-          mapa.especialidade >= 0
-            ? String(linha[mapa.especialidade] ?? "").trim()
-            : "";
+        const crmBruto = ler("crm");
+        const especialidade = ler("especialidade");
         if (!nome && !crmBruto && !especialidade) continue;
         const { crm, uf } = interpretarCrm(crmBruto);
         // Sem CRM não há UF (ela acompanha o número do conselho).
         registros.push({
-          linha: i + 1,
+          linha: i + 2,
           nome,
           crm,
           uf: crm ? uf || "MG" : "",
