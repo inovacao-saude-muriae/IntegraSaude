@@ -1,6 +1,10 @@
-/* Dashboard Gerencial da Regulação — mesmo padrão visual dos dashboards de
-   Processos Judiciais e Farmácia Judicial (container único, cards, painéis,
-   filtros em uma linha e ações à direita na segunda linha). */
+/* Dashboard Gerencial — ESTILO COMPARTILHADO.
+
+   Fonte única do desenho dos dashboards gerenciais de Regulação, CCZ, Junta
+   Reguladora e Farmácia Judicial (container único, cards, painéis, filtros em
+   uma linha e ações à direita na segunda linha). Não é exclusivo de um módulo:
+   os quatro dashboards importam este arquivo e nenhum mantém cópia local.
+   Regra: alteração aqui afeta as quatro telas — valide todas antes de commitar. */
 
 .container {
   display: flex;

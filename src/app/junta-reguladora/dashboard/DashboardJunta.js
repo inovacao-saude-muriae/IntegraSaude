@@ -10,7 +10,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Filter, Loader2, SearchX } from "lucide-react";
-import styles from "./DashboardJunta.module.css";
+import styles from "@/components/DashboardGerencial.module.css";
 import { obterDashboardJunta, obterFiltrosDashboardJunta } from "./actions";
 
 const FILTROS_VAZIOS = {

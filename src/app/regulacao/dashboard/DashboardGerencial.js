@@ -11,7 +11,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Filter, Loader2 } from "lucide-react";
-import styles from "./DashboardGerencial.module.css";
+import styles from "@/components/DashboardGerencial.module.css";
 import { obterDashboardGerencial, obterFiltrosDashboardRegulacao } from "./actions";
 
 const FILTROS_VAZIOS = {
