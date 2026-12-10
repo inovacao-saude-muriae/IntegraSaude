@@ -60,11 +60,35 @@
   grid-column: span 2;
 }
 
+/* Dashboard da Farmácia: três filtros simples na primeira linha e os dois
+   períodos na segunda, cada um com a metade da largura. O período precisa de
+   19.25rem para os dois inputs de data nativos (8.5rem cada) mais o "até" e os
+   gaps; antes ele dividia a linha com os selects e os inputs encolhiam até
+   cortar a data ou vazar da viewport. */
 .gridFiltrosFarmacia {
   display: grid;
-  grid-template-columns: minmax(16rem, 2fr) minmax(11rem, 1.3fr) minmax(8rem, 1fr) minmax(16rem, 2fr);
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 0.875rem;
   align-items: end;
+}
+
+.gridFiltrosFarmacia > .campoFiltro {
+  grid-column: span 2;
+}
+
+.gridFiltrosFarmacia > .campoPeriodo {
+  grid-column: span 3;
+  min-width: 0;
+}
+
+.gridFiltrosFarmacia > .campoPeriodo .periodo {
+  min-width: 0;
+}
+
+/* min-width 8.5rem: abaixo disso o input date nativo corta dia, mês ou ano. */
+.gridFiltrosFarmacia > .campoPeriodo .periodo input {
+  flex: 1 1 8.5rem;
+  min-width: 8.5rem;
 }
 
 .gridFiltrosJunta {
@@ -706,6 +730,13 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .gridFiltros > .campoPeriodo {
+    grid-column: span 1;
+  }
+  .gridFiltrosFarmacia {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .gridFiltrosFarmacia > .campoFiltro,
+  .gridFiltrosFarmacia > .campoPeriodo {
     grid-column: span 1;
   }
   .acoesFiltros {
