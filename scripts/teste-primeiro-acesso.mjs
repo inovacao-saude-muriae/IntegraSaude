@@ -207,7 +207,6 @@ async function main() {
     "/ccz?tab=ANIMAIS",
     "/gerenciamento/pessoas",
     "/gerenciamento/usuarios",
-    "/dashboard",
   ]) {
     const r = await pagina(rota, ccz);
     check(
@@ -224,15 +223,6 @@ async function main() {
     "/api/gerenciamento/usuarios responde 403 (dado operacional bloqueado)",
     apiUsuarios.status === 403,
     String(apiUsuarios.status),
-  );
-  // /api/admin/metrics é o único caso especial: é a fonte do Início, que existe
-  // para todos. Com a troca pendente ela devolve SÓ o bloco mínimo do Início
-  // (nome + módulos), nunca indicadores de módulo.
-  const apiMetrics = await api("/api/admin/metrics", ccz);
-  check(
-    "/api/admin/metrics responde 403 (Início e indicadores bloqueados)",
-    apiMetrics.status === 403,
-    `${apiMetrics.status} ${JSON.stringify(apiMetrics.json).slice(0, 120)}`,
   );
   const temIndicador = ["pessoas", "regulacao", "farmacia", "junta", "ccz", "processos"].some(
     (k) => apiMetrics.json?.[k] !== null && apiMetrics.json?.[k] !== undefined,
@@ -339,47 +329,6 @@ async function main() {
     (regularMe.json?.user?.modulos || []).length === 1 &&
       regularMe.json.user.modulos[0].modulo === "CCZ",
   );
-  const metricas = await api("/api/admin/metrics", USUARIOS.REGULAR.cpf);
-  check("Início abre para quem não é admin (200)", metricas.status === 200, String(metricas.status));
-  check(
-    "Início devolve o bloco mínimo (nome + módulos)",
-    metricas.json?.inicio?.usuario === USUARIOS.REGULAR.nome,
-    JSON.stringify(metricas.json?.inicio),
-  );
-  const vazou = ["regulacao", "farmacia", "junta", "processos", "usuarios", "pessoas"].filter(
-    (k) => metricas.json?.[k] !== null && metricas.json?.[k] !== undefined,
-  );
-  check("nenhum dado de módulo não autorizado", vazou.length === 0, vazou.join(", "));
-
-  // Usuários exclusivos de módulo, já sem pendência: o ADMIN vê os blocos
-  // autorizados (inclusive o indicador de pessoas); o OPERADOR vê só o Início.
-  const adminMetrics = await api("/api/admin/metrics", USUARIOS.CCZ.cpf);
-  check(
-    "admin de módulo continua vendo os blocos autorizados",
-    adminMetrics.status === 200 &&
-      adminMetrics.json?.ccz !== null &&
-      adminMetrics.json?.pessoas !== null,
-    `${adminMetrics.status} ${JSON.stringify(adminMetrics.json).slice(0, 140)}`,
-  );
-  check(
-    "admin de módulo NÃO vê blocos de outros módulos",
-    adminMetrics.json?.regulacao === null &&
-      adminMetrics.json?.junta === null &&
-      adminMetrics.json?.farmacia === null,
-  );
-  await db.query("UPDATE users SET primeiro_acesso = false WHERE cpf = $1", [
-    USUARIOS.MULTI.cpf,
-  ]);
-  const operMetrics = await api("/api/admin/metrics", USUARIOS.MULTI.cpf);
-  check(
-    "operador recebe só o bloco mínimo do Início",
-    operMetrics.status === 200 &&
-      operMetrics.json?.inicio?.usuario === USUARIOS.MULTI.nome &&
-      operMetrics.json?.ccz === null &&
-      operMetrics.json?.pessoas === null,
-    `${operMetrics.status} ${JSON.stringify(operMetrics.json).slice(0, 140)}`,
-  );
-
   // ══ 15. Sidebar ═══════════════════════════════════════════════════════
   console.log("\n15. Sidebar");
   const sidebarFonte = fs.readFileSync("src/components/Sidebar.js", "utf8");

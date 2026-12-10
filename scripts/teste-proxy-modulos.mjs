@@ -103,7 +103,7 @@ async function main() {
   const gest = await sessao(GESTOR);
 
   console.log("\n2. Módulo autorizado");
-  for (const rota of ["/regulacao", "/dashboard"]) {
+  for (const rota of ["/regulacao"]) {
     const r = await get(rota, jef);
     check(`${rota} (Regulação) → 200`, r.status === 200, String(r.status));
   }

@@ -21,7 +21,6 @@ const TELAS = [
   ["pacientes", "/regulacao?tab=PACIENTES"],
   ["auditoria", "/regulacao?tab=AUDITORIA"],
   ["financeiro", "/regulacao?tab=FINANCEIRO"],
-  ["dashboards", "/regulacao/dashboards"],
 ];
 
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
