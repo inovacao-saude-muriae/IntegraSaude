@@ -84,6 +84,7 @@ model Pessoa {
   enderecos            Endereco[]
   pedidos              PedidoExame[]
   processosJudiciais   ProcessoJudicial[]
+  pastasProcesso       PastaProcessoJudicial[]
   rotas                RotaProcesso[]
   auditoriaUnificacaos AuditoriaUnificacao[]
 
@@ -953,14 +954,35 @@ model EsporotricoseRelatorio {
 // não guarda cópia de nome/CPF. Especialidade e Procedimento são os catálogos
 // que já existem no sistema (junta_especialidades / regula_procedimentos).
 //
+// PASTA: Pessoa Central → PastaProcessoJudicial → processos. A pasta é do
+// MÓDULO (uma por CPF, um titular por número) e o número é independente do de
+// outros módulos. `numeroPasta` continua em ProcessoJudicial como espelho de
+// compatibilidade — a fonte é `pasta.numero`.
+//
 // Exclusão: NÃO há cascata. Documentos e movimentações são registros próprios
 // (ainda não implementados) e, quando existirem, bloqueiam a exclusão — a
 // checagem de dependências vive na server action, junto da auditoria.
+model PastaProcessoJudicial {
+  id        Int      @id @default(autoincrement())
+  numero    String   @unique @db.VarChar(50)
+  pessoaCpf String   @unique @map("pessoa_cpf") @db.VarChar(11)
+  criadoPor String?  @map("criado_por") @db.VarChar(11)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  pessoa    Pessoa            @relation(fields: [pessoaCpf], references: [cpf], onDelete: Restrict, onUpdate: Cascade, map: "fk_pasta_processo_pessoa")
+  processos ProcessoJudicial[]
+
+  @@map("processos_pastas")
+}
+
 model ProcessoJudicial {
   id             Int    @id @default(autoincrement())
   pessoaCpf      String @map("pessoa_cpf") @db.VarChar(11)
   numeroProcesso String @map("numero_processo") @db.VarChar(100)
+  // Espelho de compatibilidade: a pasta vigente é `pasta.numero`.
   numeroPasta    String @map("numero_pasta") @db.VarChar(50)
+  pastaId        Int?   @map("pasta_id")
 
   // Catálogo PRÓPRIO da área Processos (Câmara Técnica). Nada de
   // junta_especialidades / regula_procedimentos: são cadastros operacionais de
@@ -983,6 +1005,7 @@ model ProcessoJudicial {
   updatedAt               DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   pessoa        Pessoa                 @relation(fields: [pessoaCpf], references: [cpf], onDelete: Restrict, onUpdate: Cascade, map: "fk_processo_pessoa")
+  pasta         PastaProcessoJudicial? @relation(fields: [pastaId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "fk_processo_pasta")
   especialidade ProcessoEspecialidade? @relation(fields: [especialidadeId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "fk_processo_especialidade")
   procedimento  ProcessoProcedimento?  @relation(fields: [procedimentoId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "fk_processo_procedimento")
   bloqueios     ProcessoBloqueio[]
@@ -990,6 +1013,7 @@ model ProcessoJudicial {
   @@unique([numeroProcesso], map: "uq_processo_numero")
   @@index([pessoaCpf], map: "idx_processo_pessoa")
   @@index([numeroPasta], map: "idx_processo_pasta")
+  @@index([pastaId], map: "idx_processo_pasta_id")
   @@index([createdAt], map: "idx_processo_data")
   @@index([especialidadeId], map: "idx_processo_especialidade")
   @@index([procedimentoId], map: "idx_processo_procedimento")

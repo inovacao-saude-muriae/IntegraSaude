@@ -13,7 +13,8 @@
 //                dependências)
 //
 // A tabela central `Pessoa` não é alterada por este módulo: o processo aponta
-// para o CPF já cadastrado (cadastro único/EMPI).
+// para o CPF já cadastrado (cadastro único/EMPI). A pasta do módulo vive em
+// `processos_pastas` (PastaProcessoJudicial) e os processos apontam para ela.
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { revalidatePath } from "next/cache";
@@ -181,47 +182,91 @@ async function exigirPessoa(cpfBruto, { permitirIndisponivel = false } = {}) {
   return pessoa;
 }
 
-// ── Número de pasta: o dado é do PACIENTE ────────────────────────────────
-// A pasta pertence à pessoa (cadastro único), não ao processo: vários
-// processos do mesmo paciente compartilham a mesma pasta. A coluna vive em
-// `pessoa.numero_pasta` (única) e `processos_judiciais.numero_pasta` guarda o
-// espelho do momento do cadastro.
-async function resolverNumeroPasta(numeroPastaInformado, pessoa) {
+// ── Pasta do módulo: Pessoa Central → PastaProcessoJudicial → processos ───
+// A pasta pertence à PESSOA DENTRO deste módulo: uma por CPF, um único titular
+// por número. O número é independente do de outros módulos (Farmácia Judicial,
+// `pessoa.numero_pasta`) e nunca é transferido de titular.
+//
+// A validação roda dentro da transação, sob advisory lock do número da pasta:
+// dois cadastros simultâneos com o mesmo número não passam juntos pela
+// checagem. Devolve a pasta (id + número) à qual o processo será vinculado.
+function chaveDaPasta(numero) {
+  let h = 0;
+  for (const ch of String(numero)) h = (Math.imul(h, 31) + ch.charCodeAt(0)) | 0;
+  return h;
+}
+
+async function resolverPasta(tx, numeroPastaInformado, pessoa, { criadoPor } = {}) {
   const informado = texto(numeroPastaInformado, 50);
 
-  if (pessoa.numeroPasta) {
-    // Já tem pasta: o campo vem bloqueado na tela. Se o cliente mandar outro
-    // número, é conflito — a pasta do paciente só muda por decisão própria.
-    if (informado && informado !== pessoa.numeroPasta) {
+  const daPessoa = await tx.pastaProcessoJudicial.findUnique({
+    where: { pessoaCpf: pessoa.cpf },
+    select: { id: true, numero: true },
+  });
+
+  if (daPessoa) {
+    // Já tem pasta: o campo vem bloqueado na tela. Outro número é conflito —
+    // a pasta da pessoa só muda por decisão própria, nunca pelo processo.
+    if (informado && informado !== daPessoa.numero) {
       throw falha(
-        `O paciente já possui a pasta ${pessoa.numeroPasta}. O número da pasta ` +
-          "pertence ao paciente e não pode ser alterado pelo processo.",
+        `O paciente já possui a pasta ${daPessoa.numero} nos Processos Judiciais. ` +
+          "Cada pessoa tem uma única pasta neste módulo e o número não pode ser " +
+          "alterado pelo processo.",
         409,
       );
     }
-    return pessoa.numeroPasta;
+    return daPessoa;
   }
 
   if (!informado) throw falha("Informe o número da pasta.");
 
-  const ocupada = await prisma.pessoa.findFirst({
-    where: { numeroPasta: informado, NOT: { cpf: pessoa.cpf } },
-    select: { cpf: true },
+  const daPasta = await tx.pastaProcessoJudicial.findUnique({
+    where: { numero: informado },
+    select: { id: true, numero: true, pessoaCpf: true },
   });
-  if (ocupada) {
+  if (daPasta && daPasta.pessoaCpf !== pessoa.cpf) {
     throw falha(
-      `A pasta ${informado} já está vinculada a outro paciente. ` +
-        "Cada número de pasta pertence a um único paciente.",
+      `A pasta ${informado} já está vinculada a outro paciente nos Processos ` +
+        "Judiciais. Cada número de pasta pertence a um único paciente e não pode " +
+        "ser transferido.",
       409,
     );
   }
+  if (daPasta) return daPasta;
 
-  // Grava a pasta no PACIENTE (fonte única), não no processo.
-  await prisma.pessoa.update({
-    where: { cpf: pessoa.cpf },
-    data: { numeroPasta: informado },
+  return tx.pastaProcessoJudicial.create({
+    data: { numero: informado, pessoaCpf: pessoa.cpf, criadoPor: criadoPor ?? null },
+    select: { id: true, numero: true },
   });
-  return informado;
+}
+
+// Executa o trabalho dentro de uma transação serializada pelo número da pasta.
+async function naTransacaoDaPasta(numeroPasta, trabalho) {
+  return prisma.$transaction(async (tx) => {
+    const numero = String(numeroPasta || "").trim();
+    if (numero) {
+      await tx.$executeRaw`
+        SELECT pg_advisory_xact_lock(${chaveDaPasta(numero)}::bigint)
+      `;
+    }
+    return trabalho(tx);
+  });
+}
+
+// Pasta vigente da pessoa NESTE módulo (a de `processos_pastas`).
+export async function obterPastaDoProcessoJudicial(cpfBruto) {
+  try {
+    await requirePermissao(MODULOS.PROCESSOS, FUNCIONALIDADE, "visualizar");
+    const cpf = String(cpfBruto || "").replace(/\D/g, "");
+    if (cpf.length !== 11) return { success: true, numeroPasta: "" };
+    const pasta = await prisma.pastaProcessoJudicial.findUnique({
+      where: { pessoaCpf: cpf },
+      select: { numero: true },
+    });
+    return { success: true, numeroPasta: pasta?.numero || "" };
+  } catch (erro) {
+    return responder(erro);
+  }
 }
 
 async function exigirProcesso(id) {
@@ -230,7 +275,8 @@ async function exigirProcesso(id) {
   const processo = await prisma.processoJudicial.findUnique({
     where: { id: processoId },
     include: {
-      pessoa: { select: { cpf: true, nomeCompleto: true, numeroPasta: true } },
+      pessoa: { select: { cpf: true, nomeCompleto: true } },
+      pasta: { select: { numero: true } },
       especialidade: { select: { id: true, nome: true, ativo: true } },
       procedimento: { select: { id: true, nome: true, ativo: true } },
       _count: { select: { bloqueios: true } },
@@ -255,7 +301,7 @@ function serializar(p) {
     pacienteSituacao: p.pessoa?.situacao || "",
     // A pasta vigente é a do PACIENTE; o espelho do processo fica como
     // fallback para processos antigos gravados antes desta regra.
-    numeroPastaPaciente: p.pessoa?.numeroPasta || p.numeroPasta || "",
+    numeroPastaPaciente: p.pasta?.numero || p.numeroPasta || "",
     totalBloqueios: p._count?.bloqueios ?? 0,
     especialidadeId: p.especialidadeId,
     especialidadeNome: p.especialidade?.nome || p.especialidadeNome || "",
@@ -302,7 +348,7 @@ export async function listarProcessos({
           ...(digitos.length >= 3 ? [{ pessoaCpf: { contains: digitos } }] : []),
           { numeroProcesso: { contains: termo, mode: "insensitive" } },
           { numeroPasta: { contains: termo, mode: "insensitive" } },
-          { pessoa: { numeroPasta: { contains: termo, mode: "insensitive" } } },
+          { pasta: { numero: { contains: termo, mode: "insensitive" } } },
         ],
       });
     }
@@ -346,11 +392,11 @@ export async function listarProcessos({
           pessoa: {
             select: {
               nomeCompleto: true,
-              numeroPasta: true,
               situacao: true,
               telefone: true,
             },
           },
+          pasta: { select: { numero: true } },
           especialidade: { select: { nome: true, ativo: true } },
           procedimento: { select: { nome: true, ativo: true } },
         },
@@ -392,7 +438,7 @@ export async function buscarProcessosJudiciais(termo = "") {
           ...(digitos.length >= 3 ? [{ pessoaCpf: { contains: digitos } }] : []),
           { numeroProcesso: { contains: t, mode: "insensitive" } },
           { numeroPasta: { contains: t, mode: "insensitive" } },
-          { pessoa: { numeroPasta: { contains: t, mode: "insensitive" } } },
+          { pasta: { numero: { contains: t, mode: "insensitive" } } },
         ],
       },
       select: {
@@ -400,7 +446,8 @@ export async function buscarProcessosJudiciais(termo = "") {
         numeroProcesso: true,
         numeroPasta: true,
         pessoaCpf: true,
-        pessoa: { select: { nomeCompleto: true, numeroPasta: true } },
+        pessoa: { select: { nomeCompleto: true } },
+        pasta: { select: { numero: true } },
       },
       orderBy: [{ pessoa: { nomeCompleto: "asc" } }, { createdAt: "desc" }],
       take: 30,
@@ -410,7 +457,7 @@ export async function buscarProcessosJudiciais(termo = "") {
       id: p.id,
       numeroProcesso: p.numeroProcesso,
       // A pasta vigente é a do PACIENTE (espelho do processo como fallback).
-      numeroPasta: p.pessoa?.numeroPasta || p.numeroPasta || "",
+      numeroPasta: p.pasta?.numero || p.numeroPasta || "",
       patientName: p.pessoa?.nomeCompleto || "",
       cpf: p.pessoaCpf,
     }));
@@ -451,30 +498,47 @@ export async function criarProcesso(dados) {
     });
     if (repetido) throw falha("Já existe um processo com este número.", 409);
 
-    // A pasta é do PACIENTE: reaproveitada se já existir, cadastrada se não.
-    const numeroPasta = await resolverNumeroPasta(dados?.numeroPasta, pessoa);
-
+    // Pasta do módulo: reaproveitada se a pessoa já tem, criada se não.
+    // A validação e a gravação da pasta e do processo acontecem na mesma
+    // transação, serializada pelo número da pasta.
     // Todo processo NOVO nasce ATIVO (ignora Inativo recebido). A inativação
     // só existe pela edição, em Consultar Processos, e exige justificativa.
     const status = STATUS_PROCESSO.ATIVO;
     const justificativaDb = null;
 
-    const criado = await prisma.processoJudicial.create({
-      data: {
-        pessoaCpf: pessoa.cpf,
-        numeroProcesso,
-        numeroPasta,
-        especialidadeId: especialidade?.id ?? null,
-        procedimentoId: procedimento?.id ?? null,
-        especialidadeNome: especialidade?.nome ?? null,
-        procedimentoNome: procedimento?.nome ?? null,
-        status,
-        justificativaInativacao: justificativaDb,
+    const criado = await naTransacaoDaPasta(dados?.numeroPasta, async (tx) => {
+      const pasta = await resolverPasta(tx, dados?.numeroPasta, pessoa, {
         criadoPor: user.id,
-        atualizadoPor: user.id,
-      },
-      include: { pessoa: { select: { nomeCompleto: true, numeroPasta: true, situacao: true } } },
+      });
+
+      const repetidoTx = await tx.processoJudicial.findUnique({
+        where: { numeroProcesso },
+        select: { id: true },
+      });
+      if (repetidoTx) throw falha("Já existe um processo com este número.", 409);
+
+      return tx.processoJudicial.create({
+        data: {
+          pessoaCpf: pessoa.cpf,
+          numeroProcesso,
+          numeroPasta: pasta.numero,
+          pastaId: pasta.id,
+          especialidadeId: especialidade?.id ?? null,
+          procedimentoId: procedimento?.id ?? null,
+          especialidadeNome: especialidade?.nome ?? null,
+          procedimentoNome: procedimento?.nome ?? null,
+          status,
+          justificativaInativacao: justificativaDb,
+          criadoPor: user.id,
+          atualizadoPor: user.id,
+        },
+        include: {
+          pessoa: { select: { nomeCompleto: true, situacao: true } },
+          pasta: { select: { numero: true } },
+        },
+      });
     });
+    const numeroPasta = criado.pasta?.numero || criado.numeroPasta;
 
     await registrarAuditoria({
       user,
@@ -514,7 +578,9 @@ export async function editarProcesso(id, dados) {
     const atual = await exigirProcesso(id);
     const pessoa = await exigirPessoa(dados?.pacienteCpf);
     const numeroProcesso = exigirTexto(dados?.numeroProcesso, "o número do processo", 100);
-    const numeroPasta = await resolverNumeroPasta(dados?.numeroPasta, pessoa);
+    // Pasta do módulo: a mesma pessoa mantém a pasta; o número nunca troca.
+    const pastaDoProcesso = await resolverPasta(prisma, dados?.numeroPasta, pessoa);
+    const numeroPasta = pastaDoProcesso.numero;
     const { especialidade, procedimento } = await resolverCatalogos(
       inteiroPositivo(dados?.especialidadeId),
       inteiroPositivo(dados?.procedimentoId),
@@ -583,6 +649,7 @@ export async function editarProcesso(id, dados) {
         pessoaCpf: pessoa.cpf,
         numeroProcesso,
         numeroPasta,
+        pastaId: pastaDoProcesso.id,
         especialidadeId: especialidade?.id ?? null,
         procedimentoId: procedimento?.id ?? null,
         especialidadeNome: especialidade?.nome ?? null,
@@ -591,7 +658,10 @@ export async function editarProcesso(id, dados) {
         justificativaInativacao: justificativaDb,
         atualizadoPor: user.id,
       },
-      include: { pessoa: { select: { nomeCompleto: true, numeroPasta: true, situacao: true } } },
+      include: {
+        pessoa: { select: { nomeCompleto: true, situacao: true } },
+        pasta: { select: { numero: true } },
+      },
     });
 
     // Transição de situação tem ação própria na auditoria; o restante é edição.
@@ -743,7 +813,7 @@ function serializarBloqueio(b) {
       ? {
           id: b.processo.id,
           numeroProcesso: b.processo.numeroProcesso,
-          numeroPasta: b.processo.pessoa?.numeroPasta || b.processo.numeroPasta,
+          numeroPasta: b.processo.pasta?.numero || b.processo.numeroPasta,
           pacienteCpf: b.processo.pessoaCpf,
           pacienteNome: b.processo.pessoa?.nomeCompleto || "",
           especialidadeNome:
@@ -790,7 +860,8 @@ export async function buscarProcessosParaBloqueio(termo = "") {
     const processos = await prisma.processoJudicial.findMany({
       where,
       include: {
-        pessoa: { select: { cpf: true, nomeCompleto: true, numeroPasta: true } },
+        pessoa: { select: { cpf: true, nomeCompleto: true } },
+      pasta: { select: { numero: true } },
         especialidade: { select: { nome: true, ativo: true } },
         procedimento: { select: { nome: true, ativo: true } },
         _count: { select: { bloqueios: true } },
@@ -836,7 +907,7 @@ export async function listarBloqueios({
             ...(digitos.length >= 3 ? [{ pessoaCpf: { contains: digitos } }] : []),
             { numeroProcesso: { contains: procura, mode: "insensitive" } },
             { numeroPasta: { contains: procura, mode: "insensitive" } },
-            { pessoa: { numeroPasta: { contains: procura, mode: "insensitive" } } },
+            { pasta: { numero: { contains: procura, mode: "insensitive" } } },
           ],
         },
       });
@@ -877,6 +948,7 @@ export async function listarBloqueios({
             id: true,
             numeroProcesso: true,
             numeroPasta: true,
+            pasta: { select: { numero: true } },
             pessoaCpf: true,
             especialidadeNome: true,
             procedimentoNome: true,
@@ -885,7 +957,6 @@ export async function listarBloqueios({
             pessoa: {
               select: {
                 nomeCompleto: true,
-                numeroPasta: true,
                 cns: true,
                 sexo: true,
                 nomeMae: true,
@@ -954,10 +1025,11 @@ export async function criarBloqueio(dados) {
             id: true,
             numeroProcesso: true,
             numeroPasta: true,
+            pasta: { select: { numero: true } },
             pessoaCpf: true,
             especialidadeNome: true,
             procedimentoNome: true,
-            pessoa: { select: { nomeCompleto: true, numeroPasta: true } },
+            pessoa: { select: { nomeCompleto: true } },
             especialidade: { select: { nome: true } },
             procedimento: { select: { nome: true } },
           },
@@ -975,7 +1047,7 @@ export async function criarBloqueio(dados) {
       detalhes: {
         processoId: processo.id,
         numeroProcesso: processo.numeroProcesso,
-        numeroPasta: criado.processo.pessoa?.numeroPasta || processo.numeroPasta,
+        numeroPasta: criado.processo.pasta?.numero || processo.numeroPasta,
         pacienteCpf: processo.pessoaCpf,
         pacienteNome: processo.pessoa?.nomeCompleto || null,
         dataBloqueio: criado.dataBloqueio.toISOString().slice(0, 10),
@@ -1003,7 +1075,8 @@ const INCLUDE_BLOQUEIO = {
       pessoaCpf: true,
       especialidadeNome: true,
       procedimentoNome: true,
-      pessoa: { select: { nomeCompleto: true, numeroPasta: true } },
+      pessoa: { select: { nomeCompleto: true } },
+      pasta: { select: { numero: true } },
       especialidade: { select: { nome: true } },
       procedimento: { select: { nome: true } },
     },
@@ -1127,7 +1200,7 @@ export async function excluirBloqueio(id, { confirmado = false } = {}) {
       detalhes: {
         processoId: atual.processoId,
         numeroProcesso: atual.processo.numeroProcesso,
-        numeroPasta: atual.processo.pessoa?.numeroPasta || atual.processo.numeroPasta,
+        numeroPasta: atual.processo.pasta?.numero || atual.processo.numeroPasta,
         pacienteCpf: atual.processo.pessoaCpf,
         dataBloqueio: atual.dataBloqueio.toISOString().slice(0, 10),
         valor: String(atual.valor),

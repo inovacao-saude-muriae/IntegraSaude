@@ -28,6 +28,7 @@ import {
   criarProcesso,
   editarProcesso,
   excluirProcesso,
+  obterPastaDoProcessoJudicial,
   obterProcesso,
   verificarDependenciasProcesso,
 } from "./actions";
@@ -214,7 +215,7 @@ export default function ProcessosJudiciaisPage({
     setAba("novo");
   }
 
-  function selecionarPaciente(pessoa) {
+  async function selecionarPaciente(pessoa) {
     if (!pessoa) {
       setPacienteSelecionado(null);
       setForm((f) => ({
@@ -226,9 +227,10 @@ export default function ProcessosJudiciaisPage({
       }));
       return;
     }
-    // Pasta do paciente: se já existir, vem preenchida e bloqueada (o número é
-    // do paciente, não do processo). O cadastro único devolve `numeroPasta`.
-    const pastaDoPaciente = String(pessoa.numeroPasta || "").trim();
+    // Pasta do MÓDULO: o cadastro central não guarda pasta de Processos. A
+    // pasta vem de `processos_pastas`; se já existir, o campo fica bloqueado.
+    const resPasta = await obterPastaDoProcessoJudicial(pessoa.cpf);
+    const pastaDoPaciente = String(resPasta?.numeroPasta || "").trim();
     setPacienteSelecionado({ ...pessoa, numeroPasta: pastaDoPaciente });
     setForm((f) => ({
       ...f,

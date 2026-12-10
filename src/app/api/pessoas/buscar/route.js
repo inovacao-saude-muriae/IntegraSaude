@@ -53,6 +53,9 @@ export async function GET(req) {
       where,
       take: 20,
       orderBy: { nomeCompleto: "asc" },
+      // A pasta GLOBAL de `pessoa.numero_pasta` não é mais enviada: cada módulo
+      // tem a sua (Processos usa `processos_pastas`). O campo continua no banco
+      // para compatibilidade, mas não é lido nem exibido por este endpoint.
       select: {
         cpf: true,
         nomeCompleto: true,
@@ -61,7 +64,6 @@ export async function GET(req) {
         telefone: true,
         cns: true,
         sexo: true,
-        numeroPasta: true,
         // Situação cadastral (fonte única em `pessoa`): os módulos apenas exibem.
         situacao: true,
         ubsReferencia: {
