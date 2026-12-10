@@ -71,6 +71,37 @@ function normalizarStatusPaciente(status) {
 const JUSTIFICATIVA_MIN = 15;
 const JUSTIFICATIVA_MAX = 500;
 
+// ── Vínculo pasta ↔ pessoa: a pasta pertence a UMA pessoa ─────────────────
+// `farmacia_pacientes.numero_pasta` é a chave da pasta e `pessoa_cpf` é único:
+// uma pessoa tem uma pasta, e uma pasta pertence a uma pessoa. Nenhum cadastro
+// pode transferir a pasta para outro CPF — tratamentos e dispensações ficariam
+// com o titular errado. A proteção é feita aqui, no backend, dentro da
+// transação e sob advisory lock da pasta (duas requisições simultâneas com o
+// mesmo número não conseguem passar juntas pela checagem).
+class ConflitoPastaError extends Error {}
+
+function falhaPasta(mensagem) {
+  return new ConflitoPastaError(mensagem);
+}
+
+// Converte o número da pasta em chave de advisory lock (inteiro de 32 bits).
+function chaveDaPasta(numeroPasta) {
+  let h = 0;
+  for (const ch of String(numeroPasta)) {
+    h = (Math.imul(h, 31) + ch.charCodeAt(0)) | 0;
+  }
+  return h;
+}
+
+// Erros de vínculo e de regra de negócio viram mensagem limpa na interface,
+// em vez de "erro interno".
+function mensagemDeErro(error) {
+  if (error instanceof ConflitoPastaError) return error.message;
+  const texto = String(error?.message || "");
+  if (/^[A-ZÀ-Ú][^\n]{4,240}$/.test(texto)) return texto;
+  return "Não foi possível salvar o processo. Tente novamente.";
+}
+
 export async function createPacienteJudicial(data) {
   // CPF provisório (T + 10 dígitos) também é uma chave válida de pessoa.
   const cleanCpf = normalizarCpfChave(data.cpf);
@@ -97,29 +128,70 @@ export async function createPacienteJudicial(data) {
     // (aba Consultar Processos → Editar). Validado aqui, no backend.
     const statusDb = "ATIVO";
 
+    const numeroPasta = String(data.numeroPasta).trim();
+    const numeroProcesso = String(data.numeroProcesso).trim();
+
     // Situação ANTERIOR do vínculo (se já existia), apenas para registrar a
     // transição na auditoria.
     const anterior = await prisma.$queryRaw`
       SELECT status FROM public.farmacia_pacientes
-      WHERE numero_pasta = ${data.numeroPasta}
+      WHERE numero_pasta = ${numeroPasta}
       LIMIT 1
     `;
     const anteriorStatus = (serializeData(anterior)[0]?.status || "").toUpperCase();
 
     await prisma.$transaction(async (tx) => {
-      // O cadastro NUNCA muda a situação de um processo existente: a
-      // inativação/reativação acontece apenas na edição (com justificativa).
-      // A justificativa já registrada é preservada (não vai no UPDATE).
+      // Serializa cadastros simultâneos do MESMO número de pasta.
       await tx.$executeRaw`
-        INSERT INTO public.farmacia_pacientes (numero_pasta, pessoa_cpf, numero_processo, status, justificativa_inativacao)
-        VALUES (${data.numeroPasta}, ${cleanCpf}, ${data.numeroProcesso}, ${statusDb}, NULL)
-        ON CONFLICT (numero_pasta) DO UPDATE SET
-          pessoa_cpf = EXCLUDED.pessoa_cpf,
-          numero_processo = EXCLUDED.numero_processo
+        SELECT pg_advisory_xact_lock(${chaveDaPasta(numeroPasta)}::bigint)
       `;
 
+      const daPasta = serializeData(await tx.$queryRaw`
+        SELECT pessoa_cpf AS "pessoaCpf" FROM public.farmacia_pacientes
+        WHERE numero_pasta = ${numeroPasta}
+        LIMIT 1
+      `)[0];
+      const daPessoa = serializeData(await tx.$queryRaw`
+        SELECT numero_pasta AS "numeroPasta" FROM public.farmacia_pacientes
+        WHERE pessoa_cpf = ${cleanCpf}
+        LIMIT 1
+      `)[0];
+
+      if (daPasta && daPasta.pessoaCpf !== cleanCpf) {
+        // Pasta já vinculada a outro CPF: nunca transfere.
+        throw falhaPasta(
+          `A pasta ${numeroPasta} já está vinculada a outra pessoa. ` +
+            "Cada número de pasta pertence a uma única pessoa e não pode ser " +
+            "transferido. Verifique o número informado.",
+        );
+      }
+
+      if (!daPasta && daPessoa) {
+        // A pessoa já tem pasta: não cria uma segunda.
+        throw falhaPasta(
+          `Esta pessoa já possui a pasta ${daPessoa.numeroPasta} na Farmácia ` +
+            "Judicial. Cada pessoa tem uma única pasta; localize-a em " +
+            "Consultar Processos.",
+        );
+      }
+
+      if (daPasta) {
+        // Reutilização legítima: mesma pasta, mesmo CPF. Atualiza apenas os
+        // dados operacionais — `pessoa_cpf` nunca é reescrito.
+        await tx.$executeRaw`
+          UPDATE public.farmacia_pacientes
+             SET numero_processo = ${numeroProcesso}
+           WHERE numero_pasta = ${numeroPasta}
+        `;
+      } else {
+        await tx.$executeRaw`
+          INSERT INTO public.farmacia_pacientes (numero_pasta, pessoa_cpf, numero_processo, status, justificativa_inativacao)
+          VALUES (${numeroPasta}, ${cleanCpf}, ${numeroProcesso}, ${statusDb}, NULL)
+        `;
+      }
+
       await tx.tratamentoPaciente.deleteMany({
-        where: { pacientePasta: data.numeroPasta },
+        where: { pacientePasta: numeroPasta },
       });
 
       if (Array.isArray(data.medicamentos) && data.medicamentos.length > 0) {
@@ -129,7 +201,7 @@ export async function createPacienteJudicial(data) {
               (med.statusMedication || "Ativo").toUpperCase() === "ATIVO";
             await tx.tratamentoPaciente.create({
               data: {
-                pacientePasta: data.numeroPasta,
+                pacientePasta: numeroPasta,
                 medicamentoId: Number(med.medicamentoId),
                 qtdPrescritaMensal: Number(med.qtdMensal),
                 ativo,
@@ -147,8 +219,8 @@ export async function createPacienteJudicial(data) {
       acao: "SALVAR",
       modulo: "FARMACIA_JUDICIAL",
       entidade: "PacienteJudicial",
-      entidadeId: String(data.numeroPasta),
-      descricao: `Processo da pasta ${data.numeroPasta} salvo (situação ${rotuloSituacao})`,
+      entidadeId: String(numeroPasta),
+      descricao: `Processo da pasta ${numeroPasta} salvo (situação ${rotuloSituacao})`,
       detalhes: {
         campo: "situacao_processo",
         situacao: rotuloSituacao,
@@ -161,7 +233,7 @@ export async function createPacienteJudicial(data) {
     return { success: true };
   } catch (error) {
     console.error("Erro ao cadastrar paciente judicial:", error);
-    return { success: false, error: error.message };
+    return { success: false, error: mensagemDeErro(error) };
   }
 }
 
