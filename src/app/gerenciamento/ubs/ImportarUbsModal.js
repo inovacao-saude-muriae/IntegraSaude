@@ -13,9 +13,8 @@
 // Renderizado em PORTAL no <body>: nenhum container/overflow limita o overlay.
 // ═══════════════════════════════════════════════════════════════════════════
 
-import { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
-import { FileDown, Upload, X } from "lucide-react";
+import { useState } from "react";
+import { FileDown, Upload } from "lucide-react";
 import {
   lerPlanilha,
   mapearColunas,
@@ -23,6 +22,7 @@ import {
   primeiraColunaAusente,
 } from "@/lib/excel/planilha";
 import { analisarImportacaoUbs, importarUbs } from "./ubsImportacao";
+import ModalImportacao from "@/components/importacao/ModalImportacao";
 import styles from "@/components/importacao/importacaoModal.module.css";
 
 const CAMPOS = [
@@ -34,25 +34,11 @@ const CAMPOS = [
 ];
 
 export default function ImportarUbsModal({ onFechar, onImportado }) {
-  const [montado] = useState(() => typeof document !== "undefined");
   const [nomeArquivo, setNomeArquivo] = useState("");
   const [previa, setPrevia] = useState(null);
   const [erro, setErro] = useState("");
   const [processando, setProcessando] = useState(false);
   const [resultado, setResultado] = useState(null);
-
-  useEffect(() => {
-    const overflowAnterior = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const aoTeclar = (e) => {
-      if (e.key === "Escape") onFechar?.();
-    };
-    document.addEventListener("keydown", aoTeclar);
-    return () => {
-      document.body.style.overflow = overflowAnterior;
-      document.removeEventListener("keydown", aoTeclar);
-    };
-  }, [onFechar]);
 
   const lerArquivo = async (arquivo) => {
     setErro("");
@@ -146,44 +132,31 @@ export default function ImportarUbsModal({ onFechar, onImportado }) {
           ? styles.sitDuplicado
           : styles.sitInvalido;
 
-  if (!montado) return null;
-
-  return createPortal(
-    <div
-      className={styles.overlay}
-      role="presentation"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onFechar?.();
-      }}
-    >
-      <div
-        className={styles.modal}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="titulo-importar-ubs"
-        onMouseDown={(e) => e.stopPropagation()}
-      >
-        <div className={styles.topo}>
-          <div>
-            <h3 className={styles.titulo} id="titulo-importar-ubs">
-              Importar Excel, Unidades Básicas de Saúde
-            </h3>
-            <p className={styles.subtitulo}>
-              O arquivo é lido neste ambiente; nada é enviado a serviços externos.
-            </p>
-          </div>
+  return (
+    <ModalImportacao
+      idTitulo="titulo-importar-ubs"
+      titulo="Importar Excel, Unidades Básicas de Saúde"
+      subtitulo="O arquivo é lido neste ambiente; nada é enviado a serviços externos."
+      onFechar={onFechar}
+      acoes={
+        <button type="button" className={styles.btnGhost} onClick={onFechar}>
+          {resultado ? "Fechar" : "Cancelar"}
+        </button>
+      }
+      confirmar={
+        !resultado && (
           <button
             type="button"
-            className={styles.btnFechar}
-            onClick={onFechar}
-            title="Fechar"
-            aria-label="Fechar"
+            className={styles.btnPrimario}
+            onClick={confirmar}
+            disabled={processando || !previa || previa.resumo.novos === 0}
           >
-            <X size={18} />
+            Confirmar Importação
+            {previa && previa.resumo.novos > 0 ? ` (${previa.resumo.novos})` : ""}
           </button>
-        </div>
-
-        <div className={styles.corpo}>
+        )
+      }
+    >
           <p className={styles.texto}>
             Selecione uma planilha <strong>.xlsx</strong> ou <strong>.csv</strong>.
             A primeira linha deve conter os títulos das colunas:
@@ -299,26 +272,6 @@ export default function ImportarUbsModal({ onFechar, onImportado }) {
               </span>
             </div>
           )}
-        </div>
-
-        <div className={styles.rodape}>
-          <button type="button" className={styles.btnGhost} onClick={onFechar}>
-            {resultado ? "Fechar" : "Cancelar"}
-          </button>
-          {!resultado && (
-            <button
-              type="button"
-              className={styles.btnPrimario}
-              onClick={confirmar}
-              disabled={processando || !previa || previa.resumo.novos === 0}
-            >
-              Confirmar Importação
-              {previa && previa.resumo.novos > 0 ? ` (${previa.resumo.novos})` : ""}
-            </button>
-          )}
-        </div>
-      </div>
-    </div>,
-    document.body,
+    </ModalImportacao>
   );
 }
