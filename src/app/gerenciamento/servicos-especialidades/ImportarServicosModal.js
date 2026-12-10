@@ -16,9 +16,8 @@
 // Renderizado em PORTAL no <body>: nenhum container/overflow limita o overlay.
 // ═══════════════════════════════════════════════════════════════════════════
 
-import { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
-import { FileDown, Upload, X } from "lucide-react";
+import { useState } from "react";
+import { FileDown, Upload } from "lucide-react";
 import {
   lerPlanilha,
   mapearColunas,
@@ -29,6 +28,7 @@ import {
   analisarImportacaoServicos,
   importarServicos,
 } from "./servicosImportacao";
+import ModalImportacao from "@/components/importacao/ModalImportacao";
 import styles from "@/components/importacao/importacaoModal.module.css";
 
 const CAMPOS = [
@@ -43,25 +43,11 @@ const CAMPOS = [
 ];
 
 export default function ImportarServicosModal({ onFechar, onImportado }) {
-  const [montado] = useState(() => typeof document !== "undefined");
   const [nomeArquivo, setNomeArquivo] = useState("");
   const [previa, setPrevia] = useState(null);
   const [erro, setErro] = useState("");
   const [processando, setProcessando] = useState(false);
   const [resultado, setResultado] = useState(null);
-
-  useEffect(() => {
-    const overflowAnterior = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const aoTeclar = (e) => {
-      if (e.key === "Escape") onFechar?.();
-    };
-    document.addEventListener("keydown", aoTeclar);
-    return () => {
-      document.body.style.overflow = overflowAnterior;
-      document.removeEventListener("keydown", aoTeclar);
-    };
-  }, [onFechar]);
 
   const lerArquivo = async (arquivo) => {
     setErro("");
@@ -155,185 +141,154 @@ export default function ImportarServicosModal({ onFechar, onImportado }) {
           ? styles.sitDuplicado
           : styles.sitInvalido;
 
-  if (!montado) return null;
-
-  return createPortal(
-    <div
-      className={styles.overlay}
-      role="presentation"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onFechar?.();
-      }}
-    >
-      <div
-        className={styles.modal}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="titulo-importar-servicos"
-        onMouseDown={(e) => e.stopPropagation()}
-      >
-        <div className={styles.topo}>
-          <div>
-            <h3 className={styles.titulo} id="titulo-importar-servicos">
-              Importar Excel, Serviços e Especialidades
-            </h3>
-            <p className={styles.subtitulo}>
-              O arquivo é lido neste ambiente; nada é enviado a serviços externos.
-            </p>
-          </div>
+  return (
+    <ModalImportacao
+      idTitulo="titulo-importar-servicos"
+      titulo="Importar Excel, Serviços e Especialidades"
+      subtitulo="O arquivo é lido neste ambiente; nada é enviado a serviços externos."
+      onFechar={onFechar}
+      acoes={
+        <button type="button" className={styles.btnGhost} onClick={onFechar}>
+          {resultado ? "Fechar" : "Cancelar"}
+        </button>
+      }
+      confirmar={
+        !resultado && (
           <button
             type="button"
-            className={styles.btnFechar}
-            onClick={onFechar}
-            title="Fechar"
-            aria-label="Fechar"
+            className={styles.btnPrimario}
+            onClick={confirmar}
+            disabled={processando || !previa || previa.resumo.novos === 0}
           >
-            <X size={18} />
+            Confirmar Importação
+            {previa && previa.resumo.novos > 0 ? ` (${previa.resumo.novos})` : ""}
           </button>
-        </div>
+        )
+      }
+    >
 
-        <div className={styles.corpo}>
-          <p className={styles.texto}>
-            Selecione uma planilha <strong>.xlsx</strong> ou <strong>.csv</strong>.
-            A primeira linha deve conter os títulos das duas colunas:
-          </p>
-          <ul className={styles.colunas}>
-            <li><strong>Serviços</strong> — ex.: CAEE</li>
-            <li><strong>Especialidades</strong> — ex.: Fisioterapia</li>
-          </ul>
+        <p className={styles.texto}>
+          Selecione uma planilha <strong>.xlsx</strong> ou <strong>.csv</strong>.
+          A primeira linha deve conter os títulos das duas colunas:
+        </p>
+        <ul className={styles.colunas}>
+          <li><strong>Serviços</strong> — ex.: CAEE</li>
+          <li><strong>Especialidades</strong> — ex.: Fisioterapia</li>
+        </ul>
 
-          {erro && <div className={styles.avisoErro}>{erro}</div>}
+        {erro && <div className={styles.avisoErro}>{erro}</div>}
 
-          {!resultado && (
-            <label className={styles.arquivoLinha}>
-              <Upload size={16} />
-              <span className={styles.arquivoNome}>
-                {nomeArquivo || "Selecionar arquivo..."}
-              </span>
-              <input
-                type="file"
-                accept=".xlsx,.csv"
-                onChange={(e) => {
-                  const arquivo = e.target.files?.[0];
-                  if (arquivo) lerArquivo(arquivo);
-                }}
-              />
-            </label>
-          )}
+        {!resultado && (
+          <label className={styles.arquivoLinha}>
+            <Upload size={16} />
+            <span className={styles.arquivoNome}>
+              {nomeArquivo || "Selecionar arquivo..."}
+            </span>
+            <input
+              type="file"
+              accept=".xlsx,.csv"
+              onChange={(e) => {
+                const arquivo = e.target.files?.[0];
+                if (arquivo) lerArquivo(arquivo);
+              }}
+            />
+          </label>
+        )}
 
-          {processando && <p className={styles.texto}>Processando...</p>}
+        {processando && <p className={styles.texto}>Processando...</p>}
 
-          {previa && !resultado && (
-            <>
-              <div className={styles.resumo}>
-                <div>
-                  <span>Encontradas</span>
-                  <strong>{previa.resumo.total}</strong>
-                </div>
-                <div>
-                  <span>Novas</span>
-                  <strong className={styles.numNovo}>{previa.resumo.novos}</strong>
-                </div>
-                <div>
-                  <span>Já cadastradas</span>
-                  <strong className={styles.numExistente}>
-                    {previa.resumo.existentes}
-                  </strong>
-                </div>
-                <div>
-                  <span>Duplicadas</span>
-                  <strong className={styles.numDuplicado}>
-                    {previa.resumo.duplicados}
-                  </strong>
-                </div>
-                <div>
-                  <span>Inválidas</span>
-                  <strong className={styles.numInvalido}>
-                    {previa.resumo.invalidos}
-                  </strong>
-                </div>
+        {previa && !resultado && (
+          <>
+            <div className={styles.resumo}>
+              <div>
+                <span>Encontradas</span>
+                <strong>{previa.resumo.total}</strong>
               </div>
-
-              <p className={styles.texto}>
-                Serão criados <strong>{previa.resumo.servicosNovos}</strong>{" "}
-                serviço(s) e <strong>{previa.resumo.especialidadesNovas}</strong>{" "}
-                especialidade(s).
-              </p>
-
-              <div className={styles.tabelaWrapper}>
-                <table className={styles.tabela}>
-                  <thead>
-                    <tr>
-                      <th>Linha</th>
-                      <th>Serviço</th>
-                      <th>Especialidade</th>
-                      <th>Situação</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {previa.registros.map((r) => (
-                      <tr key={`${r.linha}-${r.servico}-${r.especialidade}`}>
-                        <td>{r.linha}</td>
-                        <td>{r.servico || "—"}</td>
-                        <td>{r.especialidade || ""}</td>
-                        <td>
-                          <span className={classeSituacao(r.situacao)}>
-                            {r.situacao}
-                          </span>
-                          {r.detalhe && (
-                            <small className={styles.detalhe}>{r.detalhe}</small>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              <div>
+                <span>Novas</span>
+                <strong className={styles.numNovo}>{previa.resumo.novos}</strong>
               </div>
-
-              {previa.resumo.total > previa.resumo.novos && (
-                <button
-                  type="button"
-                  className={styles.btnGhost}
-                  onClick={baixarRelatorio}
-                >
-                  <FileDown size={16} /> Baixar relatório de inconsistências
-                </button>
-              )}
-            </>
-          )}
-
-          {resultado && (
-            <div className={styles.avisoSucesso}>
-              <strong>Importação concluída.</strong>
-              <span>
-                {resultado.servicosCriados} serviço(s) e{" "}
-                {resultado.especialidadesCriadas} especialidade(s) cadastrados.{" "}
-                {resultado.resumo.existentes} linha(s) já existia(m),{" "}
-                {resultado.resumo.duplicados} duplicada(s) no arquivo e{" "}
-                {resultado.resumo.invalidos} inválida(s) não foram gravadas.
-              </span>
+              <div>
+                <span>Já cadastradas</span>
+                <strong className={styles.numExistente}>
+                  {previa.resumo.existentes}
+                </strong>
+              </div>
+              <div>
+                <span>Duplicadas</span>
+                <strong className={styles.numDuplicado}>
+                  {previa.resumo.duplicados}
+                </strong>
+              </div>
+              <div>
+                <span>Inválidas</span>
+                <strong className={styles.numInvalido}>
+                  {previa.resumo.invalidos}
+                </strong>
+              </div>
             </div>
-          )}
-        </div>
 
-        <div className={styles.rodape}>
-          <button type="button" className={styles.btnGhost} onClick={onFechar}>
-            {resultado ? "Fechar" : "Cancelar"}
-          </button>
-          {!resultado && (
-            <button
-              type="button"
-              className={styles.btnPrimario}
-              onClick={confirmar}
-              disabled={processando || !previa || previa.resumo.novos === 0}
-            >
-              Confirmar Importação
-              {previa && previa.resumo.novos > 0 ? ` (${previa.resumo.novos})` : ""}
-            </button>
-          )}
-        </div>
-      </div>
-    </div>,
-    document.body,
+            <p className={styles.texto}>
+              Serão criados <strong>{previa.resumo.servicosNovos}</strong>{" "}
+              serviço(s) e <strong>{previa.resumo.especialidadesNovas}</strong>{" "}
+              especialidade(s).
+            </p>
+
+            <div className={styles.tabelaWrapper}>
+              <table className={styles.tabela}>
+                <thead>
+                  <tr>
+                    <th>Linha</th>
+                    <th>Serviço</th>
+                    <th>Especialidade</th>
+                    <th>Situação</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {previa.registros.map((r) => (
+                    <tr key={`${r.linha}-${r.servico}-${r.especialidade}`}>
+                      <td>{r.linha}</td>
+                      <td>{r.servico || "—"}</td>
+                      <td>{r.especialidade || ""}</td>
+                      <td>
+                        <span className={classeSituacao(r.situacao)}>
+                          {r.situacao}
+                        </span>
+                        {r.detalhe && (
+                          <small className={styles.detalhe}>{r.detalhe}</small>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {previa.resumo.total > previa.resumo.novos && (
+              <button
+                type="button"
+                className={styles.btnGhost}
+                onClick={baixarRelatorio}
+              >
+                <FileDown size={16} /> Baixar relatório de inconsistências
+              </button>
+            )}
+          </>
+        )}
+
+        {resultado && (
+          <div className={styles.avisoSucesso}>
+            <strong>Importação concluída.</strong>
+            <span>
+              {resultado.servicosCriados} serviço(s) e{" "}
+              {resultado.especialidadesCriadas} especialidade(s) cadastrados.{" "}
+              {resultado.resumo.existentes} linha(s) já existia(m),{" "}
+              {resultado.resumo.duplicados} duplicada(s) no arquivo e{" "}
+              {resultado.resumo.invalidos} inválida(s) não foram gravadas.
+            </span>
+          </div>
+        )}
+
+    </ModalImportacao>
   );
 }

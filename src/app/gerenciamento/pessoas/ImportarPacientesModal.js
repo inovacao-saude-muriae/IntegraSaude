@@ -16,9 +16,8 @@
 // nenhum container/overflow pode limitar o `position: fixed`.
 // ═══════════════════════════════════════════════════════════════════════════
 
-import { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
-import { FileDown, Upload, X } from "lucide-react";
+import { useState } from "react";
+import { FileDown, Upload } from "lucide-react";
 import * as XLSX from "xlsx";
 import {
   lerPlanilha,
@@ -30,6 +29,7 @@ import {
   analisarImportacaoPessoas,
   importarPessoas,
 } from "./pessoasImportacao";
+import ModalImportacao from "@/components/importacao/ModalImportacao";
 import styles from "@/components/importacao/importacaoModal.module.css";
 
 /** Remove acentos, pontuação e caixa para comparar títulos de coluna. */
@@ -63,25 +63,11 @@ const CAMPOS = [
 ];
 
 export default function ImportarPacientesModal({ onFechar, onImportado }) {
-  const [montado] = useState(() => typeof document !== "undefined");
   const [nomeArquivo, setNomeArquivo] = useState("");
   const [previa, setPrevia] = useState(null);
   const [erro, setErro] = useState("");
   const [processando, setProcessando] = useState(false);
   const [resultado, setResultado] = useState(null);
-
-  useEffect(() => {
-    const overflowAnterior = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const aoTeclar = (e) => {
-      if (e.key === "Escape") onFechar?.();
-    };
-    document.addEventListener("keydown", aoTeclar);
-    return () => {
-      document.body.style.overflow = overflowAnterior;
-      document.removeEventListener("keydown", aoTeclar);
-    };
-  }, [onFechar]);
 
   const lerArquivo = async (arquivo) => {
     setErro("");
@@ -191,197 +177,172 @@ export default function ImportarPacientesModal({ onFechar, onImportado }) {
           ? styles.sitDuplicado
           : styles.sitInvalido;
 
-  if (!montado) return null;
-
-  return createPortal(
-    <div
-      className={styles.overlay}
-      role="presentation"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onFechar?.();
-      }}
-    >
-      <div
-        className={styles.modal}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="titulo-importar-pacientes"
-        onMouseDown={(e) => e.stopPropagation()}
-      >
-        <div className={styles.topo}>
-          <div>
-            <h3 className={styles.titulo} id="titulo-importar-pacientes">
-              Importar Excel, Pacientes
-            </h3>
-            <p className={styles.subtitulo}>
-              O arquivo é lido neste ambiente; nada é enviado a serviços externos.
-            </p>
-          </div>
-          <button
-            type="button"
-            className={styles.btnFechar}
-            onClick={onFechar}
-            title="Fechar"
-            aria-label="Fechar"
-          >
-            <X size={18} />
-          </button>
-        </div>
-
-        <div className={styles.corpo}>
-          <p className={styles.texto}>
-            Selecione uma planilha <strong>.xlsx</strong> ou <strong>.csv</strong>.
-            A primeira linha deve conter os títulos das colunas. Somente o{" "}
-            <strong>CPF</strong> é obrigatório; os demais campos podem ficar vazios:
-          </p>
-          <ul className={styles.colunas}>
-            <li><strong>Nome Completo</strong></li>
-            <li><strong>CNS</strong></li>
-            <li><strong>Telefone</strong></li>
-            <li><strong>Rua</strong></li>
-            <li><strong>Número</strong></li>
-            <li><strong>Bairro</strong></li>
-            <li><strong>Nascimento</strong></li>
-            <li><strong>Nome da Mãe</strong></li>
-            <li><strong>CPF</strong></li>
-            <li><strong>Complemento</strong></li>
-            <li><strong>UBS</strong> (UBS de referência, pelo nome)</li>
-          </ul>
-
-          {erro && <div className={styles.avisoErro}>{erro}</div>}
-
-          {!resultado && (
-            <label className={styles.arquivoLinha}>
-              <Upload size={16} />
-              <span className={styles.arquivoNome}>
-                {nomeArquivo || "Selecionar arquivo..."}
-              </span>
-              <input
-                type="file"
-                accept=".xlsx,.csv"
-                onChange={(e) => {
-                  const arquivo = e.target.files?.[0];
-                  if (arquivo) lerArquivo(arquivo);
-                }}
-              />
-            </label>
-          )}
-
-          {processando && <p className={styles.texto}>Processando...</p>}
-
-          {previa && !resultado && (
-            <>
-              <div className={styles.resumo}>
-                <div>
-                  <span>Encontrados</span>
-                  <strong>{previa.resumo.total}</strong>
-                </div>
-                <div>
-                  <span>Novos</span>
-                  <strong className={styles.numNovo}>{previa.resumo.novos}</strong>
-                </div>
-                <div>
-                  <span>Já cadastrados</span>
-                  <strong className={styles.numExistente}>{previa.resumo.existentes}</strong>
-                </div>
-                <div>
-                  <span>Revisão</span>
-                  <strong className={styles.numInvalido}>
-                    {previa.resumo.revisao + previa.resumo.conflitos}
-                  </strong>
-                </div>
-                <div>
-                  <span>CPF inválido</span>
-                  <strong className={styles.numInvalido}>{previa.resumo.cpfInvalido}</strong>
-                </div>
-                <div>
-                  <span>CPF duplicado</span>
-                  <strong className={styles.numDuplicado}>{previa.resumo.repetidos}</strong>
-                </div>
-                <div>
-                  <span>Inválidos</span>
-                  <strong className={styles.numInvalido}>{previa.resumo.invalidos}</strong>
-                </div>
-              </div>
-
-              <p className={styles.texto}>
-                CPF inválido: <strong>{previa.resumo.cpfInvalido}</strong> · CNS inválido:{" "}
-                <strong>{previa.resumo.cnsInvalido}</strong> · Repetidos no arquivo:{" "}
-                <strong>{previa.resumo.repetidos}</strong> · Aptos:{" "}
-                <strong>{previa.resumo.aptos}</strong>
-              </p>
-
-              <div className={styles.tabelaWrapper}>
-                <table className={styles.tabela}>
-                  <thead>
-                    <tr>
-                      <th>Linha</th>
-                      <th>Nome</th>
-                      <th>CPF</th>
-                      <th>CNS</th>
-                      <th>Nascimento</th>
-                      <th>UBS</th>
-                      <th>Situação</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {previa.registros.map((r) => (
-                      <tr key={r.linha}>
-                        <td>{r.linha}</td>
-                        <td>{r.nomeCompleto || "—"}</td>
-                        <td>{r.cpfMascarado}</td>
-                        <td>{r.cnsMascarado}</td>
-                        <td>{r.dataNascimento ? r.dataNascimento.split("-").reverse().join("/") : "—"}</td>
-                        <td>{r.ubs ? `${r.ubs}${r.ubsReferenciaId ? "" : " (não localizada)"}` : "—"}</td>
-                        <td>
-                          <span className={classeSituacao(r.situacao)}>{r.situacao}</span>
-                          {r.detalhe && <small className={styles.detalhe}>{r.detalhe}</small>}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </>
-          )}
-
-          {resultado && (
-            <div className={styles.avisoSucesso}>
-              <strong>Importação concluída.</strong>
-              <span>
-                {resultado.inseridos} paciente(s) cadastrado(s).{" "}
-                {resultado.resumo.existentes} já existia(m),{" "}
-                {resultado.resumo.repetidos} repetido(s) no arquivo,{" "}
-                {resultado.resumo.revisao} para revisão e{" "}
-                {resultado.resumo.invalidos} inválido(s) não foram gravados.
-              </span>
-            </div>
-          )}
-        </div>
-
-        <div className={styles.rodape}>
+  return (
+    <ModalImportacao
+      idTitulo="titulo-importar-pacientes"
+      titulo="Importar Excel, Pacientes"
+      subtitulo="O arquivo é lido neste ambiente; nada é enviado a serviços externos."
+      onFechar={onFechar}
+      acoes={
+        <>
           {previa && previa.registros.some((r) => r.situacao !== "NOVO") && (
-            <button type="button" className={styles.btnGhost} onClick={baixarInconsistencias}>
+            <button
+              type="button"
+              className={styles.btnGhost}
+              onClick={baixarInconsistencias}
+            >
               <FileDown size={16} /> Relatório de inconsistências
             </button>
           )}
           <button type="button" className={styles.btnGhost} onClick={onFechar}>
             {resultado ? "Fechar" : "Cancelar"}
           </button>
-          {!resultado && (
-            <button
-              type="button"
-              className={styles.btnPrimario}
-              onClick={confirmar}
-              disabled={processando || !previa || aptos === 0}
-            >
-              <FileDown size={16} /> Confirmar Importação
-              {aptos > 0 ? ` (${aptos})` : ""}
-            </button>
-          )}
-        </div>
-      </div>
-    </div>,
-    document.body,
+        </>
+      }
+      confirmar={
+        !resultado && (
+          <button
+            type="button"
+            className={styles.btnPrimario}
+            onClick={confirmar}
+            disabled={processando || !previa || aptos === 0}
+          >
+            <FileDown size={16} /> Confirmar Importação
+            {aptos > 0 ? ` (${aptos})` : ""}
+          </button>
+        )
+      }
+    >
+
+        <p className={styles.texto}>
+          Selecione uma planilha <strong>.xlsx</strong> ou <strong>.csv</strong>.
+          A primeira linha deve conter os títulos das colunas. Somente o{" "}
+          <strong>CPF</strong> é obrigatório; os demais campos podem ficar vazios:
+        </p>
+        <ul className={styles.colunas}>
+          <li><strong>Nome Completo</strong></li>
+          <li><strong>CNS</strong></li>
+          <li><strong>Telefone</strong></li>
+          <li><strong>Rua</strong></li>
+          <li><strong>Número</strong></li>
+          <li><strong>Bairro</strong></li>
+          <li><strong>Nascimento</strong></li>
+          <li><strong>Nome da Mãe</strong></li>
+          <li><strong>CPF</strong></li>
+          <li><strong>Complemento</strong></li>
+          <li><strong>UBS</strong> (UBS de referência, pelo nome)</li>
+        </ul>
+
+        {erro && <div className={styles.avisoErro}>{erro}</div>}
+
+        {!resultado && (
+          <label className={styles.arquivoLinha}>
+            <Upload size={16} />
+            <span className={styles.arquivoNome}>
+              {nomeArquivo || "Selecionar arquivo..."}
+            </span>
+            <input
+              type="file"
+              accept=".xlsx,.csv"
+              onChange={(e) => {
+                const arquivo = e.target.files?.[0];
+                if (arquivo) lerArquivo(arquivo);
+              }}
+            />
+          </label>
+        )}
+
+        {processando && <p className={styles.texto}>Processando...</p>}
+
+        {previa && !resultado && (
+          <>
+            <div className={styles.resumo}>
+              <div>
+                <span>Encontrados</span>
+                <strong>{previa.resumo.total}</strong>
+              </div>
+              <div>
+                <span>Novos</span>
+                <strong className={styles.numNovo}>{previa.resumo.novos}</strong>
+              </div>
+              <div>
+                <span>Já cadastrados</span>
+                <strong className={styles.numExistente}>{previa.resumo.existentes}</strong>
+              </div>
+              <div>
+                <span>Revisão</span>
+                <strong className={styles.numInvalido}>
+                  {previa.resumo.revisao + previa.resumo.conflitos}
+                </strong>
+              </div>
+              <div>
+                <span>CPF inválido</span>
+                <strong className={styles.numInvalido}>{previa.resumo.cpfInvalido}</strong>
+              </div>
+              <div>
+                <span>CPF duplicado</span>
+                <strong className={styles.numDuplicado}>{previa.resumo.repetidos}</strong>
+              </div>
+              <div>
+                <span>Inválidos</span>
+                <strong className={styles.numInvalido}>{previa.resumo.invalidos}</strong>
+              </div>
+            </div>
+
+            <p className={styles.texto}>
+              CPF inválido: <strong>{previa.resumo.cpfInvalido}</strong> · CNS inválido:{" "}
+              <strong>{previa.resumo.cnsInvalido}</strong> · Repetidos no arquivo:{" "}
+              <strong>{previa.resumo.repetidos}</strong> · Aptos:{" "}
+              <strong>{previa.resumo.aptos}</strong>
+            </p>
+
+            <div className={styles.tabelaWrapper}>
+              <table className={styles.tabela}>
+                <thead>
+                  <tr>
+                    <th>Linha</th>
+                    <th>Nome</th>
+                    <th>CPF</th>
+                    <th>CNS</th>
+                    <th>Nascimento</th>
+                    <th>UBS</th>
+                    <th>Situação</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {previa.registros.map((r) => (
+                    <tr key={r.linha}>
+                      <td>{r.linha}</td>
+                      <td>{r.nomeCompleto || "—"}</td>
+                      <td>{r.cpfMascarado}</td>
+                      <td>{r.cnsMascarado}</td>
+                      <td>{r.dataNascimento ? r.dataNascimento.split("-").reverse().join("/") : "—"}</td>
+                      <td>{r.ubs ? `${r.ubs}${r.ubsReferenciaId ? "" : " (não localizada)"}` : "—"}</td>
+                      <td>
+                        <span className={classeSituacao(r.situacao)}>{r.situacao}</span>
+                        {r.detalhe && <small className={styles.detalhe}>{r.detalhe}</small>}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+
+        {resultado && (
+          <div className={styles.avisoSucesso}>
+            <strong>Importação concluída.</strong>
+            <span>
+              {resultado.inseridos} paciente(s) cadastrado(s).{" "}
+              {resultado.resumo.existentes} já existia(m),{" "}
+              {resultado.resumo.repetidos} repetido(s) no arquivo,{" "}
+              {resultado.resumo.revisao} para revisão e{" "}
+              {resultado.resumo.invalidos} inválido(s) não foram gravados.
+            </span>
+          </div>
+        )}
+
+    </ModalImportacao>
   );
 }
