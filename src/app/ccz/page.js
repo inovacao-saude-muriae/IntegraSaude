@@ -3,7 +3,7 @@
 import { Suspense, useState, useEffect } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 
-import DashboardCCZ from "./dashboard-gerencial/DashboardCcz";
+import DashboardCCZ from "./dashboard/DashboardCcz";
 import CadastroPessoas from "@/components/CadastroPessoas/CadastroPessoas";
 import TutoresLista from "./TutoresLista";
 import AnimaisTab from "./AnimaisTab";

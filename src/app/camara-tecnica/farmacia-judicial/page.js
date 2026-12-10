@@ -22,7 +22,7 @@ import {
   getDashboardMetrics,
 } from "./actions";
 
-import DashboardFarmacia from "./dashboard-gerencial/DashboardFarmacia";
+import DashboardFarmacia from "./dashboard/DashboardFarmacia";
 import PacientesJudiciais from "./PacientesJudiciais";
 import PacientesTab from "./PacientesTab";
 import Medicamentos from "./Medicamentos";

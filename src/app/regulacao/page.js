@@ -9,7 +9,7 @@ import { useRegulacaoData } from "./hooks/useRegulacaoData";
 import { useRegulacaoFilters } from "./hooks/useRegulacaoFilters";
 
 import FiltersBar from "./FiltersBar";
-import DashboardGerencial from "./dashboard-gerencial/DashboardGerencial";
+import DashboardGerencial from "./dashboard/DashboardGerencial";
 import NovoPedido from "./NovoPedido";
 import ListaEspera from "./ListaEspera";
 import Liberados from "./Liberados";

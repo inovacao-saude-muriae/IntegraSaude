@@ -32,8 +32,8 @@ export default function AcessoNegado({ searchParams }) {
           ter acesso a esta área, peça a revisão das suas permissões.
         </p>
         <div className={styles.actions}>
-          <Link href="/dashboard" className={styles.button}>
-            Voltar ao Dashboard
+          <Link href="/" className={styles.button}>
+            Voltar ao Início
           </Link>
           <Link href="/login" className={styles.buttonSecondary}>
             Fazer Login com Outro Usuário

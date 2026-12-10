@@ -85,10 +85,8 @@ export const MAPA_ROTAS = [
     ],
   },
 
-  // ── Telas autenticadas sem módulo próprio ──────────────────────────────
-  // Dashboard e raiz: basta sessão válida (o conteúdo é montado a partir dos
-  // vínculos). `trocar-senha` idem.
-  { prefixo: "/dashboard", modulo: null },
+  // ── Tela autenticada sem módulo próprio ──────────────────────────────
+  // Troca de senha: não exige vínculo com módulo.
   { prefixo: "/trocar-senha", modulo: null },
 ];
 

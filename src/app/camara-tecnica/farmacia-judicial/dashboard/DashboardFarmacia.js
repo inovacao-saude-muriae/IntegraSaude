@@ -9,7 +9,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Filter, Loader2 } from "lucide-react";
-import styles from "@/app/regulacao/dashboard-gerencial/DashboardGerencial.module.css";
+import styles from "./DashboardFarmacia.module.css";
 import { obterDashboardFarmacia, obterFiltrosDashboardFarmacia } from "./actions";
 
 const FILTROS_VAZIOS = {

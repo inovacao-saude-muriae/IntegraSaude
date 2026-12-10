@@ -19,7 +19,7 @@ import ProntuarioRelatorio from "./ProntuarioRelatorio";
 import AcessoNegadoModulo from "@/components/AcessoNegadoModulo";
 import ServicosEspecialidadesTab from "./ServicosEspecialidadesTab";
 import PacientesTab from "./PacientesTab";
-import DashboardJunta from "./dashboard-gerencial/DashboardJunta";
+import DashboardJunta from "./dashboard/DashboardJunta";
 import { usePermissoesJunta } from "./PermissoesJuntaContext";
 import { useNotify } from "@/components/ConfirmDialog";
 
