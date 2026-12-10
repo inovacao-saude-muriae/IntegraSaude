@@ -85,6 +85,7 @@ model Pessoa {
   pedidos              PedidoExame[]
   processosJudiciais   ProcessoJudicial[]
   pastasProcesso       PastaProcessoJudicial[]
+  pastasRota           PastaRota[]
   rotas                RotaProcesso[]
   auditoriaUnificacaos AuditoriaUnificacao[]
 
@@ -970,7 +971,7 @@ model PastaProcessoJudicial {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  pessoa    Pessoa            @relation(fields: [pessoaCpf], references: [cpf], onDelete: Restrict, onUpdate: Cascade, map: "fk_pasta_processo_pessoa")
+  pessoa    Pessoa             @relation(fields: [pessoaCpf], references: [cpf], onDelete: Restrict, onUpdate: Cascade, map: "fk_pasta_processo_pessoa")
   processos ProcessoJudicial[]
 
   @@map("processos_pastas")
@@ -1357,12 +1358,30 @@ model FichaGrs {
 // medicamentos/dispensações da Farmácia Judicial. O paciente é sempre a Pessoa
 // Central (FK por CPF, com RESTRICT: a pessoa nunca é apagada por aqui).
 // ═══════════════════════════════════════════════════════════════════════════
+// PASTA DA ROTA: Pessoa Central → PastaRota → registros administrativos.
+// Uma pasta por CPF, um titular por número, independente dos demais módulos.
+model PastaRota {
+  id        Int      @id @default(autoincrement())
+  numero    String   @unique @db.VarChar(50)
+  pessoaCpf String   @unique @map("pessoa_cpf") @db.VarChar(11)
+  criadoPor String?  @map("criado_por") @db.VarChar(50)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  pessoa    Pessoa         @relation(fields: [pessoaCpf], references: [cpf], onDelete: Restrict, onUpdate: Cascade, map: "fk_pasta_rota_pessoa")
+  processos RotaProcesso[]
+
+  @@map("rota_pastas")
+}
+
 model RotaProcesso {
   id Int @id @default(autoincrement())
 
   pessoaCpf      String @map("pessoa_cpf") @db.VarChar(11)
   numeroProcesso String @map("numero_processo") @db.VarChar(100)
+  // Espelho de compatibilidade: a pasta vigente é `pasta.numero`.
   numeroPasta    String @map("numero_pasta") @db.VarChar(50)
+  pastaId        Int?   @map("pasta_id")
   // ADMINISTRATIVO | JUDICIAL
   demanda        String @db.VarChar(20)
   diagnostico    String @db.VarChar(500)
@@ -1379,9 +1398,11 @@ model RotaProcesso {
   updatedAt     DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   pessoa  Pessoa       @relation(fields: [pessoaCpf], references: [cpf], onDelete: Restrict, onUpdate: Cascade, map: "fk_rota_pessoa")
+  pasta   PastaRota?   @relation(fields: [pastaId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "fk_rota_pasta")
   insumos RotaInsumo[]
 
   @@index([pessoaCpf], map: "idx_rota_pessoa")
+  @@index([pastaId], map: "idx_rota_pasta_id")
   @@index([rota], map: "idx_rota_letra")
   @@index([createdAt], map: "idx_rota_cadastro")
   @@map("rota_processos")

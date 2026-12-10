@@ -12,7 +12,7 @@
 import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import IdentificacaoPaciente from "@/components/IdentificacaoPaciente";
-import { buscarPacientesRota, salvarRota } from "./actions";
+import { buscarPacientesRota, obterPastaRota, salvarRota } from "./actions";
 import { DEMANDAS_ROTA, ENTREGAS_ROTA, LETRAS_ROTA } from "./constantes";
 import styles from "./Rota.module.css";
 
@@ -21,6 +21,7 @@ const FORM_VAZIO = {
   pessoaCpf: "",
   numeroProcesso: "",
   numeroPasta: "",
+  pastaBloqueada: false,
   demanda: "",
   diagnostico: "",
   entregaDias: "",
@@ -71,17 +72,28 @@ export default function NovoRegistroRota({ registroInicial = null, onSalvo }) {
     return Array.isArray(lista) ? lista : [];
   };
 
-  const handleSelectPessoa = (p) => {
+  const handleSelectPessoa = async (p) => {
     if (!p) {
       setPessoa(null);
       setBuscaTexto("");
-      setForm((prev) => ({ ...prev, pessoaCpf: "", bairro: "" }));
+      setForm((prev) => ({
+        ...prev,
+        pessoaCpf: "",
+        bairro: "",
+        numeroPasta: "",
+        pastaBloqueada: false,
+      }));
       return;
     }
     setPessoa(p);
     setBuscaTexto(p.nomeCompleto || p.nome || "");
+    // Pasta do MÓDULO: vem de rota_pastas; existindo, o campo fica bloqueado.
+    const resPasta = await obterPastaRota(p.cpf);
+    const pastaDaPessoa = String(resPasta?.numeroPasta || "").trim();
     setForm((prev) => ({
       ...prev,
+      numeroPasta: pastaDaPessoa || (prev.pessoaCpf === p.cpf ? prev.numeroPasta : ""),
+      pastaBloqueada: Boolean(pastaDaPessoa),
       pessoaCpf: p.cpf,
       // Bairro vem do endereço do cadastro central; sem bairro fica vazio e
       // nada volta para a pessoa ao salvar.
@@ -232,10 +244,18 @@ export default function NovoRegistroRota({ registroInicial = null, onSalvo }) {
             <input
               value={form.numeroPasta}
               onChange={(e) => atualizar("numeroPasta", e.target.value)}
+              // A pasta é do PACIENTE no módulo: existindo, fica bloqueada.
+              readOnly={form.pastaBloqueada}
               placeholder="Informe o número da pasta"
               maxLength={50}
               required
             />
+            {form.pastaBloqueada ? (
+              <span className={styles.fieldHint}>
+                O paciente já possui pasta na Rota: o número é do paciente e vale
+                para todos os registros dele.
+              </span>
+            ) : null}
           </div>
           <div className={styles.fieldGroup}>
             <label>Demanda *</label>

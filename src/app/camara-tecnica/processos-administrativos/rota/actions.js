@@ -63,6 +63,59 @@ function normalizarInsumos(lista) {
   });
 }
 
+// ── Pasta do módulo: Pessoa Central → PastaRota → registros ────────────────
+// A pasta pertence à PESSOA DENTRO da Rota: uma por CPF, um único titular por
+// número. O número é independente dos outros módulos e nunca é transferido de
+// titular. A validação roda dentro da transação, sob advisory lock do número,
+// para que dois cadastros simultâneos não passem juntos pela checagem.
+function chaveDaPasta(numero) {
+  let h = 0;
+  for (const ch of String(numero)) h = (Math.imul(h, 31) + ch.charCodeAt(0)) | 0;
+  return h;
+}
+
+async function resolverPasta(tx, numeroPastaInformado, cpf, { criadoPor } = {}) {
+  const informado = exigirTexto(numeroPastaInformado, "o número da pasta", 50);
+
+  const daPessoa = await tx.pastaRota.findUnique({
+    where: { pessoaCpf: cpf },
+    select: { id: true, numero: true },
+  });
+
+  if (daPessoa) {
+    // Já tem pasta: outro número é conflito — a pasta da pessoa não muda pelo
+    // registro, e a pessoa não pode ganhar uma segunda pasta.
+    if (informado && informado !== daPessoa.numero) {
+      throw falha(
+        `Esta pessoa já possui a pasta ${daPessoa.numero} na Rota dos Processos ` +
+          "Administrativos. Cada pessoa tem uma única pasta neste módulo e o " +
+          "número não pode ser alterado pelo registro.",
+        409,
+      );
+    }
+    return daPessoa;
+  }
+
+  const daPasta = await tx.pastaRota.findUnique({
+    where: { numero: informado },
+    select: { id: true, numero: true, pessoaCpf: true },
+  });
+  if (daPasta && daPasta.pessoaCpf !== cpf) {
+    throw falha(
+      `A pasta ${informado} já está vinculada a outro paciente na Rota dos ` +
+        "Processos Administrativos. Cada número de pasta pertence a um único " +
+        "paciente e não pode ser transferido.",
+      409,
+    );
+  }
+  if (daPasta) return daPasta;
+
+  return tx.pastaRota.create({
+    data: { numero: informado, pessoaCpf: cpf, criadoPor: criadoPor ?? null },
+    select: { id: true, numero: true },
+  });
+}
+
 function validarDados(dados) {
   // O CPF vem do registro selecionado na Pessoa Central: guardado como veio
   // (inclusive CPF provisório "T…"), sem reformatar nem arredondar.
@@ -134,6 +187,22 @@ export async function buscarPacientesRota(termo) {
   return serialize(rows);
 }
 
+/** Pasta vigente da pessoa NESTE módulo (rota_pastas). */
+export async function obterPastaRota(cpfBruto) {
+  try {
+    await requirePermissao(MODULOS.PROCESSOS, FUNCIONALIDADE, "visualizar");
+    const cpf = String(cpfBruto ?? "").trim();
+    if (!cpf) return { success: true, numeroPasta: "" };
+    const pasta = await prisma.pastaRota.findUnique({
+      where: { pessoaCpf: cpf },
+      select: { numero: true },
+    });
+    return { success: true, numeroPasta: pasta?.numero || "" };
+  } catch (error) {
+    return { success: false, error: error.message || "Erro ao consultar a pasta." };
+  }
+}
+
 // ── Cadastro / edição ───────────────────────────────────────────────────────
 
 export async function salvarRota(dados) {
@@ -156,6 +225,14 @@ export async function salvarRota(dados) {
     if (!id) await exigirPessoaAptaParaVinculo(info.cpf);
 
     const salvo = await prisma.$transaction(async (tx) => {
+      // Serializa cadastros simultâneos do MESMO número de pasta.
+      await tx.$executeRaw`
+        SELECT pg_advisory_xact_lock(${chaveDaPasta(info.numeroPasta)}::bigint)
+      `;
+      const pasta = await resolverPasta(tx, info.numeroPasta, info.cpf, {
+        criadoPor: user.id,
+      });
+
       if (id) {
         const atual = await tx.rotaProcesso.findUnique({
           where: { id },
@@ -168,7 +245,8 @@ export async function salvarRota(dados) {
           data: {
             pessoaCpf: info.cpf,
             numeroProcesso: info.numeroProcesso,
-            numeroPasta: info.numeroPasta,
+            numeroPasta: pasta.numero,
+            pastaId: pasta.id,
             demanda: info.demanda,
             diagnostico: info.diagnostico,
             entregaDias: info.entregaDias,
@@ -190,7 +268,8 @@ export async function salvarRota(dados) {
         data: {
           pessoaCpf: info.cpf,
           numeroProcesso: info.numeroProcesso,
-          numeroPasta: info.numeroPasta,
+          numeroPasta: pasta.numero,
+          pastaId: pasta.id,
           demanda: info.demanda,
           diagnostico: info.diagnostico,
           entregaDias: info.entregaDias,
@@ -255,7 +334,10 @@ function condicoesRota(filtros = {}) {
   if (processo) condicoes.push(Prisma.sql`r.numero_processo ILIKE ${`%${processo}%`}`);
 
   const pasta = String(filtros.numeroPasta || "").trim();
-  if (pasta) condicoes.push(Prisma.sql`r.numero_pasta ILIKE ${`%${pasta}%`}`);
+  if (pasta)
+    condicoes.push(
+      Prisma.sql`COALESCE(pa.numero, r.numero_pasta) ILIKE ${`%${pasta}%`}`,
+    );
 
   const demanda = String(filtros.demanda || "").trim().toUpperCase();
   if (demanda && demanda !== "TODOS") condicoes.push(Prisma.sql`r.demanda = ${demanda}`);
@@ -315,7 +397,7 @@ export async function listarRotas(filtros = {}) {
         p.nome_completo AS "pacienteNome",
         p.cpf,
         r.numero_processo AS "numeroProcesso",
-        r.numero_pasta AS "numeroPasta",
+        COALESCE(pa.numero, r.numero_pasta) AS "numeroPasta",
         r.demanda,
         r.diagnostico,
         r.entrega_dias AS "entregaDias",
@@ -326,6 +408,7 @@ export async function listarRotas(filtros = {}) {
         TO_CHAR(r.updated_at AT TIME ZONE 'America/Sao_Paulo', 'YYYY-MM-DD') AS "dataAtualizacao"
       FROM public.rota_processos r
       JOIN public.pessoa p ON p.cpf = r.pessoa_cpf
+      LEFT JOIN public.rota_pastas pa ON pa.id = r.pasta_id
       WHERE ${condicao}
       ORDER BY r.created_at DESC, r.id DESC
       LIMIT ${tamanho} OFFSET ${offset}
@@ -369,7 +452,7 @@ export async function obterRota(id) {
         p.situacao,
         e.bairro AS "bairroCentral",
         r.numero_processo AS "numeroProcesso",
-        r.numero_pasta AS "numeroPasta",
+        COALESCE(pa.numero, r.numero_pasta) AS "numeroPasta",
         r.demanda,
         r.diagnostico,
         r.entrega_dias AS "entregaDias",
@@ -381,6 +464,7 @@ export async function obterRota(id) {
         u.nome AS "criadoPorNome"
       FROM public.rota_processos r
       JOIN public.pessoa p ON p.cpf = r.pessoa_cpf
+      LEFT JOIN public.rota_pastas pa ON pa.id = r.pasta_id
       LEFT JOIN public.pessoa_endereco e ON e.pessoa_cpf = p.cpf AND e.endereco_atual = true
       LEFT JOIN public.users u ON u.cpf = r.criado_por
       WHERE r.id = ${registroId}
@@ -416,7 +500,7 @@ export async function dadosExportacaoRota(filtros = {}) {
           p.nome_completo AS "pacienteNome",
           p.cpf,
           r.numero_processo AS "numeroProcesso",
-          r.numero_pasta AS "numeroPasta",
+          COALESCE(pa.numero, r.numero_pasta) AS "numeroPasta",
           r.demanda,
           r.diagnostico,
           r.entrega_dias AS "entregaDias",
@@ -427,6 +511,7 @@ export async function dadosExportacaoRota(filtros = {}) {
           TO_CHAR(r.updated_at AT TIME ZONE 'America/Sao_Paulo', 'DD/MM/YYYY') AS "dataAtualizacao"
         FROM public.rota_processos r
         JOIN public.pessoa p ON p.cpf = r.pessoa_cpf
+        LEFT JOIN public.rota_pastas pa ON pa.id = r.pasta_id
         WHERE ${condicao}
         ORDER BY r.created_at DESC, r.id DESC
       `,
@@ -439,7 +524,7 @@ export async function dadosExportacaoRota(filtros = {}) {
           p.nome_completo AS "pacienteNome",
           p.cpf,
           r.numero_processo AS "numeroProcesso",
-          r.numero_pasta AS "numeroPasta",
+          COALESCE(pa.numero, r.numero_pasta) AS "numeroPasta",
           r.demanda,
           r.rota,
           r.bairro,
@@ -448,6 +533,7 @@ export async function dadosExportacaoRota(filtros = {}) {
         FROM public.rota_processos r
         JOIN public.pessoa p ON p.cpf = r.pessoa_cpf
         JOIN public.rota_insumos ri ON ri.rota_id = r.id
+        LEFT JOIN public.rota_pastas pa ON pa.id = r.pasta_id
         WHERE ${condicao}
         ORDER BY r.created_at DESC, r.id DESC, ri.id ASC
       `,
