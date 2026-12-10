@@ -41,7 +41,6 @@ async function handleSubmit(e) {
   if (result.error) {
     alert(result.error);
   } else {
-    router.push('/dashboard');
   }
 }
 ```

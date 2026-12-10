@@ -86,11 +86,11 @@ O catálogo oficial de módulos/funcionalidades está em `src/lib/permissoesCata
 
 | Módulo (enum `ModuloAcesso`) | Rotas | Funcionalidades do catálogo |
 |---|---|---|
-| `REGULACAO` — Regulação de Exames | `/regulacao`, `/regulacao/dashboard-gerencial`, `/regulacao/dashboards` | novo_pedido, lista_espera, liberados, financeiro, procedimentos, medicos, ubs, dashboard, auditoria |
+| `REGULACAO` — Regulação de Exames | `/regulacao`, `/regulacao/dashboard` | novo_pedido, lista_espera, liberados, financeiro, procedimentos, medicos, ubs, dashboard, auditoria |
 | `FARMACIA` — Farmácia Judicial | `/camara-tecnica/farmacia-judicial` | pacientes, medicamentos, estoque, dispensacao, relatorios, dashboard |
 | `PROCESSOS` — Processos (Judiciais + Administrativos) | `/camara-tecnica/processos/**`, `/camara-tecnica/processos-administrativos/rota` | novo_processo, consulta, movimentacoes, documentos, acompanhamento, rota |
 | `JUNTA` — Junta Reguladora | `/junta-reguladora` | novo_pedido, servicos, agendas, prontuario, dashboard |
-| `CCZ` — Centro de Controle de Zoonoses | `/ccz`, `/ccz/dashboards` | procedimentos, zoonoses, denuncias, agenda, animais, termos, tutores, dashboard |
+| `CCZ` — Centro de Controle de Zoonoses | `/ccz`, `/ccz/dashboard` | procedimentos, zoonoses, denuncias, agenda, animais, termos, tutores, dashboard |
 | `GESTAO` — Gestão Geral | `/admin/**`, `/gerenciamento/usuarios`, `/gerenciamento/relatorios` | painel, indicadores, pessoas, acessos, relatorios, auditoria, unidades |
 
 A **Câmara Técnica** (`/camara-tecnica`) é uma área de navegação que agrupa Farmácia Judicial e Processos; **não é um módulo de autorização próprio** — a rota raiz cai no módulo `FARMACIA` no mapa.
