@@ -87,7 +87,6 @@ export async function carregarIdentificacao(cpf) {
       nomeMae: true,
       telefone: true,
       situacao: true,
-      numeroPasta: true,
       ubsReferencia: { select: { nome: true } },
       enderecos: {
         orderBy: [{ enderecoAtual: "desc" }, { createdAt: "desc" }],
@@ -133,7 +132,10 @@ export async function carregarIdentificacao(cpf) {
     endereco,
     ubs: p.ubsReferencia?.nome || "",
     situacao: p.situacao,
-    numeroPasta: p.numeroPasta || p.pacienteFarmacia?.numeroPasta || "",
+    // A pasta de cada módulo aparece no próprio módulo (Farmácia, Processos e
+    // Rota). `pessoa.numero_pasta` é legado e NÃO é fonte: usá-la aqui
+    // apresentava a pasta de outro módulo como se fosse a da Farmácia.
+    numeroPasta: p.pacienteFarmacia?.numeroPasta || "",
     ehTutor: Boolean(p.tutor),
     temPacienteJunta: Boolean(p.pacienteJunta),
   };
@@ -355,6 +357,7 @@ async function consultarProcessos(cpf) {
       id: true,
       numeroProcesso: true,
       numeroPasta: true,
+      pasta: { select: { numero: true } },
       especialidadeNome: true,
       procedimentoNome: true,
       status: true,
@@ -385,7 +388,7 @@ async function consultarProcessos(cpf) {
       id: String(p.id),
       data: iso(p.createdAt),
       titulo: `Processo ${p.numeroProcesso}`,
-      subtitulo: `Pasta ${p.numeroPasta}`,
+      subtitulo: `Pasta ${p.pasta?.numero || p.numeroPasta || ""}`,
       especialidade: p.especialidadeNome || "",
       procedimento: p.procedimentoNome || "",
       situacao: p.status || "",
@@ -410,6 +413,7 @@ async function consultarRota(cpf) {
       id: true,
       numeroProcesso: true,
       numeroPasta: true,
+      pasta: { select: { numero: true } },
       demanda: true,
       diagnostico: true,
       entregaDias: true,
@@ -432,7 +436,7 @@ async function consultarRota(cpf) {
       id: String(r.id),
       data: iso(r.createdAt),
       titulo: `Processo ${r.numeroProcesso}`,
-      subtitulo: `Pasta ${r.numeroPasta}`,
+      subtitulo: `Pasta ${r.pasta?.numero || r.numeroPasta || ""}`,
       diagnostico: r.diagnostico || "",
       demanda: r.demanda || "",
       entrega: r.entregaDias != null ? `Dia ${r.entregaDias}` : "",
