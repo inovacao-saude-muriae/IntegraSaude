@@ -34,7 +34,7 @@ import {
 import { situacaoRegistro } from "@/components/cadastros/situacaoCadastro";
 
 const MODULO_AUDITORIA = "PROCESSOS";
-const ROTA = "/camara-tecnica/processos/especialidades";
+const ROTA = "/gerenciamento/especialidades-procedimentos";
 
 function falha(mensagem, status = 400) {
   return Object.assign(new Error(mensagem), { status });
