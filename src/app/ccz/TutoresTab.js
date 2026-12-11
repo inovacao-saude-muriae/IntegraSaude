@@ -13,7 +13,7 @@ import {
 import FichaTutor from "./FichaTutor";
 import { useNotify } from "@/components/ConfirmDialog";
 
-export default function TutoresLista({ onEditar }) {
+export default function TutoresTab({ onEditar }) {
   const notify = useNotify();
   const [tutores, setTutores] = useState([]);
   const [carregando, setCarregando] = useState(true);

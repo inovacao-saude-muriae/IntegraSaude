@@ -5,16 +5,16 @@ import { useSearchParams, useRouter } from "next/navigation";
 
 import DashboardCCZ from "./dashboard/DashboardCcz";
 import CadastroPessoas from "@/components/CadastroPessoas/CadastroPessoas";
-import TutoresLista from "./TutoresLista";
-import AnimaisTab from "./AnimaisTab";
+import TutoresTab from "./TutoresTab";
+import AnimaisZoonosesTab from "./AnimaisZoonosesTab";
 import ProcedimentosTab from "./ProcedimentosTab";
 import EsporotricoseTab from "./EsporotricoseTab";
 import DenunciasTab from "./DenunciasTab";
 import AgendaCCZ from "./AgendaCCZ";
-import TermosEmBranco from "./TermosEmBranco";
+import TermosEmBrancoTab from "./TermosEmBrancoTab";
 import LeishmanioseTab from "./LeishmanioseTab";
-import FiscalizacaoTab from "./FiscalizacaoTab";
-import FichaGrsTab from "./FichaGrsTab";
+import FichaFiscalizacaoTab from "./FichaFiscalizacaoTab";
+import FichaGrsAnimalTab from "./FichaGrsAnimalTab";
 import {
   obterProcedimento,
   obterRetornoAgendado,
@@ -171,7 +171,7 @@ function CczPageContent() {
       />
     );
   } else if (activeTab === "TERMOS") {
-    conteudo = <TermosEmBranco />;
+    conteudo = <TermosEmBrancoTab />;
   } else if (activeTab === "DENUNCIA_AGRESSIVO") {
     // CCZ > Denúncias: abas próprias (Novo Registro / Consultar Registros),
     // no mesmo padrão de Procedimentos, Animais, Esporotricose e Leishmaniose.
@@ -222,7 +222,7 @@ function CczPageContent() {
     // registros são próprios (ccz_fiscalizacoes) e a zoonose é informada
     // livremente. Um retorno aberto pela Agenda entra já identificado.
     conteudo = (
-      <FiscalizacaoTab
+      <FichaFiscalizacaoTab
         key={retornoInicial?.procedimentoId || "ficha-fiscalizacao"}
         retornoInicial={
           retornoInicial?.zoonose === "FICHA_FISCALIZACAO" ? retornoInicial : null
@@ -235,7 +235,7 @@ function CczPageContent() {
     // Registros). Questionário/Roteiro Investigativo de Leishmaniose, com
     // tabela própria (ccz_fichas_grs) e snapshot histórico do animal e tutor.
     conteudo = (
-      <FichaGrsTab
+      <FichaGrsAnimalTab
         key={edicaoGrsId || "ficha-grs"}
         fichaId={edicaoGrsId}
         onEditar={(id) => setEdicaoGrsId(id)}
@@ -247,7 +247,7 @@ function CczPageContent() {
     // A ficha individual oferece "Editar" apenas com a permissão do módulo;
     // o formulário é o mesmo cadastro de animal (key remonta com o registro).
     conteudo = (
-      <AnimaisTab
+      <AnimaisZoonosesTab
         podeCriar={permAnimais.criar}
         podeEditar={permAnimais.editar}
         podeExcluir={permAnimais.excluir}
@@ -257,7 +257,7 @@ function CczPageContent() {
   } else {
     // TUTORES (padrão)
     if (activeSubTab === "LISTA") {
-      conteudo = <TutoresLista onEditar={editarTutor} />;
+      conteudo = <TutoresTab onEditar={editarTutor} />;
     } else {
       conteudo = (
         <CadastroPessoas

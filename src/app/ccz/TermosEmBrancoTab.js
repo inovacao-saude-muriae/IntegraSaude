@@ -35,7 +35,7 @@ function gerarTermoPdf(termo) {
   return gerarTermoPdfModelo(termo.tipo, { emBranco: true });
 }
 
-export default function TermosEmBranco() {
+export default function TermosEmBrancoTab() {
 
   return (
     <div className={styles.container}>

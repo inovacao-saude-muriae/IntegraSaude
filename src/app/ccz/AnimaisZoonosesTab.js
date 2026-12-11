@@ -12,7 +12,7 @@ import FichaAnimalCompleta from "./FichaAnimalCompleta";
 // CCZ > Zoonoses > Animais
 // Mesmo padrão da Leishmaniose/Esporotricose: duas abas internas no container
 // do módulo. 1. Novo Registro (padrão) / 2. Consultar Registros.
-export default function AnimaisTab({
+export default function AnimaisZoonosesTab({
   podeCriar = true,
   podeEditar = false,
   podeExcluir = false,

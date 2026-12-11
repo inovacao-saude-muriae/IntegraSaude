@@ -39,7 +39,7 @@ const ACOES_CONSULTA = {
   filtrosExtras: false,
 };
 
-export default function FiscalizacaoTab({
+export default function FichaFiscalizacaoTab({
   retornoInicial = null,
   onRetornoConcluido,
 }) {

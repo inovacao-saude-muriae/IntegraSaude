@@ -110,7 +110,7 @@ export default function ConsultarAnimais({ onAbrirFicha = null }) {
     setErro("");
   };
 
-  // A ficha completa é montada pelo AnimaisTab (fora das abas), para não ser
+  // A ficha completa é montada pelo AnimaisZoonosesTab (fora das abas), para não ser
   // desmontada quando o formulário de edição abre.
   const abrirFicha = (id) => {
     if (onAbrirFicha) onAbrirFicha(id);

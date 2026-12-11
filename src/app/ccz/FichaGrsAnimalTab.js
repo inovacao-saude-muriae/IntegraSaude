@@ -9,7 +9,7 @@ import { obterFichaGrs } from "./fichaGrsActions";
 // CCZ > Zoonoses > Ficha GRS
 // Duas abas internas no mesmo padrão das demais telas do módulo:
 // 1. Novo Registro (padrão) / 2. Consultar Registros.
-export default function FichaGrsTab({ fichaId = null, onEditar, onSalvo }) {
+export default function FichaGrsAnimalTab({ fichaId = null, onEditar, onSalvo }) {
   const [aba, setAba] = useState("NOVO");
   const [chaveNova, setChaveNova] = useState(0);
   const [registro, setRegistro] = useState(null);
