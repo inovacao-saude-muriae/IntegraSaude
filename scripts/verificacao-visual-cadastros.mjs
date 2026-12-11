@@ -23,7 +23,7 @@ const segredo = new TextEncoder().encode(env.JWT_SECRET);
 const GESTOR = "91000000982";
 
 const ROTAS = [
-  ["regulacao-procedimentos", "/regulacao?tab=PROCEDIMENTOS"],
+  ["regulacao-procedimentos", "/gerenciamento/exames-procedimentos"],
   ["junta-servicos", "/junta-reguladora?tab=SERVICOS_ESPECIALIDADES"],
   ["processos-catalogo", "/gerenciamento/especialidades-procedimentos"],
 ];

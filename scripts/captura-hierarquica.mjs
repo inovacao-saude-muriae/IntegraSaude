@@ -69,7 +69,7 @@ await ctx.addCookies([{ name: "session_token", value: token, domain: "localhost"
 const p = await ctx.newPage();
 
 const telas = [
-  { rota: "/regulacao?tab=PROCEDIMENTOS", nome: "regulacao" },
+  { rota: "/gerenciamento/exames-procedimentos", nome: "regulacao" },
   { rota: "/gerenciamento/servicos-especialidades", nome: "junta" },
   { rota: "/gerenciamento/especialidades-procedimentos", nome: "processos" },
 ];

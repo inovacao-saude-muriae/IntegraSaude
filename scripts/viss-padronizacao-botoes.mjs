@@ -169,7 +169,7 @@ try {
   }
 
   // ── Regulação › Exames e Procedimentos ──────────────────────────────────
-  await abrir("/regulacao?tab=PROCEDIMENTOS");
+  await abrir("/gerenciamento/exames-procedimentos");
   await conferir("Regulação/Procedimentos", "Importar Excel", IMPORT, "regulacao-1440.png");
   await conferir("Regulação/Procedimentos", "Adicionar novo", MODULO);
 

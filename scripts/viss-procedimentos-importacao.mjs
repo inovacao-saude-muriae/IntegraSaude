@@ -68,7 +68,7 @@ const errosConsole = [];
 page.on("pageerror", (e) => errosConsole.push(String(e)));
 
 // ── 1. Modal ───────────────────────────────────────────────────────────────
-await page.goto("http://localhost:3000/regulacao?tab=PROCEDIMENTOS", { waitUntil: "networkidle" });
+await page.goto("http://localhost:3000/gerenciamento/exames-procedimentos", { waitUntil: "networkidle" });
 await page.waitForSelector("text=Exames e Procedimentos", { timeout: 20000 });
 const btn = page.getByRole("button", { name: "Importar Excel" });
 check((await btn.count()) === 1, "Botão Importar Excel ao lado de Adicionar novo");

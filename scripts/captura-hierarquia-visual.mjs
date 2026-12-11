@@ -157,7 +157,7 @@ const tela = async (rota, aba, arquivo) => {
 };
 
 try {
-  await tela("/regulacao?tab=PROCEDIMENTOS", "Procedimentos", "regulacao.png");
+  await tela("/gerenciamento/exames-procedimentos", "Procedimentos", "regulacao.png");
   await tela("/gerenciamento/servicos-especialidades", null, "junta.png");
   await tela("/gerenciamento/especialidades-procedimentos", null, "processos.png");
 } finally {

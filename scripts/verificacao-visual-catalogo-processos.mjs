@@ -123,7 +123,7 @@ const medir = () =>
 
 console.log("\n1) Estrutura das três telas (1440px)");
 const telas = [
-  ["regulacao", "/regulacao?tab=PROCEDIMENTOS"],
+  ["regulacao", "/gerenciamento/exames-procedimentos"],
   ["junta", "/gerenciamento/servicos-especialidades"],
   ["processos", ROTA],
 ];

@@ -17,7 +17,7 @@ const TELAS = [
   ["novo-pedido", "/regulacao?tab=NOVO_PEDIDO"],
   ["lista-espera", "/regulacao?tab=LISTA_ESPERA"],
   ["liberados", "/regulacao?tab=LIBERADOS"],
-  ["procedimentos", "/regulacao?tab=PROCEDIMENTOS"],
+  ["procedimentos", "/gerenciamento/exames-procedimentos"],
   ["pacientes", "/regulacao?tab=PACIENTES"],
   ["auditoria", "/regulacao?tab=AUDITORIA"],
   ["financeiro", "/regulacao?tab=FINANCEIRO"],

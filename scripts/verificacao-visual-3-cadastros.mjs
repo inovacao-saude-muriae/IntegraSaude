@@ -52,7 +52,7 @@ await db.query(
 await db.end();
 
 const TELAS = [
-  ["regulacao", "/regulacao?tab=PROCEDIMENTOS", "Exames e Procedimentos"],
+  ["regulacao", "/gerenciamento/exames-procedimentos", "Exames e Procedimentos"],
   ["junta", "/gerenciamento/servicos-especialidades", "Serviços e Especialidades"],
   ["processos", "/gerenciamento/especialidades-procedimentos", "Especialidades e Procedimentos"],
 ];

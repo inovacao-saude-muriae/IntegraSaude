@@ -221,7 +221,7 @@ if (vinculo) {
 console.log("\n8) Permissão nominal (backend)");
 const paginas = [
   ["/junta-reguladora?tab=SERVICOS_ESPECIALIDADES", tJuntaOp, "operador da Junta abre a tela"],
-  ["/regulacao?tab=PROCEDIMENTOS", tRegAdm, "admin da Regulação abre a tela"],
+  ["/gerenciamento/exames-procedimentos", tRegAdm, "admin da Regulação abre a tela"],
   ["/gerenciamento/especialidades-procedimentos", tProcAdm, "admin de Processos abre a tela"],
 ];
 for (const [rota, tk, nome] of paginas) {

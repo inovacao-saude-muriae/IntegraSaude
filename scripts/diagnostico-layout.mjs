@@ -38,7 +38,7 @@ async function preparar() {
 }
 
 const ROTAS = [
-  ["regulacao", "/regulacao?tab=PROCEDIMENTOS"],
+  ["regulacao", "/gerenciamento/exames-procedimentos"],
   ["junta", "/junta-reguladora?tab=SERVICOS"],
   ["processos", "/gerenciamento/especialidades-procedimentos"],
 ];

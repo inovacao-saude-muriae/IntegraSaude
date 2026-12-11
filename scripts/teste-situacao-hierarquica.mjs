@@ -105,7 +105,7 @@ async function chamar(token, nome, args, { rota, arquivo }) {
   return { success: false, error: `resposta inesperada (${r.status})`, bruto: texto.slice(0, 160) };
 }
 
-const REG = { rota: "/regulacao?tab=PROCEDIMENTOS", arquivo: "regulacao/procedimentosActions" };
+const REG = { rota: "/gerenciamento/exames-procedimentos", arquivo: "regulacao/procedimentosActions" };
 const JUN = {
   rota: "/gerenciamento/servicos-especialidades",
   arquivo: "junta-reguladora/servicosActions",
@@ -466,7 +466,7 @@ try {
     await abaProcedimentos.first().click();
     await p.waitForTimeout(1200);
   }
-  await abrir("/regulacao?tab=PROCEDIMENTOS");
+  await abrir("/gerenciamento/exames-procedimentos");
   await p.locator(".cadFiltroSituacao select").first().selectOption("todos");
   await p.waitForTimeout(900);
 
@@ -517,7 +517,7 @@ try {
   const tipoInativado = await db.query("SELECT ativo FROM regula_tipo_exame WHERE id=$1", [tipoA]);
   check("Regulação: o clique na categoria inativa o tipo de exame", tipoInativado.rows[0].ativo === false);
 
-  await abrir("/regulacao?tab=PROCEDIMENTOS");
+  await abrir("/gerenciamento/exames-procedimentos");
   const aba2 = p.getByRole("tab", { name: /Procedimentos/i });
   if (await aba2.count()) {
     await aba2.first().click();
