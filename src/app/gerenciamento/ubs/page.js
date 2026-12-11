@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { getAuxiliaryData } from "@/app/regulacao/actions";
-import CadastroUbs from "./CadastroUbs";
+import CatalogoUbs from "./CatalogoUbs";
 import { useUbsPerm } from "./UbsPermProvider";
 import styles from "../GerenciamentoCadastro.module.css";
 
@@ -49,7 +49,7 @@ export default function UbsPage() {
 
   return (
     <div className={styles.container}>
-      <CadastroUbs
+      <CatalogoUbs
         formUbs={formUbs}
         setFormUbs={setFormUbs}
         auxData={auxData}

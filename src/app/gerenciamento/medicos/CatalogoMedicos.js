@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import { Upload } from "lucide-react";
-import styles from "./CadastroMedicos.module.css";
+import styles from "./CatalogoMedicos.module.css";
 import ModalConfirmacaoExclusao from "@/app/regulacao/Modals/ModalConfirmacaoExclusao";
 import { useConfirm, useNotify } from "@/components/ConfirmDialog";
 import BotaoEditar from "@/components/BotaoEditar";
@@ -12,7 +12,7 @@ import { normalizarNomeCaixaAlta } from "@/lib/nomeCaixaAlta";
 import ImportarMedicosModal from "./ImportarMedicosModal";
 import { createMedico, updateMedico, deleteMedico } from "@/app/regulacao/actions";
 
-export default function CadastroMedicos({
+export default function CatalogoMedicos({
   formMedico,
   setFormMedico,
   auxData = { medicos: [] },

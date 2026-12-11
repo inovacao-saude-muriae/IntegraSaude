@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { getAuxiliaryData } from "@/app/regulacao/actions";
-import CadastroMedicos from "./CadastroMedicos";
+import CatalogoMedicos from "./CatalogoMedicos";
 import { useMedicosPerm } from "./MedicosPermProvider";
 import styles from "../GerenciamentoCadastro.module.css";
 
@@ -57,7 +57,7 @@ export default function MedicosPage() {
 
   return (
     <div className={styles.container}>
-      <CadastroMedicos
+      <CatalogoMedicos
         formMedico={formMedico}
         setFormMedico={setFormMedico}
         auxData={auxData}
