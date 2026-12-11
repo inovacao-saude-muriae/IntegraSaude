@@ -824,7 +824,7 @@
 }
 
 /* Painel da aba "Auditoria de usuário" — o CSS precisa estar no arquivo que a
-   página importa (`RelatoriosGerais.module.css`), senão a classe não existe e
+   página importa (`page.module.css`), senão a classe não existe e
    o padding não é aplicado. */
 .painelAuditoria {
   padding: 1rem 1.5rem 1.5rem;

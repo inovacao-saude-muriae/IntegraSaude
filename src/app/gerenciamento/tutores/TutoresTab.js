@@ -9,7 +9,7 @@ import { salvarTutor } from "@/app/ccz/actions";
 // Não há tabela adicional "Tutores cadastrados": a busca, o formulário, os
 // containers e a listagem são exatamente os de Pacientes, com os campos
 // complementares do vínculo CCZ (ccz_tutores) e a preservação dos animais.
-export default function TutoresGerenciamento({
+export default function TutoresTab({
   podeExcluir = false,
   podeExcluirPessoa = false,
   podeInativarPessoa = false,

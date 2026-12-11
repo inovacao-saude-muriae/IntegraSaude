@@ -12,7 +12,7 @@ import { useEffect, useState } from "react";
 import AuditoriaUsuario from "@/components/admin/AuditoriaUsuario";
 import "@/components/cadastros/padraoCadastro.css";
 import RelatorioGeral from "./RelatorioGeral";
-import styles from "./RelatoriosGerais.module.css";
+import styles from "./page.module.css";
 
 export default function RelatoriosGeraisPage() {
   const [podeAuditoria, setPodeAuditoria] = useState(false);

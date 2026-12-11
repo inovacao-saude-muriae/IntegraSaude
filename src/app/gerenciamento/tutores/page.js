@@ -3,7 +3,7 @@ import {
   usuarioTemPermissao,
   MODULOS,
 } from "@/lib/permissions";
-import TutoresGerenciamento from "./TutoresGerenciamento";
+import TutoresTab from "./TutoresTab";
 
 // Gerenciamento → Tutores.
 //
@@ -28,7 +28,7 @@ export default async function TutoresPage() {
     : [false, false, false];
 
   return (
-    <TutoresGerenciamento
+    <TutoresTab
       podeExcluir={podeExcluirTutor}
       podeExcluirPessoa={podeExcluirPessoa}
       podeInativarPessoa={podeInativarPessoa}

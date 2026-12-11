@@ -2,7 +2,7 @@
    Container branco único; a identificação usa o componente compartilhado
    IdentificacaoPaciente (card cinza interno). Nada de estilos globais aqui. */
 
-/* Dentro do painel da página (RelatoriosGerais.module.css → .painel): sem
+/* Dentro do painel da página (page.module.css → .painel): sem
    card próprio, para as abas e o conteúdo ficarem no mesmo container. */
 .container {
   display: flex;
