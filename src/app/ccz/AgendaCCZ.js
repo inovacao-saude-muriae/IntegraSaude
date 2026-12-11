@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import styles from "./AgendaCCZ.module.css";
-import { getAgendaProcedimentos } from "./actions";
+import { getAgendaProcedimentos } from "./agendaActions";
 import RelatorioVisitaEsporotricose from "./RelatorioVisitaEsporotricose";
 
 const DIAS_SEMANA = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
