@@ -32,7 +32,7 @@ import {
 import {
   analisarImportacaoAnimais,
   importarAnimais,
-} from "./actions";
+} from "./importacaoAnimaisActions";
 import { compressImage } from "@/lib/imageCompression";
 import styles from "@/components/importacao/importacaoModal.module.css";
 

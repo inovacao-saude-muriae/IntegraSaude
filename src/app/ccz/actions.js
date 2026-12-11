@@ -4514,10 +4514,3 @@ export async function estatisticaAnimaisDevolvidosPorMes(ano) {
     return { success: false, error: "Erro ao carregar as devoluções por mês." };
   }
 }
-
-// A importação por planilha vive em arquivo próprio. A reexportação preserva
-// os imports existentes (`from "./actions"`) sem criar módulo intermediário.
-export {
-  analisarImportacaoAnimais,
-  importarAnimais,
-} from "./importacaoAnimaisActions";
