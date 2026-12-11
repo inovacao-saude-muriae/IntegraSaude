@@ -1,7 +1,7 @@
 'use client';
 
 import styles from './NovoPedido.module.css';
-import { useUnsavedChanges } from './hooks/useUnsavedChanges';
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { LOCAIS_REALIZACAO } from './constants';
 import { mascararTelefone } from '@/lib/telefone';
 import { pessoaAptaParaVinculo } from '@/components/cadastros/SituacaoPessoa';

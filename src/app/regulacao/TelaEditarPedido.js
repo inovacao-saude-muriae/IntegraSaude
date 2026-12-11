@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import styles from "./TelaEditarPedido.module.css";
-import { useUnsavedChanges } from "./hooks/useUnsavedChanges";
+import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { STATUS_COMUNICACAO } from "./constants";
 
 const MESES_COMPETENCIA = [
