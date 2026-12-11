@@ -9,7 +9,7 @@ import { useNotify } from "@/components/ConfirmDialog";
 import {
   listarDenunciasConsulta,
   obterFiltrosDenuncias,
-} from "./actions";
+} from "./denunciasConsultaActions";
 import { podeDenuncias } from "./permissoesDenuncias";
 import FichaDenuncia from "./FichaDenuncia";
 
