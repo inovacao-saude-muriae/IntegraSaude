@@ -20,7 +20,7 @@ const normalizarSituacao = (v) =>
  * obrigatória e ocupa a linha inteira. Ao reativar, o campo some e o histórico
  * da última inativação é preservado no registro/auditoria.
  */
-export default function EdicaoProcesso({
+export default function EditarProcessoFarmacia({
   processo,
   paciente,
   catalogo = [],

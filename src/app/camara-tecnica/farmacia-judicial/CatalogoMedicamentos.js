@@ -6,7 +6,7 @@ import { normalizarNomeCaixaAlta } from '@/lib/nomeCaixaAlta';
 import BotaoAcao from '@/components/BotaoAcao';
 import BarraAcoesCadastro from '@/components/cadastros/BarraAcoesCadastro';
 import '@/components/cadastros/padraoCadastro.css';
-import styles from './Medicamentos.module.css';
+import styles from './CatalogoMedicamentos.module.css';
 
 const UNIDADES = ['mg', 'ml'];
 const TIPOS = ['Comprimido', 'Bisnaga', 'Frasco', 'Ampola', 'Sachê', 'Unidade'];
@@ -39,7 +39,7 @@ const parseDosagem = (dosagem) => {
   };
 };
 
-export default function TabMedicamentos({
+export default function CatalogoMedicamentos({
   acaoImportar = null, // botão "Importar Excel" (só na tela do Gerenciamento)
   catalogo = [],
   onCreateMedicamento = () => {},

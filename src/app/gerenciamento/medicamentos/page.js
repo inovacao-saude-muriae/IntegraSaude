@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { Upload } from "lucide-react";
-import Medicamentos from "@/app/camara-tecnica/farmacia-judicial/Medicamentos";
+import CatalogoMedicamentos from "@/app/camara-tecnica/farmacia-judicial/CatalogoMedicamentos";
 import BotaoAcao from "@/components/BotaoAcao";
 import ImportarMedicamentosModal from "./ImportarMedicamentosModal";
 import { useMedicamentosPerm } from "./MedicamentosPermProvider";
@@ -64,7 +64,7 @@ export default function MedicamentosPage() {
 
   return (
     <>
-      <Medicamentos
+      <CatalogoMedicamentos
         catalogo={catalogoCompleto}
         onCreateMedicamento={handleCreate}
         onUpdateMedicamento={handleUpdate}

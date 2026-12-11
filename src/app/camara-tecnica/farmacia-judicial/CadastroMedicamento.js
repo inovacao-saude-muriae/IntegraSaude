@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import styles from "./CadastrarMedicamentos.module.css";
+import styles from "./CadastroMedicamento.module.css";
 import { useConfirm } from "@/components/ConfirmDialog";
 
-export default function TabCadastrarMedicamento({ onCreateMedicamento }) {
+export default function CadastroMedicamento({ onCreateMedicamento }) {
   const confirm = useConfirm();
   const [darEntradaEstoque, setDarEntradaEstoque] = useState(false);
 

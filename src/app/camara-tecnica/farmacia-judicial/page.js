@@ -25,14 +25,14 @@ import {
 import DashboardFarmacia from "./dashboard/DashboardFarmacia";
 import CadastroProcessoFarmacia from "./CadastroProcessoFarmacia";
 import PessoasTab from "./PessoasTab";
-import Medicamentos from "./Medicamentos";
+import CatalogoMedicamentos from "./CatalogoMedicamentos";
 import Dispensacao from "./Dispensacao";
 import Relatorios from "./Relatorios";
 
 // 🎯 COMPONENTES DE ESTOQUE SEPARADOS E INDEPENDENTES
 import SaldoEstoque from "./SaldoEstoque";
 import RegistrarEntrada from "./RegistrarEntrada";
-import CadastrarMedicamento from "./CadastrarMedicamentos";
+import CadastroMedicamento from "./CadastroMedicamento";
 
 import { usePermissoesFarmaciaJudicial } from "./PermissoesFarmaciaJudicialContext";
 import styles from "./page.module.css";
@@ -258,7 +258,7 @@ function FarmaciaJudicialPageContent() {
       {activeTab === "PESSOAS" && <PessoasTab />}
 
       {activeTab === "MEDICAMENTOS" && (
-        <Medicamentos
+        <CatalogoMedicamentos
           catalogo={catalogoCompleto}
           onCreateMedicamento={handleCreateMedicamentoCatalogo}
           onUpdateMedicamento={handleUpdateMedicamento}
@@ -300,7 +300,7 @@ function FarmaciaJudicialPageContent() {
       )}
 
       {activeTab === "ESTOQUE" && activeSubTab === "CADASTRAR" && (
-        <CadastrarMedicamento onCreateMedicamento={handleCreateMedicamento} />
+        <CadastroMedicamento onCreateMedicamento={handleCreateMedicamento} />
       )}
 
       {activeTab === "RELATORIOS" && (

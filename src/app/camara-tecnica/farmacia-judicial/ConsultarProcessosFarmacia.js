@@ -13,7 +13,7 @@ import {
   obterProcessoParaEdicao,
   excluirProcessoFarmacia,
 } from "./actions";
-import EdicaoProcesso from "./EdicaoProcesso";
+import EditarProcessoFarmacia from "./EditarProcessoFarmacia";
 import styles from "./ConsultarProcessosFarmacia.module.css";
 
 // Situação do processo: operacional (ATIVO/INATIVO). Valores legados fora
@@ -197,7 +197,7 @@ export default function ConsultarProcessos({
   // ── Edição: substitui o conteúdo da aba pelo formulário padronizado ──────
   if (edicao) {
     return (
-      <EdicaoProcesso
+      <EditarProcessoFarmacia
         processo={edicao.processo}
         paciente={edicao.paciente}
         catalogo={catalogo}
