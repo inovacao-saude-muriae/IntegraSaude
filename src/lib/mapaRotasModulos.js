@@ -59,6 +59,7 @@ export const MAPA_ROTAS = [
   },
   { prefixo: "/gerenciamento/medicos", modulo: MODULOS.REGULACAO },
   { prefixo: "/gerenciamento/ubs", modulo: MODULOS.REGULACAO },
+  { prefixo: "/gerenciamento/exames-procedimentos", modulo: MODULOS.REGULACAO },
   // Cadastro único (EMPI): qualquer um dos módulos com a permissão
   // `pessoas:visualizar` entra — por isso a checagem é de "algum destes".
   {

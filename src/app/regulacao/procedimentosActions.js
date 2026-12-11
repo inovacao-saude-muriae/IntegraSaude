@@ -147,6 +147,7 @@ export async function createRegistro(data) {
     });
 
     revalidatePath("/regulacao");
+    revalidatePath("/gerenciamento/exames-procedimentos");
     return { success: true };
   } catch (error) {
     console.error("Erro ao cadastrar registro:", error);
@@ -191,6 +192,7 @@ export async function updateRegistro(linha, data) {
     });
 
     revalidatePath("/regulacao");
+    revalidatePath("/gerenciamento/exames-procedimentos");
     return { success: true };
   } catch (error) {
     console.error("Erro ao atualizar registro:", error);
@@ -243,6 +245,7 @@ export async function alterarSituacaoTipoExame(id, { ativo } = {}) {
     });
 
     revalidatePath("/regulacao");
+    revalidatePath("/gerenciamento/exames-procedimentos");
     return { success: true, subordinados };
   } catch (error) {
     console.error("Erro ao alterar situação do tipo de exame:", error);
@@ -278,6 +281,7 @@ export async function alterarSituacaoProcedimento(id, { ativo } = {}) {
     });
 
     revalidatePath("/regulacao");
+    revalidatePath("/gerenciamento/exames-procedimentos");
     return { success: true };
   } catch (error) {
     console.error("Erro ao alterar situação do procedimento:", error);
@@ -309,6 +313,7 @@ export async function deleteRegistro(linha) {
     });
 
     revalidatePath("/regulacao");
+    revalidatePath("/gerenciamento/exames-procedimentos");
     return { success: true };
   } catch (error) {
     console.error("Erro ao excluir registro:", error);

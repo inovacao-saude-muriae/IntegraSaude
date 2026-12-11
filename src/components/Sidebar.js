@@ -328,7 +328,7 @@ const menuSections = [
           },
           {
             name: "Exames e Procedimentos",
-            path: "/regulacao?tab=PROCEDIMENTOS",
+            path: "/gerenciamento/exames-procedimentos",
             tab: "PROCEDIMENTOS",
             visivelSe: "REGULACAO",
           },
@@ -845,7 +845,7 @@ function MenuRender({ menuSections, isOpen, onClose, onCompactChange }) {
   // Antes, um grupo também abria sozinho quando a rota atual pertencia a ele
   // (a antiga função que comparava a rota com o grupo). Isso fazia um item do
   // Gerenciamento — como
-  // "Procedimentos" (/regulacao?tab=PROCEDIMENTOS) — abrir o módulo Regulação
+  // "Exames e Procedimentos" (/gerenciamento/exames-procedimentos) — abrir o módulo Regulação
   // de Exames, e o mesmo acontecia com Tutores→CCZ, Serviços e Especialidades
   // →Junta, Especialidades e Procedimentos→Câmara Técnica.
   // A rota ativa agora serve EXCLUSIVAMENTE para destacar o item: ela não

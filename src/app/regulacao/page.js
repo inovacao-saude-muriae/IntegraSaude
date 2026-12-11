@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { Upload } from "lucide-react";
 import { useSearchParams, useRouter } from "next/navigation";
 import * as XLSX from "xlsx";
@@ -20,7 +20,6 @@ import TelaEditarPedido from "./EditarPedido";
 import ModalTetoFinanceiro from "./Modals/ModalTetoFinanceiro";
 import ModalSeletorCotas from "./Modals/ModalSeletorCotas";
 
-import ProcedimentosTab from "./ProcedimentosTab";
 import ImportarPedidosModal from "./ImportarPedidosModal";
 import PacientesTab from "./PacientesTab";
 import AuditoriaTab from "./AuditoriaTab";
@@ -49,8 +48,6 @@ function RegulacaoPageContent() {
     podeGerenciarPessoas,
     podeVerAuditoria,
     podeExcluirPedido,
-    podeInativarProcedimentos,
-    podeImportarProcedimentos,
     podeImportarPedidos,
   } = usePermissoesRegulacao();
 
@@ -61,6 +58,12 @@ function RegulacaoPageContent() {
   const [selecionadosLiberados, setSelecionadosLiberados] = useState([]);
 
   const activeTab = searchParams.get("tab") || "DASHBOARD";
+
+  useEffect(() => {
+    if (activeTab === "PROCEDIMENTOS") {
+      router.replace("/gerenciamento/exames-procedimentos");
+    }
+  }, [activeTab, router]);
 
   const handleSetActiveTab = (tab, subTab) => {
     if (subTab) {
@@ -327,12 +330,6 @@ function RegulacaoPageContent() {
         />
       )}
 
-      {activeTab === "PROCEDIMENTOS" && (
-        <ProcedimentosTab
-          podeInativar={podeInativarProcedimentos}
-          podeImportar={podeImportarProcedimentos}
-        />
-      )}
 
       {activeTab === "PACIENTES" &&
         (podeGerenciarPessoas ? (
