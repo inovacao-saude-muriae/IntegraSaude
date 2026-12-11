@@ -86,11 +86,11 @@ async function limpar() {
 
 await limpar();
 
-// Pessoa com a coluna GLOBAL (legado) preenchida com um quarto número.
+// A coluna legada `pessoa.numero_pasta` foi removida: a pessoa nasce sem pasta.
 await db.query(
-  `INSERT INTO pessoa (cpf,nome_completo,sexo,data_nascimento,nome_mae,telefone,situacao,ativo,numero_pasta)
-   VALUES ($1,'TESTE Relatorio Pastas','Feminino','1990-01-01','Mae Teste','32999990000','ATIVO',true,$2)`,
-  [CPF, `${PFX}-LEGADO`],
+  `INSERT INTO pessoa (cpf,nome_completo,sexo,data_nascimento,nome_mae,telefone,situacao,ativo)
+   VALUES ($1,'TESTE Relatorio Pastas','Feminino','1990-01-01','Mae Teste','32999990000','ATIVO',true)`,
+  [CPF],
 );
 await db.query(
   `INSERT INTO farmacia_pacientes (numero_pasta,pessoa_cpf,numero_processo,status,created_at)
@@ -120,7 +120,8 @@ await db.query(
 const identificacao = await carregarIdentificacao(CPF);
 check("identificação é carregada", Boolean(identificacao));
 check("identificação mostra a pasta da Farmácia", identificacao?.numeroPasta === PASTA_FARMACIA, identificacao?.numeroPasta);
-check("identificação não usa a coluna legada", identificacao?.numeroPasta !== `${PFX}-LEGADO`);
+check("identificação não repete a pasta de outro módulo",
+  ![PASTA_PJ, PASTA_ROTA].includes(identificacao?.numeroPasta), identificacao?.numeroPasta);
 
 const relatorio = await montarRelatorio(CPF, { FARMACIA: true, PROCESSOS: true, ROTA: true });
 check("relatório é montado", Boolean(relatorio));
