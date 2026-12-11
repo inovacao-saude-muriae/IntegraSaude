@@ -9,6 +9,15 @@ import {
   concluirAgendamentoPorOrigem,
   concluirRetorno,
 } from "./retornosCcz";
+import {
+  dateParaYMD,
+  ehRetornoAgendado,
+  ehRetornoFiscalizacao,
+  ymdParaDateUTC,
+  zoonoseDoTipo,
+  TIPOS_RETORNO,
+  PREFIXO_RETORNO_FISCALIZACAO,
+} from "./helpersCcz";
 import { requirePermissao } from "@/lib/auth";
 import { registrarAuditoria } from "@/lib/audit";
 import { MODULOS } from "@/lib/permissions";
@@ -1141,21 +1150,6 @@ export async function listarAnimais({
 // modo que o detalhe é sempre o registro original (nada é reescrito aqui).
 // Tipos de procedimento que representam RETORNO de acompanhamento: ficam
 // vinculados à zoonose de origem, não à lista de procedimentos.
-const TIPOS_RETORNO = {
-  [RETORNO_ESPOROTRICOSE]: "ESPOROTRICOSE",
-  [RETORNO_LEISHMANIOSE]: "LEISHMANIOSE",
-};
-
-// Ficha de Fiscalização (qualquer zoonose): o tipo do procedimento é o rótulo
-// "Retorno de Fiscalização: <Zoonose>" gravado ao agendar. Identificado pelo
-// prefixo — nunca confundido com Esporotricose nem com Leishmaniose.
-const PREFIXO_RETORNO_FISCALIZACAO = "Retorno de Fiscalização:";
-const ehRetornoAgendado = (tipo) => Boolean(TIPOS_RETORNO[tipo]);
-const ehRetornoFiscalizacao = (tipo) =>
-  String(tipo || "").trim().startsWith(PREFIXO_RETORNO_FISCALIZACAO);
-const zoonoseDoTipo = (tipo) =>
-  String(tipo || "").replace(PREFIXO_RETORNO_FISCALIZACAO, "").trim();
-
 const ISO_DIA = (d) => (d ? new Date(d).toISOString().slice(0, 10) : "");
 
 // Data de ENCERRAMENTO gravada ao meio-dia UTC (dia escolhido no modal): o dia
@@ -1910,11 +1904,6 @@ const TIPOS_PROCEDIMENTO = [
   "Eutanásia",
 ];
 const STATUS_PROCEDIMENTO = ["Agendado", "Realizado", "Cancelado"];
-
-// Colunas @db.Date: o dia informado é o dia gravado (dataDeCalendario) e a
-// leitura devolve o mesmo dia no fuso de Brasília (dataLocalDeInstante).
-const ymdParaDateUTC = (ymd) => dataDeCalendario(ymd);
-const dateParaYMD = (data) => dataLocalDeInstante(data) || "";
 
 // Origem do retorno de acompanhamento (zoonose que o solicitou), identificada
 // pelo vínculo já existente: mesmo animal + data do atendimento. Sem vínculo
