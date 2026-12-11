@@ -13,7 +13,7 @@ import { createPortal } from "react-dom";
 import { FileDown, Upload, X } from "lucide-react";
 import * as XLSX from "xlsx";
 import { lerPlanilha, mapearColunas } from "@/lib/excel/planilha";
-import { analisarImportacaoPedidos, importarPedidos } from "./pedidosImportacao";
+import { analisarImportacaoPedidos, importarPedidos } from "./actionsImportacaoPedidos";
 import { searchPessoasAutocomplete } from "./actions";
 import styles from "@/components/importacao/importacaoModal.module.css";
 

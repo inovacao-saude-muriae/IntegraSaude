@@ -5,10 +5,10 @@ import { useState, useRef, useEffect } from 'react';
 import Image from 'next/image';
 import { Download } from 'lucide-react';
 import BotaoAcao from '@/components/BotaoAcao';
-import styles from './FiltersBar.module.css';
+import styles from './FiltrosPedidos.module.css';
 import { STATUS_COMUNICACAO, STATUS_PEDIDO, documentoPaciente } from './constants';
 
-export default function FiltersBar({
+export default function FiltrosPedidos({
   filters,
   handleFilterChange,
   clearFilters,

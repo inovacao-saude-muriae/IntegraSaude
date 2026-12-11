@@ -63,7 +63,7 @@ const inteiro = (v) => {
 
 // Condições comuns (catálogo + período de entrada). Devolve as duas formas:
 // `where` (Prisma) e `sql` (Prisma.sql) para as agregações em SQL.
-// Mesma ordem apresentada em Regulação > Liberados (FiltersBar > Tipo de Cota).
+// Mesma ordem apresentada em Regulação > Liberados (FiltrosPedidos > Tipo de Cota).
 const ORDEM_COTAS = ["SUS", "OCI", "PPI", "Credenciamento"];
 
 function condicoesComuns(filtros = {}) {

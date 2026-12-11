@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Trash2 } from "lucide-react";
-import styles from "./EditarPedido.module.css";
+import styles from "./TelaEditarPedido.module.css";
 import { useUnsavedChanges } from "./hooks/useUnsavedChanges";
 import { STATUS_COMUNICACAO } from "./constants";
 
@@ -29,7 +29,7 @@ const ANOS_COMPETENCIA = [
   String(_anoAtual + 2),
 ];
 
-export default function EditarPedido({
+export default function TelaEditarPedido({
   editingItem,
   setEditingItem,
   auxData,

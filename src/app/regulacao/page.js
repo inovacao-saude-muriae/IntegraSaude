@@ -8,14 +8,14 @@ import * as XLSX from "xlsx";
 import { useRegulacaoData } from "./hooks/useRegulacaoData";
 import { useRegulacaoFilters } from "./hooks/useRegulacaoFilters";
 
-import FiltersBar from "./FiltersBar";
+import FiltrosPedidos from "./FiltrosPedidos";
 import DashboardGerencial from "./dashboard/DashboardGerencial";
 import NovoPedido from "./NovoPedido";
 import ListaEspera from "./ListaEspera";
 import Liberados from "./Liberados";
 import Financeiro from "./Financeiro";
-import TelaLiberarPedido from "./LiberarPedido";
-import TelaEditarPedido from "./EditarPedido";
+import TelaLiberarPedido from "./TelaLiberarPedido";
+import TelaEditarPedido from "./TelaEditarPedido";
 
 import ModalTetoFinanceiro from "./Modals/ModalTetoFinanceiro";
 import ModalSeletorCotas from "./Modals/ModalSeletorCotas";
@@ -207,7 +207,7 @@ function RegulacaoPageContent() {
             </BotaoAcao>
           </div>
         )}
-        <FiltersBar
+        <FiltrosPedidos
           filters={filters}
           handleFilterChange={handleFilterChange}
           clearFilters={clearFilters}
@@ -290,7 +290,7 @@ function RegulacaoPageContent() {
 
       {activeTab === "LIBERADOS" && (
         <div className={styles.unifiedPanel}>
-        <FiltersBar
+        <FiltrosPedidos
           filters={filters}
           handleFilterChange={handleFilterChange}
           clearFilters={clearFilters}

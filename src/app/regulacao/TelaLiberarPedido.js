@@ -1,11 +1,11 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import styles from "./LiberarPedido.module.css";
+import styles from "./TelaLiberarPedido.module.css";
 import ModalSeletorCotas from "./Modals/ModalSeletorCotas";
 import ModalConfirmacaoExclusao from "./Modals/ModalConfirmacaoExclusao";
 
-export default function LiberarPedido({
+export default function TelaLiberarPedido({
   releasingItem,
   regulationForm,
   setRegulationForm,
