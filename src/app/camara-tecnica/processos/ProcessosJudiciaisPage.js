@@ -15,7 +15,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { useConfirm } from "@/components/ConfirmDialog";
-import ConsultarProcessos from "./ConsultarProcessos";
+import ConsultarProcessosJudiciais from "./ConsultarProcessosJudiciais";
 import IdentificacaoPaciente from "@/components/IdentificacaoPaciente";
 import { pessoaAptaParaVinculo } from "@/components/cadastros/SituacaoPessoa";
 import "@/components/cadastros/padraoCadastro.css";
@@ -406,7 +406,7 @@ export default function ProcessosJudiciaisPage({
 
       {/* ── ABA 2: CONSULTAR (mesmo padrão da Farmácia Judicial) ────────── */}
       {aba === "consultar" && (
-        <ConsultarProcessos
+        <ConsultarProcessosJudiciais
           catalogoFiltros={catalogoFiltros}
           podeEditar={podeEditar}
           podeExcluir={podeExcluir}

@@ -36,7 +36,7 @@ import {
 } from "../actions";
 import BarraAcoesCadastro from "@/components/cadastros/BarraAcoesCadastro";
 import styles from "../page.module.css";
-import consultaStyles from "../ConsultarProcessos.module.css";
+import consultaStyles from "../ConsultarProcessosJudiciais.module.css";
 
 const hoje = () => new Date().toISOString().slice(0, 10);
 

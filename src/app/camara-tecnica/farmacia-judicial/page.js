@@ -23,8 +23,8 @@ import {
 } from "./actions";
 
 import DashboardFarmacia from "./dashboard/DashboardFarmacia";
-import PacientesJudiciais from "./PacientesJudiciais";
-import PacientesTab from "./PacientesTab";
+import CadastroProcessoFarmacia from "./CadastroProcessoFarmacia";
+import PessoasTab from "./PessoasTab";
 import Medicamentos from "./Medicamentos";
 import Dispensacao from "./Dispensacao";
 import Relatorios from "./Relatorios";
@@ -243,7 +243,7 @@ function FarmaciaJudicialPageContent() {
       {activeTab === "DASHBOARD" && <DashboardFarmacia />}
 
       {activeTab === "PACIENTES" && (
-        <PacientesJudiciais
+        <CadastroProcessoFarmacia
           pacientes={pacientes}
           catalogo={catalogo}
           onCreatePaciente={handleCreatePaciente}
@@ -255,7 +255,7 @@ function FarmaciaJudicialPageContent() {
       {/* Aba "Pacientes" (tela geral de pessoas, model Pessoa) — reaproveita
           CadastroPessoas, igual ao Gerenciamento/Regulação. Distinto de
           "PACIENTES" acima (PacientesJudiciais / Novo Processo). */}
-      {activeTab === "PESSOAS" && <PacientesTab />}
+      {activeTab === "PESSOAS" && <PessoasTab />}
 
       {activeTab === "MEDICAMENTOS" && (
         <Medicamentos

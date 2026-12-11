@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Filter, SearchX, FileDown, Ban, FileText } from "lucide-react";
-import styles from "../camara-tecnica/processos/ConsultarProcessos.module.css";
+import styles from "../camara-tecnica/processos/ConsultarProcessosJudiciais.module.css";
 // Estilo da tabela suspensa: o mesmo da busca de animal do cadastro do CCZ.
 import buscaStyles from "./CadastroAnimal.module.css";
 import { useNotify } from "@/components/ConfirmDialog";

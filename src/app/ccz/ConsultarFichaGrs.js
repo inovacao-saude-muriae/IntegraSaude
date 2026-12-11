@@ -9,7 +9,7 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Filter, SearchX, FileDown, Eye, Pencil } from "lucide-react";
-import styles from "../camara-tecnica/processos/ConsultarProcessos.module.css";
+import styles from "../camara-tecnica/processos/ConsultarProcessosJudiciais.module.css";
 import {
   listarFichasGrs,
   obterFichaGrs,

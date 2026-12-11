@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Filter, SearchX, FileDown, FileText } from "lucide-react";
-import styles from "../camara-tecnica/processos/ConsultarProcessos.module.css";
+import styles from "../camara-tecnica/processos/ConsultarProcessosJudiciais.module.css";
 // Ajustes próprios dos filtros (linhas do grid e ações na última linha).
 import filtrosProc from "./ConsultarProcedimentos.module.css";
 // Badges originais da antiga Lista (CCZ) — cores por situação preservadas.

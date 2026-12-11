@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import IdentificacaoPaciente from '@/components/IdentificacaoPaciente';
 import '@/components/cadastros/padraoCadastro.css';
-import styles from './PacientesJudiciais.module.css';
+import styles from './CadastroProcessoFarmacia.module.css';
 
 const MED_VAZIO = { medicamentoId: '', qtdMensal: '', statusMedication: 'Ativo' };
 

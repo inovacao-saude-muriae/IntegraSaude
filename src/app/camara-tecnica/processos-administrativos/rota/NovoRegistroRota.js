@@ -4,7 +4,7 @@
 // ROTA — Processos Administrativos › Novo Registro
 //
 // MESMOS componentes, classes e acabamento da Farmácia Judicial
-// (PacientesJudiciais.js / PacientesJudiciais.module.css): container de
+// (CadastroProcessoFarmacia.js / CadastroProcessoFarmacia.module.css): container de
 // identificação do paciente, cards com título institucional, fieldGroup,
 // treatmentGrid, removeRowBtn e addRowBtn.
 // ═══════════════════════════════════════════════════════════════════════════

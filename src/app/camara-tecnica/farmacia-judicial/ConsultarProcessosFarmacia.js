@@ -1,67 +1,59 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
+import { useConfirm } from "@/components/ConfirmDialog";
 import { Filter, SearchX } from "lucide-react";
 import SeletorProcesso from "@/components/SeletorProcesso";
+import { buscarProcessosFarmacia } from "./actions";
 import { formatarCpfExibicao } from "@/lib/cpf";
 import { mascararTelefone } from "@/lib/telefone";
-import { listarProcessos, obterProcesso, buscarProcessosJudiciais } from "./actions";
-import styles from "./ConsultarProcessos.module.css";
+import {
+  listarProcessosFarmacia,
+  obterProcessoFarmacia,
+  obterProcessoParaEdicao,
+  excluirProcessoFarmacia,
+} from "./actions";
+import EdicaoProcesso from "./EdicaoProcesso";
+import styles from "./ConsultarProcessosFarmacia.module.css";
 
-// Status do processo: operacional (ATIVO/INATIVO). Qualquer outro valor é
-// tratado como Inativo na EXIBIÇÃO, nunca convertido no banco.
-const normalizarStatus = (v) =>
-  String(v || "").trim().toUpperCase() === "INATIVO" ? "INATIVO" : "ATIVO";
+// Situação do processo: operacional (ATIVO/INATIVO). Valores legados fora
+// destes dois são exibidos como Inativo, nunca convertidos no banco.
+const situacaoDe = (v) =>
+  String(v || "").trim().toUpperCase() === "ATIVO" ? "Ativo" : "Inativo";
 
-const ROTULO_STATUS = { ATIVO: "Ativo", INATIVO: "Inativo" };
-
-// ISO (yyyy-mm-dd...) → dd/mm/aaaa sem passar por Date (evita efeito de fuso).
+// ISO (yyyy-mm-dd) → dd/mm/aaaa sem passar por Date (evita efeito de fuso).
 const formatarData = (v) => {
   const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v || ""));
   return iso ? `${iso[3]}/${iso[2]}/${iso[1]}` : "—";
 };
 
-// Data e hora do cadastro em fuso local (America/Sao_Paulo, UTC-3).
-const formatarDataHora = (v) => {
-  if (!v) return "—";
-  const d = new Date(v);
-  if (Number.isNaN(d.getTime())) return formatarData(v);
-  const local = new Date(d.getTime() - 3 * 60 * 60 * 1000);
-  const dd = String(local.getUTCDate()).padStart(2, "0");
-  const mm = String(local.getUTCMonth() + 1).padStart(2, "0");
-  const hh = String(local.getUTCHours()).padStart(2, "0");
-  const mi = String(local.getUTCMinutes()).padStart(2, "0");
-  return `${dd}/${mm}/${local.getUTCFullYear()} às ${hh}:${mi}`;
-};
-
 const FILTROS_VAZIOS = {
   busca: "",
-  especialidadeId: "",
-  procedimentoId: "",
-  status: "todos",
+  medicamentoId: "",
+  situacao: "todos",
   dataInicio: "",
   dataFim: "",
 };
 
-// Busca suspensa da consulta: mesma fonte do campo "Buscar Registro".
-const buscarProcessos = (termo) => buscarProcessosJudiciais(termo);
+// Busca suspensa da consulta: mesma fonte usada pelo campo "Buscar Registro".
+const buscarProcessos = (termo) => buscarProcessosFarmacia(termo);
 
 /**
- * Aba "Consultar Processos" dos Procedimentos Cirúrgicos — MESMA estrutura
- * visual e funcional da Consulta da Farmácia Judicial: card de filtros,
- * busca suspensa (um processo por linha), Filtrar/Limpar filtros, estado
- * inicial, tabela paginada (100/página, no backend) e visualização completa.
+ * Aba "Consultar Processos" da Farmácia Judicial — MESMA estrutura da Consulta
+ * dos Procedimentos Cirúrgicos: filtros, Filtrar/Limpar filtros, tabela de 3
+ * colunas com a linha inteira clicável, visualização completa em modal
+ * (somente leitura) com Editar e Excluir.
  */
 export default function ConsultarProcessos({
-  catalogoFiltros = { especialidades: [], procedimentos: [], vinculosProcedimentos: {} },
+  catalogo = [],
   podeEditar = false,
   podeExcluir = false,
-  onEditar,
-  onExcluir,
-  onAtualizar,
+  onSalvarEdicao,
 }) {
+  const confirm = useConfirm();
+
   const [filtros, setFiltros] = useState(FILTROS_VAZIOS);
-  // Registro escolhido na tabela suspensa (um processo por linha).
+  // Registro escolhido na tabela suspensa da busca (um processo por linha).
   const [processoSelecionado, setProcessoSelecionado] = useState(null);
   const [resultado, setResultado] = useState(null); // null = nenhuma consulta ainda
   const [consultando, setConsultando] = useState(false);
@@ -70,43 +62,22 @@ export default function ConsultarProcessos({
 
   const [detalhe, setDetalhe] = useState(null);
   const [carregandoDetalhe, setCarregandoDetalhe] = useState(false);
+  const [excluindo, setExcluindo] = useState(false);
 
-  // Procedimentos do filtro: sem especialidade, TODOS; com especialidade,
-  // apenas os vinculados a ela. O campo nunca é desabilitado.
-  const procedimentosDoFiltro = useMemo(() => {
-    const todos = catalogoFiltros.procedimentos || [];
-    const espId = filtros.especialidadeId;
-    if (!espId) return todos;
-    const vinculados = new Set(
-      catalogoFiltros.vinculosProcedimentos?.[String(espId)] || [],
-    );
-    return todos.filter((p) => vinculados.has(p.id));
-  }, [catalogoFiltros, filtros.especialidadeId]);
+  const [edicao, setEdicao] = useState(null); // { processo, paciente }
+  const [salvandoEdicao, setSalvandoEdicao] = useState(false);
 
   const alterarFiltro = (campo, valor) =>
-    setFiltros((f) => {
-      const proximo = { ...f, [campo]: valor };
-      // Trocar a especialidade limpa o procedimento incompatível com ela.
-      if (campo === "especialidadeId" && proximo.procedimentoId) {
-        const vinculados = new Set(
-          catalogoFiltros.vinculosProcedimentos?.[String(valor)] || [],
-        );
-        if (valor && !vinculados.has(Number(proximo.procedimentoId))) {
-          proximo.procedimentoId = "";
-        }
-      }
-      return proximo;
-    });
+    setFiltros((f) => ({ ...f, [campo]: valor }));
 
   async function consultar(pagina = 1, atuais = filtros) {
     setConsultando(true);
     setErro("");
     try {
-      const res = await listarProcessos({
+      const res = await listarProcessosFarmacia({
         busca: atuais.busca,
-        especialidadeId: atuais.especialidadeId,
-        procedimentoId: atuais.procedimentoId,
-        status: atuais.status,
+        medicamentoId: atuais.medicamentoId,
+        situacao: atuais.situacao,
         dataInicio: atuais.dataInicio,
         dataFim: atuais.dataFim,
         pagina,
@@ -116,13 +87,7 @@ export default function ConsultarProcessos({
         setResultado(null);
         return;
       }
-      setResultado({
-        registros: res.data || [],
-        // "Filtrar" sem nenhum filtro devolve TODOS os processos.
-        total: res.total ?? (res.data || []).length,
-        pagina: res.pagina ?? 1,
-        totalPaginas: res.totalPaginas ?? 1,
-      });
+      setResultado(res);
     } finally {
       setConsultando(false);
     }
@@ -134,8 +99,8 @@ export default function ConsultarProcessos({
     consultar(1, filtros);
   };
 
-  // Limpar filtros: zera campos, seleção da busca E resultados (volta ao
-  // estado inicial "Nenhuma consulta realizada").
+  // Limpar filtros: zera os campos, a seleção da busca E oculta os resultados
+  // (a tela volta ao estado inicial "Nenhuma consulta realizada").
   const limpar = () => {
     setFiltros(FILTROS_VAZIOS);
     setProcessoSelecionado(null);
@@ -144,35 +109,103 @@ export default function ConsultarProcessos({
     setAviso("");
   };
 
-  async function abrirDetalhe(id) {
-    setDetalhe(null);
+  async function abrirDetalhe(numeroPasta) {
     setCarregandoDetalhe(true);
     setErro("");
     try {
-      const res = await obterProcesso(id);
+      const res = await obterProcessoFarmacia(numeroPasta);
       if (!res.success) {
         setErro(res.error || "Não foi possível abrir o processo.");
         return;
       }
-      setDetalhe(res.data);
+      setDetalhe(res.processo);
     } finally {
       setCarregandoDetalhe(false);
     }
   }
 
-  // Editar/Excluir continuam sendo as ações já existentes da página.
-  async function editar() {
+  async function abrirEdicao() {
     if (!detalhe) return;
-    const processo = detalhe;
+    setErro("");
+    const res = await obterProcessoParaEdicao(detalhe.numeroPasta);
+    if (!res.success) {
+      setErro(res.error || "Não foi possível abrir o processo para edição.");
+      return;
+    }
+    setEdicao({
+      processo: res.processo,
+      paciente: {
+        // Mesmos nomes de campo que o container único de identificação lê
+        // (IdentificacaoPaciente), inclusive situacao e ubsReferencia.nome.
+        cpf: detalhe.cpf,
+        nomeCompleto: detalhe.patientName,
+        cns: detalhe.cns,
+        nomeMae: detalhe.motherName,
+        telefone: detalhe.telefone,
+        sexo: detalhe.sexo,
+        dataNascimento: detalhe.dataNascimento,
+        situacao: detalhe.situacao,
+        ubsReferencia: detalhe.ubsReferencia,
+        logradouro: detalhe.logradouro,
+        numero: detalhe.numero,
+        complemento: detalhe.complemento,
+        bairro: detalhe.bairro,
+        cidade: detalhe.cidade,
+        uf: detalhe.uf,
+        cep: detalhe.cep,
+      },
+    });
     setDetalhe(null);
-    await onEditar?.(processo);
+  }
+
+  async function salvarEdicao(payload) {
+    setSalvandoEdicao(true);
+    const res = await onSalvarEdicao(payload);
+    setSalvandoEdicao(false);
+    if (!res?.success) {
+      setErro(res?.error || "Não foi possível salvar as alterações.");
+      return;
+    }
+    setEdicao(null);
+    setAviso("Processo atualizado com sucesso.");
+    // Atualiza automaticamente a consulta e a visualização do registro.
+    await consultar(resultado?.pagina || 1, filtros);
+    await abrirDetalhe(payload.numeroPasta);
   }
 
   async function excluir() {
     if (!detalhe) return;
-    const processo = detalhe;
+    const ok = await confirm({
+      title: "Excluir processo",
+      message: `Deseja excluir o processo ${detalhe.numeroProcesso} (pasta ${detalhe.numeroPasta})? Esta ação não poderá ser desfeita.`,
+      confirmText: "Excluir",
+    });
+    if (!ok) return;
+
+    setExcluindo(true);
+    const res = await excluirProcessoFarmacia(detalhe.numeroPasta, { confirmado: true });
+    setExcluindo(false);
+    if (!res.success) {
+      setErro(res.error || "Não foi possível excluir o processo.");
+      return;
+    }
     setDetalhe(null);
-    await onExcluir?.(processo);
+    setAviso("Processo excluído com sucesso.");
+    consultar(resultado?.pagina || 1, filtros);
+  }
+
+  // ── Edição: substitui o conteúdo da aba pelo formulário padronizado ──────
+  if (edicao) {
+    return (
+      <EdicaoProcesso
+        processo={edicao.processo}
+        paciente={edicao.paciente}
+        catalogo={catalogo}
+        salvando={salvandoEdicao}
+        onCancelar={() => setEdicao(null)}
+        onSalvar={salvarEdicao}
+      />
+    );
   }
 
   return (
@@ -201,57 +234,40 @@ export default function ConsultarProcessos({
           </div>
 
           <div className={styles.gridFiltros}>
-            <div className={styles.colBuscaProcessos}>
+            <div className={styles.colBuscaRegistro}>
               <SeletorProcesso
                 label="Buscar Registro"
-                placeholder="Digite o nome, CPF, número do processo ou pasta..."
+                placeholder="Digite o nome, número do processo ou pasta..."
                 selecionado={processoSelecionado}
                 onSelect={(p) => {
                   setProcessoSelecionado(p);
                   // Selecionar no dropdown preenche o filtro do backend.
-                  setFiltros((f) => ({ ...f, busca: p ? p.numeroProcesso : "" }));
+                  setFiltros((f) => ({ ...f, busca: p ? p.numeroPasta : "" }));
                 }}
                 buscar={buscarProcessos}
               />
             </div>
 
-            <div className={`${styles.fieldGroup} ${styles.colEspecialidadeProcessos}`}>
-              <label>Especialidade</label>
+            <div className={`${styles.fieldGroup} ${styles.colMedicamento}`}>
+              <label>Medicamento</label>
               <select
-                value={filtros.especialidadeId}
-                onChange={(e) => alterarFiltro("especialidadeId", e.target.value)}
+                value={filtros.medicamentoId}
+                onChange={(e) => alterarFiltro("medicamentoId", e.target.value)}
               >
-                <option value="">Todas</option>
-                {(catalogoFiltros.especialidades || []).map((esp) => (
-                  <option key={esp.id} value={String(esp.id)}>
-                    {esp.nome}
-                    {esp.ativo === false ? " (inativa)" : ""}
+                <option value="">Todos os medicamentos</option>
+                {catalogo.map((m) => (
+                  <option key={m.id} value={String(m.id)}>
+                    {m.nome} ({m.dosagem})
                   </option>
                 ))}
               </select>
             </div>
 
-            <div className={`${styles.fieldGroup} ${styles.colProcedimentoProcessos}`}>
-              <label>Procedimento</label>
+            <div className={`${styles.fieldGroup} ${styles.colSituacaoProcesso}`}>
+              <label>Situação do Processo</label>
               <select
-                value={filtros.procedimentoId}
-                onChange={(e) => alterarFiltro("procedimentoId", e.target.value)}
-              >
-                <option value="">Todos</option>
-                {procedimentosDoFiltro.map((p) => (
-                  <option key={p.id} value={String(p.id)}>
-                    {p.nome}
-                    {p.ativo === false ? " (inativo)" : ""}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className={`${styles.fieldGroup} ${styles.colStatusProcessos}`}>
-              <label>Status do Processo</label>
-              <select
-                value={filtros.status}
-                onChange={(e) => alterarFiltro("status", e.target.value)}
+                value={filtros.situacao}
+                onChange={(e) => alterarFiltro("situacao", e.target.value)}
               >
                 <option value="todos">Todos</option>
                 <option value="ativos">Ativo</option>
@@ -259,7 +275,7 @@ export default function ConsultarProcessos({
               </select>
             </div>
 
-            <div className={`${styles.fieldGroup} ${styles.colPeriodoProcessos}`}>
+            <div className={`${styles.fieldGroup} ${styles.colPeriodoCadastro}`}>
               <label>Período do cadastro</label>
               <div className={styles.periodo}>
                 <input
@@ -279,8 +295,6 @@ export default function ConsultarProcessos({
             </div>
           </div>
 
-          {/* Separador entre os campos e a linha de ações (mesmo padrão da
-              Consulta da Farmácia Judicial). */}
           <div className={styles.separadorFiltros} />
 
           <div className={styles.filtrosAcoes}>
@@ -343,17 +357,17 @@ export default function ConsultarProcessos({
                   )}
                   {resultado.registros.map((r) => (
                     <tr
-                      key={r.id}
+                      key={r.numeroPasta}
                       className={styles.linhaClicavel}
-                      onClick={() => abrirDetalhe(r.id)}
+                      onClick={() => abrirDetalhe(r.numeroPasta)}
                       tabIndex={0}
                       onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") abrirDetalhe(r.id);
+                        if (e.key === "Enter" || e.key === " ") abrirDetalhe(r.numeroPasta);
                       }}
                       title="Clique para visualizar o processo completo"
                     >
                       <td>{formatarData(r.dataCadastro)}</td>
-                      <td>{r.pacienteNome || "—"}</td>
+                      <td>{r.patientName || "—"}</td>
                       <td>{r.numeroProcesso || "—"}</td>
                     </tr>
                   ))}
@@ -387,11 +401,7 @@ export default function ConsultarProcessos({
 
       {/* ── VISUALIZAÇÃO COMPLETA (somente leitura) ───────────────────────── */}
       {(carregandoDetalhe || detalhe) && (
-        <div
-          className={styles.painelFundo}
-          role="presentation"
-          onClick={() => setDetalhe(null)}
-        >
+        <div className={styles.painelFundo} role="presentation" onClick={() => setDetalhe(null)}>
           <div
             className={styles.painelDetalhe}
             role="dialog"
@@ -420,33 +430,64 @@ export default function ConsultarProcessos({
                 <div className={styles.corpoDetalhe}>
                   {/* 1. IDENTIFICAÇÃO DO PACIENTE */}
                   <div className={styles.cardSection}>
-                    <h4 className={styles.sectionHeaderTitle}>
-                      Identificação do Paciente
-                    </h4>
+                    <h4 className={styles.sectionHeaderTitle}>Identificação do Paciente</h4>
                     <div className={styles.grid3}>
                       <div className={styles.campoLeitura}>
                         <label>Nome do Paciente</label>
-                        <input readOnly value={detalhe.pacienteNome || "—"} />
+                        <input readOnly value={detalhe.patientName || "—"} />
                       </div>
                       <div className={styles.campoLeitura}>
                         <label>CPF</label>
-                        <input
-                          readOnly
-                          value={formatarCpfExibicao(detalhe.pacienteCpf) || "—"}
-                        />
+                        <input readOnly value={formatarCpfExibicao(detalhe.cpf) || "—"} />
+                      </div>
+                      <div className={styles.campoLeitura}>
+                        <label>CNS (Cartão SUS)</label>
+                        <input readOnly value={detalhe.cns || "—"} />
+                      </div>
+                      <div className={styles.campoLeitura}>
+                        <label>Data de Nascimento</label>
+                        <input readOnly value={formatarData(detalhe.dataNascimento)} />
+                      </div>
+                      <div className={styles.campoLeitura}>
+                        <label>Sexo</label>
+                        <input readOnly value={detalhe.sexo || "—"} />
                       </div>
                       <div className={styles.campoLeitura}>
                         <label>Telefone</label>
                         <input readOnly value={mascararTelefone(detalhe.telefone) || "—"} />
+                      </div>
+                      <div className={styles.campoLeitura}>
+                        <label>Nome da Mãe</label>
+                        <input readOnly value={detalhe.motherName || "—"} />
+                      </div>
+                      <div className={styles.campoLeitura}>
+                        <label>UBS de referência</label>
+                        <input readOnly value={detalhe.ubsReferencia || "—"} />
+                      </div>
+                      <div className={styles.campoLeitura}>
+                        <label>Endereço</label>
+                        <input
+                          readOnly
+                          value={[
+                            detalhe.logradouro,
+                            detalhe.numero,
+                            detalhe.complemento,
+                            detalhe.bairro,
+                            detalhe.cidade && detalhe.uf
+                              ? `${detalhe.cidade}/${detalhe.uf}`
+                              : detalhe.cidade || detalhe.uf,
+                            detalhe.cep,
+                          ]
+                            .filter(Boolean)
+                            .join(" - ") || "—"}
+                        />
                       </div>
                     </div>
                   </div>
 
                   {/* 2. INFORMAÇÕES DO PROCESSO */}
                   <div className={styles.cardSection}>
-                    <h4 className={styles.sectionHeaderTitle}>
-                      2. Informações do Processo
-                    </h4>
+                    <h4 className={styles.sectionHeaderTitle}>2. Informações do Processo</h4>
                     <div className={styles.grid3}>
                       <div className={styles.campoLeitura}>
                         <label>Número do Processo</label>
@@ -454,49 +495,72 @@ export default function ConsultarProcessos({
                       </div>
                       <div className={styles.campoLeitura}>
                         <label>Número da Pasta</label>
-                        <input
-                          readOnly
-                          value={detalhe.numeroPastaPaciente || detalhe.numeroPasta || "—"}
-                        />
+                        <input readOnly value={detalhe.numeroPasta || "—"} />
                       </div>
                       <div className={styles.campoLeitura}>
-                        <label>Status do Processo</label>
+                        <label>Situação do Processo</label>
                         <input
                           readOnly
-                          value={ROTULO_STATUS[normalizarStatus(detalhe.status)]}
+                          value={situacaoDe(detalhe.status)}
                           className={
-                            normalizarStatus(detalhe.status) === "INATIVO"
+                            situacaoDe(detalhe.status) === "Inativo"
                               ? styles.situacaoInativa
                               : styles.situacaoAtiva
                           }
                         />
                       </div>
                       <div className={styles.campoLeitura}>
-                        <label>Especialidade</label>
-                        <input readOnly value={detalhe.especialidadeNome || "—"} />
-                      </div>
-                      <div className={styles.campoLeitura}>
-                        <label>Procedimento</label>
-                        <input readOnly value={detalhe.procedimentoNome || "—"} />
-                      </div>
-                      <div className={styles.campoLeitura}>
                         <label>Data do Cadastro</label>
-                        <input readOnly value={formatarDataHora(detalhe.dataCadastro)} />
+                        <input
+                          readOnly
+                          value={`${formatarData(detalhe.dataCadastro)}${
+                            detalhe.horaCadastro ? ` às ${detalhe.horaCadastro}` : ""
+                          }`}
+                        />
                       </div>
                       <div className={styles.campoLeitura}>
-                        <label>Bloqueios registrados</label>
-                        <input readOnly value={String(detalhe.totalBloqueios ?? 0)} />
+                        <label>Dispensações registradas</label>
+                        <input readOnly value={String(detalhe.totalDispensacoes ?? 0)} />
                       </div>
                     </div>
 
                     {detalhe.justificativaInativacao && (
                       <div className={styles.campoLeituraLargo}>
                         <label>Justificativa da Inativação</label>
-                        <textarea
-                          readOnly
-                          rows={2}
-                          value={detalhe.justificativaInativacao}
-                        />
+                        <textarea readOnly rows={2} value={detalhe.justificativaInativacao} />
+                      </div>
+                    )}
+                  </div>
+
+                  {/* 3. MEDICAMENTOS VINCULADOS */}
+                  <div className={styles.cardSection}>
+                    <h4 className={styles.sectionHeaderTitle}>3. Medicamentos Vinculados</h4>
+                    {detalhe.medicamentos.length === 0 ? (
+                      <p className={styles.vazio}>Nenhum medicamento vinculado.</p>
+                    ) : (
+                      <div className={styles.tabelaWrapper}>
+                        <table className={styles.tabela}>
+                          <thead>
+                            <tr>
+                              <th>Medicamento</th>
+                              <th>Tipo</th>
+                              <th>Dosagem</th>
+                              <th>Qtd. Prescrita Mensal</th>
+                              <th>Status</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {detalhe.medicamentos.map((m, i) => (
+                              <tr key={`${m.nome}-${i}`}>
+                                <td>{m.nome}</td>
+                                <td>{m.tipo || "—"}</td>
+                                <td>{m.dosagem || "—"}</td>
+                                <td>{m.qtdPrescritaMensal}</td>
+                                <td>{m.medicamentoAtivo ? "Ativo" : "Inativo"}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
                       </div>
                     )}
                   </div>
@@ -511,13 +575,18 @@ export default function ConsultarProcessos({
                     Fechar
                   </button>
                   {podeEditar && (
-                    <button type="button" className={styles.btnEditar} onClick={editar}>
+                    <button type="button" className={styles.btnEditar} onClick={abrirEdicao}>
                       ✎ Editar
                     </button>
                   )}
                   {podeExcluir && (
-                    <button type="button" className={styles.btnPerigo} onClick={excluir}>
-                      Excluir
+                    <button
+                      type="button"
+                      className={styles.btnPerigo}
+                      onClick={excluir}
+                      disabled={excluindo}
+                    >
+                      {excluindo ? "Excluindo..." : "Excluir"}
                     </button>
                   )}
                 </div>

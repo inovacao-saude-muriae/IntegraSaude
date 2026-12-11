@@ -7,8 +7,8 @@ import { useConfirm } from '@/components/ConfirmDialog';
 import IdentificacaoPaciente from '@/components/IdentificacaoPaciente';
 import { pessoaAptaParaVinculo } from '@/components/cadastros/SituacaoPessoa';
 import '@/components/cadastros/padraoCadastro.css';
-import styles from './PacientesJudiciais.module.css';
-import ConsultarProcessos from './ConsultarProcessos';
+import styles from './CadastroProcessoFarmacia.module.css';
+import ConsultarProcessos from './ConsultarProcessosFarmacia';
 import { usePermissoesFarmaciaJudicial } from './PermissoesFarmaciaJudicialContext';
 
 const MED_VAZIO = { medicamentoId: '', qtdMensal: '', statusMedication: 'Ativo' };

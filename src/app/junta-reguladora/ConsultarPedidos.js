@@ -16,7 +16,7 @@ import {
   listarFiltrosPedidosJunta,
   obterPedidoJunta,
 } from "./actions";
-import consultaStyles from "../camara-tecnica/processos/ConsultarProcessos.module.css";
+import consultaStyles from "../camara-tecnica/processos/ConsultarProcessosJudiciais.module.css";
 
 const FILTROS_VAZIOS = {
   busca: "",

@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Filter, SearchX } from "lucide-react";
-import styles from "../camara-tecnica/processos/ConsultarProcessos.module.css";
+import styles from "../camara-tecnica/processos/ConsultarProcessosJudiciais.module.css";
 // Ajustes próprios dos filtros e badges desta tela.
 import filtrosDen from "./ConsultarDenuncias.module.css";
 import { useNotify } from "@/components/ConfirmDialog";
