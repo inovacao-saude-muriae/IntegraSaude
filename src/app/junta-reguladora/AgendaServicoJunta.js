@@ -9,7 +9,7 @@ import {
   getPacientesPorServico,
   getEspecialidadesPorServico,
 } from './actions';
-import styles from './AgendaServico.module.css';
+import styles from './AgendaServicoJunta.module.css';
 import { rotuloEspecialidade } from './rotuloEspecialidade';
 
 const DIAS_SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
@@ -26,7 +26,7 @@ const toYMD = (d) => {
   return `${y}-${m}-${dia}`;
 };
 
-export default function AgendaServico({ servicoNome }) {
+export default function AgendaServicoJunta({ servicoNome }) {
   const confirm = useConfirm();
   const rotuloEsp = rotuloEspecialidade(servicoNome);
   const hoje = new Date();

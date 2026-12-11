@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import styles from './AtendimentoServico.module.css';
+import styles from './AtendimentoServicoJunta.module.css';
 import { useConfirm, useNotify } from '@/components/ConfirmDialog';
 import { getAgendamentosDoDia } from './actions';
 import { rotuloEspecialidade } from './rotuloEspecialidade';
@@ -15,7 +15,7 @@ const STATUS_OPCOES = [
 
 const hojeYMD = () => new Date().toISOString().split('T')[0];
 
-export default function AtendimentoServico({ servicoNome, onRegistrar }) {
+export default function AtendimentoServicoJunta({ servicoNome, onRegistrar }) {
   const confirm = useConfirm();
   const notify = useNotify();
   const rotuloEsp = rotuloEspecialidade(servicoNome);

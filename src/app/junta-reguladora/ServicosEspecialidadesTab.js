@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { getServicosData } from "./servicosActions";
-import CadastroServicos from "./CadastroServicos";
+import CatalogoServicosJunta from "./CatalogoServicosJunta";
 import "@/components/cadastros/padraoCadastro.css";
 
 // `podeInativar` vem do servidor (layout da rota, via podeExecutar). A tela
@@ -40,7 +40,7 @@ export default function ServicosEspecialidadesTab({
   return (
     <div className="cadCadastro">
 
-      <CadastroServicos
+      <CatalogoServicosJunta
         data={data}
         reloadData={reloadData}
         podeInativar={podeInativar}

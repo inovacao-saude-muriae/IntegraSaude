@@ -33,7 +33,7 @@ const formatarData = (v) => {
   return iso ? `${iso[3]}/${iso[2]}/${iso[1]}` : "—";
 };
 
-export default function ConsultarPedidos() {
+export default function ConsultarPedidosJunta() {
   const [catalogo, setCatalogo] = useState({ servicos: [], especialidades: [], situacoes: [] });
   const [filtros, setFiltros] = useState(FILTROS_VAZIOS);
   const [pedidoSelecionado, setPedidoSelecionado] = useState(null);

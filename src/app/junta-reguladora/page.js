@@ -12,13 +12,13 @@ import {
 } from "./actions";
 
 import CadastroPacienteJunta from "./CadastroPacienteJunta";
-import ConsultarPedidos from "./ConsultarPedidos";
-import AtendimentoServico from "./AtendimentoServico";
-import AgendaServico from "./AgendaServico";
-import ProntuarioRelatorio from "./ProntuarioRelatorio";
+import ConsultarPedidosJunta from "./ConsultarPedidosJunta";
+import AtendimentoServicoJunta from "./AtendimentoServicoJunta";
+import AgendaServicoJunta from "./AgendaServicoJunta";
+import ProntuarioRelatorioJunta from "./ProntuarioRelatorioJunta";
 import AcessoNegadoModulo from "@/components/AcessoNegadoModulo";
 import ServicosEspecialidadesTab from "./ServicosEspecialidadesTab";
-import PacientesTab from "./PacientesTab";
+import PessoasTab from "./PessoasTab";
 import DashboardJunta from "./dashboard/DashboardJunta";
 import { usePermissoesJunta } from "./PermissoesJuntaContext";
 import { useNotify } from "@/components/ConfirmDialog";
@@ -182,7 +182,7 @@ function JuntaReguladoraPageContent() {
       {/* Aba "Pacientes": tela GERAL de pessoas (model Pessoa), reaproveitada do
           Gerenciamento. subTab "PESSOAS" é distinto de "CADASTRO" (paciente da
           Junta / PacienteJunta) para não colidir com as abas existentes. */}
-      {activeTab === "PESSOAS" && <PacientesTab />}
+      {activeTab === "PESSOAS" && <PessoasTab />}
 
 
       {activeTab === "SERVICOS" && !servicoLiberado && (
@@ -221,7 +221,7 @@ function JuntaReguladoraPageContent() {
               onCadastrar={handleCadastrarPaciente}
             />
           ) : (
-            <ConsultarPedidos />
+            <ConsultarPedidosJunta />
           )}
         </div>
       )}
@@ -247,9 +247,9 @@ function JuntaReguladoraPageContent() {
           </div>
 
           {abaServico === "AGENDA" ? (
-            <AgendaServico servicoNome={servicoNomeFormatado} />
+            <AgendaServicoJunta servicoNome={servicoNomeFormatado} />
           ) : (
-            <AtendimentoServico
+            <AtendimentoServicoJunta
               servicoNome={servicoNomeFormatado}
               onRegistrar={handleRegistrarAtendimento}
             />
@@ -262,7 +262,7 @@ function JuntaReguladoraPageContent() {
       )}
 
       {activeTab === "RELATORIO" && (
-        <ProntuarioRelatorio
+        <ProntuarioRelatorioJunta
           prontuarioData={prontuarioData}
           onBuscar={handleBuscarProntuario}
         />

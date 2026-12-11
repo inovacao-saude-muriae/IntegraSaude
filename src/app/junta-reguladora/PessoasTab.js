@@ -12,7 +12,7 @@ import { usePermissoesJunta } from "./PermissoesJuntaContext";
 // IMPORTANTE: esta é a tela GERAL de pessoas (model Pessoa) — NÃO se confunde
 // com o cadastro de paciente da Junta (aba "Novo Pedido"/CadastroPacienteJunta,
 // model PacienteJunta).
-export default function PacientesTab() {
+export default function PessoasTab() {
   const { podeGerenciarPessoas } = usePermissoesJunta();
 
   if (!podeGerenciarPessoas) {

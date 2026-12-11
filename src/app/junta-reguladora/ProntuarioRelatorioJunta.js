@@ -8,7 +8,7 @@ import { mascararTelefone } from '@/lib/telefone';
 import { formatarCpfExibicao } from '@/lib/cpf';
 import IdentificacaoPaciente from '@/components/IdentificacaoPaciente';
 import '@/components/cadastros/padraoCadastro.css';
-import styles from './ProntuarioRelatorio.module.css';
+import styles from './ProntuarioRelatorioJunta.module.css';
 import { rotuloEspecialidade } from './rotuloEspecialidade';
 import { usaRelatorioFinal } from './usaRelatorioFinal';
 
@@ -24,7 +24,7 @@ const competenciaDaData = (d) => {
   return s.split('T')[0].slice(0, 7); // 'YYYY-MM'
 };
 
-export default function ProntuarioRelatorio({ prontuarioData, onBuscar }) {
+export default function ProntuarioRelatorioJunta({ prontuarioData, onBuscar }) {
   const [termo, setTermo] = useState('');
   // Pessoa escolhida no SeletorPaciente (identificação do container único).
   const [pessoaSelecionada, setPessoaSelecionada] = useState(null);

@@ -31,7 +31,7 @@ const FORM_VAZIO = {
   isFormActive: false,
 };
 
-export default function CadastroServicos({
+export default function CatalogoServicosJunta({
   data = { servicos: [], linhas: [] },
   reloadData = () => {},
   podeInativar = false,
