@@ -37,7 +37,7 @@ function check(nome, cond, extra = "") {
 // ── Sessão de teste (mesmo cookie do sistema) ──────────────────────────────
 // Módulo de server actions do catálogo próprio de Processos.
 const CAT = {
-  rota: "/camara-tecnica/processos/especialidades",
+  rota: "/gerenciamento/especialidades-procedimentos",
   arquivo: "camara-tecnica/processos/especialidades/actions",
 };
 
@@ -193,7 +193,7 @@ async function main() {
 
   console.log("\n2. Cadastro (para os testes de edição)");
   // A pasta pertence ao PACIENTE: o processo reutiliza a que ele já tem.
-  const pastaDoPaciente = (await db.query("SELECT numero_pasta FROM pessoa WHERE cpf=$1", [pessoa.cpf])).rows[0]?.numero_pasta;
+  const pastaDoPaciente = (await db.query("SELECT numero FROM processos_pastas WHERE pessoa_cpf=$1", [pessoa.cpf])).rows[0]?.numero;
   const criado = await chamarAction(GESTOR, "criarProcesso", [{
     pacienteCpf: pessoa.cpf,
     numeroProcesso: "TESTE-001",
@@ -231,8 +231,8 @@ async function main() {
   )).rows[0];
   if (outra) {
     // A pasta é do PACIENTE: o outro paciente pode já ter a dele ou não.
-    const { rows: [pastaOutra] } = await db.query("SELECT numero_pasta FROM pessoa WHERE cpf=$1", [outra.cpf]);
-    const pastaNova = pastaOutra?.numero_pasta || "PASTA-002";
+    const { rows: [pastaOutra] } = await db.query("SELECT numero FROM processos_pastas WHERE pessoa_cpf=$1", [outra.cpf]);
+    const pastaNova = pastaOutra?.numero || "PASTA-002";
     const semConfirmar = await chamarAction(GESTOR, "editarProcesso", [id, {
       pacienteCpf: outra.cpf, numeroProcesso: "TESTE-001", numeroPasta: pastaNova,
     }]);

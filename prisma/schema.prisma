@@ -73,9 +73,6 @@ model Pessoa {
   nomeMae              String?                   @map("nome_mae") @db.VarChar(150)
   telefone             String?                   @db.VarChar(20)
   cns                  String?                   @unique @db.VarChar(15)
-  // Número da pasta do paciente nos Processos Judiciais: um por PESSOA (o
-  // mesmo paciente pode ter vários processos na mesma pasta).
-  numeroPasta          String?                   @unique @map("numero_pasta") @db.VarChar(50)
   ubsReferenciaId      Int?                      @map("ubs_referencia_id")
   tutor                Tutor?
   pacienteFarmacia     PacienteFarmaciaJudicial?

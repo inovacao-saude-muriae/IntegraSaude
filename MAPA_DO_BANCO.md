@@ -234,9 +234,16 @@ Formato: `coluna -> Modelo.campo [onDelete/onUpdate]`. "default" = padrão do Pr
 - PK: id
 - FK: visita_id -> EsporotricoseVisita.id [Cascade]
 
+### `processos_pastas` (modelo PastaProcessoJudicial)
+- PK: id
+- Unique: numero (`uq_pasta_processo_numero`), pessoa_cpf (`uq_pasta_processo_pessoa`)
+- FK: pessoa_cpf -> Pessoa.cpf [Restrict/Cascade]
+- Pasta do paciente nos Processos Judiciais: um número por CPF, um titular por número.
+
 ### `processos_judiciais` (modelo ProcessoJudicial)
 - PK: id
 - FK: pessoa_cpf -> Pessoa.cpf [Restrict/Cascade]
+- FK: pasta_id -> PastaProcessoJudicial.id [Restrict/Cascade] (pasta vigente; `numero_pasta` é espelho de compatibilidade)
 - FK: especialidade_id -> ProcessoEspecialidade.id [SetNull/Cascade]
 - FK: procedimento_id -> ProcessoProcedimento.id [SetNull/Cascade]
 
@@ -278,9 +285,16 @@ Formato: `coluna -> Modelo.campo [onDelete/onUpdate]`. "default" = padrão do Pr
 - PK: id
 - FK: animal_id -> Animal.id [Cascade]
 
+### `rota_pastas` (modelo PastaRota)
+- PK: id
+- Unique: numero (`uq_pasta_rota_numero`), pessoa_cpf (`uq_pasta_rota_pessoa`)
+- FK: pessoa_cpf -> Pessoa.cpf [Restrict/Cascade]
+- Pasta do paciente na Rota (Processos Administrativos), independente dos outros módulos.
+
 ### `rota_processos` (modelo RotaProcesso)
 - PK: id
 - FK: pessoa_cpf -> Pessoa.cpf [Restrict/Cascade]
+- FK: pasta_id -> PastaRota.id [Restrict/Cascade] (pasta vigente; `numero_pasta` é espelho de compatibilidade)
 
 ### `rota_insumos` (modelo RotaInsumo)
 - PK: id

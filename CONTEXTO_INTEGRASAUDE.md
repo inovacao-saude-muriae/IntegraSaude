@@ -114,7 +114,7 @@ A **Câmara Técnica** (`/camara-tecnica`) é uma área de navegação que agrup
 
 ### 5.3 Processos Judiciais (implementado)
 - Novo Processo, **Consultar Processos**, edição, **Bloqueio Judicial** (`processos_bloqueios`), Dashboard.
-- Número do processo é **único** (`uq_processo_numero`); número da pasta é **um por Pessoa** (`pessoa.numero_pasta`).
+- Número do processo é **único** (`uq_processo_numero`); o número da pasta é **um por Pessoa dentro do módulo**, em `processos_pastas` (`numero` único, `pessoa_cpf` único) — independente da Farmácia Judicial e da Rota.
 - Situação do processo (`ATIVO/INATIVO`) é **independente** da situação cadastral da pessoa; justificativa obrigatória ao inativar.
 - Guarda cópia dos nomes de especialidade/procedimento no momento do cadastro, para o histórico continuar legível se o catálogo mudar.
 - **Catálogo próprio** (Especialidades × Procedimentos, N:N) — **não** reutiliza tabelas da Junta nem da Regulação.

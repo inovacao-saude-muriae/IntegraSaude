@@ -210,8 +210,8 @@ const p1 = await chamar(GESTOR, "criarProcesso", [{
 }]);
 check("processo criado", p1.success === true, JSON.stringify(p1.error || ""));
 check("pasta devolvida no processo", p1.data?.numeroPasta === "PC-500", p1.data?.numeroPasta);
-const pastaA = await db.query("SELECT numero_pasta FROM pessoa WHERE cpf=$1", [CPF_A]);
-check("pasta gravada no PACIENTE (fonte única)", pastaA.rows[0].numero_pasta === "PC-500", pastaA.rows[0].numero_pasta);
+const pastaA = await db.query("SELECT numero FROM processos_pastas WHERE pessoa_cpf=$1", [CPF_A]);
+check("pasta gravada na pasta do módulo (fonte única)", pastaA.rows[0]?.numero === "PC-500", pastaA.rows[0]?.numero);
 
 const p2 = await chamar(GESTOR, "criarProcesso", [{
   pacienteCpf: CPF_A,
@@ -220,7 +220,7 @@ const p2 = await chamar(GESTOR, "criarProcesso", [{
   especialidadeId: ESP2,
 }]);
 check("segundo processo do mesmo paciente usa a mesma pasta", p2.success === true, JSON.stringify(p2.error || ""));
-const qtdPasta = await db.query("SELECT count(*)::int AS n FROM pessoa WHERE numero_pasta='PC-500'");
+const qtdPasta = await db.query("SELECT count(*)::int AS n FROM processos_pastas WHERE numero='PC-500'");
 check("pasta não é duplicada em outra pessoa", qtdPasta.rows[0].n === 1, String(qtdPasta.rows[0].n));
 
 const p3 = await chamar(GESTOR, "criarProcesso", [{
