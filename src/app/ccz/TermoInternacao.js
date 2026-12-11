@@ -5,7 +5,7 @@ import jsPDF from "jspdf";
 import styles from "./FichaAnimal.module.css";
 import { useNotify } from "@/components/ConfirmDialog";
 import { mascararTelefone } from "@/lib/telefone";
-import { obterDadosTermoInternacao, salvarTermoInternacao } from "./actions";
+import { obterDadosTermoInternacao, salvarTermoInternacao } from "./termoInternacaoActions";
 
 const maskCpf = (v) =>
   (v || "")
