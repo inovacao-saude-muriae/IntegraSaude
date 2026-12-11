@@ -33,7 +33,7 @@ const FORM_VAZIO = {
   isFormActive: false,
 };
 
-export default function CadastroProcedimentos({
+export default function CatalogoProcedimentos({
   data = { tiposExame: [], linhas: [] },
   reloadData = () => {},
   podeInativar = false,

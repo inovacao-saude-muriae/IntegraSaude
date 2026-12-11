@@ -6,7 +6,7 @@ import {
   MODULOS,
 } from "@/lib/permissions";
 import AcessoNegadoModulo from "@/components/AcessoNegadoModulo";
-import ProcedimentosTab from "@/app/regulacao/ProcedimentosTab";
+import ProcedimentosRegulacaoTab from "@/app/regulacao/ProcedimentosRegulacaoTab";
 
 export default async function ExamesProcedimentosGerenciamentoPage() {
   const ctx = await carregarContextoAcesso();
@@ -34,7 +34,7 @@ export default async function ExamesProcedimentosGerenciamentoPage() {
   ]);
 
   return (
-    <ProcedimentosTab
+    <ProcedimentosRegulacaoTab
       podeInativar={podeInativar}
       podeImportar={podeImportar}
     />

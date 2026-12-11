@@ -21,7 +21,7 @@ import ModalTetoFinanceiro from "./Modals/ModalTetoFinanceiro";
 import ModalSeletorCotas from "./Modals/ModalSeletorCotas";
 
 import ImportarPedidosModal from "./ImportarPedidosModal";
-import PacientesTab from "./PacientesTab";
+import PessoasTab from "./PessoasTab";
 import AuditoriaTab from "./AuditoriaTab";
 
 import AcessoNegadoModulo from "@/components/AcessoNegadoModulo";
@@ -333,7 +333,7 @@ function RegulacaoPageContent() {
 
       {activeTab === "PACIENTES" &&
         (podeGerenciarPessoas ? (
-          <PacientesTab />
+          <PessoasTab />
         ) : (
           <AcessoNegadoModulo modulo="Pacientes" />
         ))}

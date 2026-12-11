@@ -6,6 +6,6 @@ import CadastroPessoas from "@/components/CadastroPessoas/CadastroPessoas";
 // Gerenciamento (espelha o padrão de ProcedimentosTab, wrapper fino sobre o
 // componente compartilhado). As server actions são as mesmas e já fazem o
 // enforcement de permissão (requireAcessoPessoas).
-export default function PacientesTab() {
+export default function PessoasTab() {
   return <CadastroPessoas />;
 }

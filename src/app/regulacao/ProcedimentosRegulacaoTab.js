@@ -2,10 +2,10 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { getProcedimentosData } from "./procedimentosActions";
-import CadastroProcedimentos from "./CadastroProcedimentos";
+import CatalogoProcedimentos from "./CatalogoProcedimentos";
 import "@/components/cadastros/padraoCadastro.css";
 
-export default function ProcedimentosTab({ podeInativar = false, podeImportar = false }) {
+export default function ProcedimentosRegulacaoTab({ podeInativar = false, podeImportar = false }) {
   const [data, setData] = useState({ tiposExame: [], linhas: [] });
 
   // Mantido para o componente filho invocar após criar/editar registros
@@ -35,7 +35,7 @@ export default function ProcedimentosTab({ podeInativar = false, podeImportar = 
   return (
     <div className="cadCadastro">
 
-      <CadastroProcedimentos
+      <CatalogoProcedimentos
         data={data}
         reloadData={reloadData}
         podeInativar={podeInativar}
