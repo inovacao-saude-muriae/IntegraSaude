@@ -51,6 +51,12 @@ Cada suíte que cria massa fictícia usa um **prefixo próprio** (ex.: `ANM-ZZ-F
 ## Pessoas
 - **Nunca crie cadastro duplicado de pessoa.** A Pessoa Central (`pessoa`, chave CPF) é a única fonte de dados pessoais; módulos criam **vínculos**, não cópias. Busque por CPF/CNS antes de criar.
 - Não relacione registros por **nome**; use sempre a chave (cpf, pasta, animal).
+- O CPF identifica **uma única** Pessoa Central. O **Gerenciamento** concentra os dados cadastrais compartilhados; cada módulo mantém apenas seus vínculos e registros operacionais.
+- **Números de pasta são independentes por módulo** — nunca os trate como um número único da pessoa:
+  - Farmácia Judicial → `farmacia_pacientes.numero_pasta`
+  - Processos Judiciais → `processos_pastas.numero`
+  - Processos Administrativos (Rota) → `rota_pastas.numero`
+- `pessoa.numero_pasta` foi **removida** (migração `20261210180000_remover_pessoa_numero_pasta`) e **não deve ser recriada**.
 - Não use CPF fictício em dados reais. A conta técnica (`tipo_conta = TECNICA`) não tem CPF nem Pessoa.
 - A situação cadastral é `pessoa.situacao`; `pessoa.ativo` é espelho por trigger e **não** deve ser gravado pela aplicação.
 - `situacaoPessoa.js` e `situacaoCadastro.js` são funções **puras**: sem imports de cliente e sem `"use client"`.

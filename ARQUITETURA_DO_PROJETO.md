@@ -141,6 +141,16 @@ Existe **um** desenho de modal de importação:
 - Nunca `db push`, `migrate reset` ou `db:reset`. Prefira **inativar** a excluir.
 - A **Pessoa Central** (`pessoa`, chave CPF) é a única fonte de dados pessoais;
   módulos criam vínculos, não cópias.
+- O CPF identifica **uma única** Pessoa Central. O **Gerenciamento** concentra
+  os dados cadastrais compartilhados; cada módulo mantém apenas seus próprios
+  vínculos e registros operacionais.
+- **Números de pasta são independentes entre módulos** — não existe pasta
+  única da pessoa:
+  - Farmácia Judicial → `farmacia_pacientes.numero_pasta`
+  - Processos Judiciais → `processos_pastas.numero`
+  - Processos Administrativos (Rota) → `rota_pastas.numero`
+- A coluna `pessoa.numero_pasta` foi **removida** (migração
+  `20261210180000_remover_pessoa_numero_pasta`) e **não deve ser recriada**.
 
 ## Segurança
 
