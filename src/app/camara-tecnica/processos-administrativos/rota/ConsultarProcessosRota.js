@@ -20,8 +20,8 @@ import {
   obterBairrosRota,
 } from "./actions";
 import { DEMANDAS_ROTA, ENTREGAS_ROTA, LETRAS_ROTA } from "./constantes";
-import { gerarExcelRota } from "./rotaExcel";
-import styles from "./Rota.module.css";
+import { gerarExcelRota } from "./planilhaRota";
+import styles from "./ProcessosAdministrativosRota.module.css";
 
 const FILTROS_VAZIOS = {
   paciente: "",
@@ -49,7 +49,7 @@ const formatarCpf = (v) => {
     : v || "—";
 };
 
-export default function ConsultarRotas({
+export default function ConsultarProcessosRota({
   podeEditar = false,
   podeExportar = false,
   onEditar,

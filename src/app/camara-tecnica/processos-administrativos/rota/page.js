@@ -4,7 +4,7 @@ import {
   MODULOS,
 } from "@/lib/permissions";
 import AcessoNegadoModulo from "@/components/AcessoNegadoModulo";
-import RotaTab from "./RotaTab";
+import ProcessosAdministrativosRotaTab from "./ProcessosAdministrativosRotaTab";
 
 // Rota — Processos Administrativos (Câmara Técnica).
 // Permissões calculadas no SERVIDOR e repassadas como flags (o cliente nunca
@@ -26,7 +26,7 @@ export default async function RotaPage() {
   }
 
   return (
-    <RotaTab
+    <ProcessosAdministrativosRotaTab
       podeCriar={podeCriar}
       podeEditar={podeEditar}
       podeExportar={podeExportar}

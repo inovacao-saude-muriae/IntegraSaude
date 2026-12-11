@@ -14,7 +14,7 @@ import { Trash2 } from "lucide-react";
 import IdentificacaoPaciente from "@/components/IdentificacaoPaciente";
 import { buscarPacientesRota, obterPastaRota, salvarRota } from "./actions";
 import { DEMANDAS_ROTA, ENTREGAS_ROTA, LETRAS_ROTA } from "./constantes";
-import styles from "./Rota.module.css";
+import styles from "./ProcessosAdministrativosRota.module.css";
 
 const FORM_VAZIO = {
   id: null,
@@ -31,7 +31,7 @@ const FORM_VAZIO = {
 
 const INSUMO_VAZIO = { nome: "", quantidade: "" };
 
-export default function NovoRegistroRota({ registroInicial = null, onSalvo }) {
+export default function CadastroProcessoRota({ registroInicial = null, onSalvo }) {
   const inicial = registroInicial
     ? {
         ...FORM_VAZIO,
@@ -170,7 +170,7 @@ export default function NovoRegistroRota({ registroInicial = null, onSalvo }) {
   };
 
   return (
-    /* O container branco único fica em RotaTab (abrange as abas e as duas
+    /* O container branco único fica em ProcessosAdministrativosRotaTab (abrange as abas e as duas
        abas de conteúdo). Aqui só os blocos internos, preservando a hierarquia. */
     <form onSubmit={handleSubmit} className={styles.container}>
       {erro && (

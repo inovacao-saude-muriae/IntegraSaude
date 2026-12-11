@@ -5,12 +5,12 @@
 
 import { useEffect, useState } from "react";
 import { Search } from "lucide-react";
-import NovoRegistroRota from "./NovoRegistroRota";
-import ConsultarRotas from "./ConsultarRotas";
+import CadastroProcessoRota from "./CadastroProcessoRota";
+import ConsultarProcessosRota from "./ConsultarProcessosRota";
 import { obterRota } from "./actions";
-import styles from "./Rota.module.css";
+import styles from "./ProcessosAdministrativosRota.module.css";
 
-export default function RotaTab({
+export default function ProcessosAdministrativosRotaTab({
   podeCriar = false,
   podeEditar = false,
   podeExportar = false,
@@ -68,13 +68,13 @@ export default function RotaTab({
       </div>
 
       {aba === "NOVO" ? (
-        <NovoRegistroRota
+        <CadastroProcessoRota
           key={registroInicial?.id || "novo"}
           registroInicial={registroInicial}
           onSalvo={aposSalvar}
         />
       ) : (
-        <ConsultarRotas
+        <ConsultarProcessosRota
           podeEditar={podeEditar}
           podeExportar={podeExportar}
           onEditar={editar}
