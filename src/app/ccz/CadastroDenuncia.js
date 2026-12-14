@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import styles from "./CadastroTutor.module.css";
 import { useNotify } from "@/components/ConfirmDialog";
 import { buscarAnimaisCCZ } from "./animaisBuscaActions";
-import { salvarDenuncia } from "./actions";
+import { salvarDenuncia } from "./denunciasActions";
 
 const FORM_VAZIO = {
   animalId: "",

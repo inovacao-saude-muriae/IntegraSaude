@@ -6,7 +6,7 @@ import stylesModal from "./AgendaCCZ.module.css";
 import styles from "./ListaCCZ.module.css";
 import stylesTermo from "./TermoProcedimento.module.css";
 import { gerarTermoDenuncia } from "./denunciasPdf";
-import { alterarSituacaoDenuncia } from "./actions";
+import { alterarSituacaoDenuncia } from "./denunciasActions";
 import { useConfirm, useNotify } from "@/components/ConfirmDialog";
 
 const formatarData = (ymd) => (ymd ? ymd.split("-").reverse().join("/") : "-");
