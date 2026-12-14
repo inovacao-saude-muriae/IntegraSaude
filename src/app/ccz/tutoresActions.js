@@ -19,6 +19,7 @@ import { revalidatePath } from "next/cache";
 import { normalizarCpfChave } from "@/lib/cpf";
 import { validarPessoaParaVinculo } from "@/lib/situacaoPessoaGuard";
 import {
+  soDigitos,
   validarCpf,
   upsertPessoaTx,
   gravarEnderecoTx,
