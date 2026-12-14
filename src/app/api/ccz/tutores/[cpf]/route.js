@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { requireAcessoModulo } from "@/lib/auth";
+import { requireAcessoModulo, requirePermissao } from "@/lib/auth";
 import { MODULOS } from "@/lib/permissions";
 import { registrarAuditoria } from "@/lib/audit";
 
@@ -87,8 +87,29 @@ export async function GET(request, context) {
 
 // DELETE /api/ccz/tutores/[cpf] - excluir um tutor
 export async function DELETE(request, context) {
+  // AUTORIZAÇÃO: excluir o vínculo de tutor exige a permissão própria
+  // `tutores:excluir` (mesma regra da action `excluirTutor`). Ter acesso ao
+  // módulo CCZ NÃO basta. A guarda é avaliada antes de qualquer leitura.
+  let user;
   try {
-    const user = await requireAcessoModulo(MODULOS.CCZ);
+    user = await requirePermissao(MODULOS.CCZ, "tutores", "excluir");
+  } catch (erro) {
+    const status = erro?.status === 401 ? 401 : erro?.status === 403 ? 403 : 500;
+    if (status === 500) console.error("Erro ao autorizar exclusão de tutor:", erro);
+    return NextResponse.json(
+      {
+        error:
+          status === 401
+            ? "Sessão inválida ou expirada."
+            : status === 403
+              ? "Acesso negado: você não tem permissão para esta operação."
+              : "Erro ao excluir tutor",
+      },
+      { status },
+    );
+  }
+
+  try {
 
     const params = await context.params;
     const cpf = params.cpf;
@@ -132,10 +153,26 @@ export async function DELETE(request, context) {
 
     return NextResponse.json({ success: true });
   } catch (error) {
+    // Proteções de chave estrangeira: nada foi excluído.
+    if (error.code === "P2003" || error.code === "P2014") {
+      return NextResponse.json(
+        { error: "Este tutor possui registros vinculados. Nada foi excluído." },
+        { status: 400 },
+      );
+    }
+    if (error.status === 401 || error.status === 403) {
+      return NextResponse.json(
+        {
+          error:
+            error.status === 401
+              ? "Sessão inválida ou expirada."
+              : "Acesso negado: você não tem permissão para esta operação.",
+        },
+        { status: error.status },
+      );
+    }
+    // Erros internos não expõem detalhes ao cliente.
     console.error("Erro ao excluir tutor:", error);
-    return NextResponse.json(
-      { error: error.message || "Erro ao excluir tutor" },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Erro ao excluir tutor" }, { status: 500 });
   }
 }

@@ -37,10 +37,12 @@ const segredo = new TextEncoder().encode(process.env.JWT_SECRET);
 
 // ── Fixtures: CPFs fictícios válidos, faixa reservada 900.000.00x-xx ───────
 const ADMIN = "90000000175"; // usuário técnico do teste (administrador do CCZ)
+const SEM_EXCLUIR = "90000000509"; // acesso ao CCZ SEM `tutores:excluir`
+const COM_EXCLUIR = "90000000681"; // acesso ao CCZ COM `tutores:excluir`
 const PESSOA_NOVA = "90000000256"; // pessoa central criada pelo teste
 const TUTOR_UPDATE = "90000000337"; // pessoa + tutor para atualização
 const TUTOR_COM_ANIMAL = "90000000418"; // tutor com animal vinculado
-const TODOS_CPFS = [ADMIN, PESSOA_NOVA, TUTOR_UPDATE, TUTOR_COM_ANIMAL];
+const TODOS_CPFS = [ADMIN, SEM_EXCLUIR, COM_EXCLUIR, PESSOA_NOVA, TUTOR_UPDATE, TUTOR_COM_ANIMAL];
 
 const MODULO_CCZ = "CCZ";
 
@@ -169,29 +171,54 @@ async function main() {
   }
   await limpar();
 
-  // ── Usuário técnico fictício + permissões do CCZ ───────────────────────
-  await db.query(
+  // ── Usuários técnicos fictícios + permissões do CCZ ────────────────────
+  // `perfil`/`permissoes` definem o que cada um pode fazer dentro do módulo.
+  async function criarUsuario(id, nome, { perfil, permissoes }) {
     // `users_cpf_por_tipo`: conta TÉCNICA não tem CPF; o identificador é o login.
-    `insert into users (id, login, nome, senha_hash, ativo, primeiro_acesso, tipo_conta, created_at, updated_at)
-     values ($1, $2, $3, $4, true, false, 'TECNICA', now(), now())`,
-    [ADMIN, ADMIN, "Usuário de Teste Integração", "teste-sem-login"],
-  );
-  await db.query(
-    `insert into user_acessos (id, user_cpf, modulo, perfil, nivel, ativo, created_at)
-     values (nextval('user_acessos_id_seq'), $1, $2, 'ADMINISTRADOR', 'ADMIN', true, now())`,
-    [ADMIN, MODULO_CCZ],
-  );
-  const token = await new SignJWT({ userId: ADMIN, nome: "Usuário de Teste Integração" })
-    .setProtectedHeader({ alg: "HS256" })
-    .setIssuedAt()
-    .setExpirationTime("1h")
-    .sign(segredo);
-  await db.query(
-    `insert into user_sessions (id, user_id, token, expires_at, created_at)
-     values (gen_random_uuid()::text, $1, $2, now() + interval '1 hour', now())`,
-    [ADMIN, token],
-  );
-  console.log("Usuário técnico e sessão criados.\n");
+    await db.query(
+      `insert into users (id, login, nome, senha_hash, ativo, primeiro_acesso, tipo_conta, created_at, updated_at)
+       values ($1, $2, $3, $4, true, false, 'TECNICA', now(), now())`,
+      [id, id, nome, "teste-sem-login"],
+    );
+    await db.query(
+      `insert into user_acessos (id, user_cpf, modulo, perfil, nivel, ativo, permissoes, created_at)
+       values (nextval('user_acessos_id_seq'), $1, $2, $3, 'OPERADOR', true, $4::text[], now())`,
+      [id, MODULO_CCZ, perfil, permissoes],
+    );
+    const jwt = await new SignJWT({ userId: id, nome })
+      .setProtectedHeader({ alg: "HS256" })
+      .setIssuedAt()
+      .setExpirationTime("1h")
+      .sign(segredo);
+    await db.query(
+      `insert into user_sessions (id, user_id, token, expires_at, created_at)
+       values (gen_random_uuid()::text, $1, $2, now() + interval '1 hour', now())`,
+      [id, jwt],
+    );
+    return jwt;
+  }
+
+  const token = await criarUsuario(ADMIN, "Usuário de Teste Integração", {
+    perfil: "ADMINISTRADOR",
+    permissoes: [],
+  });
+  // Acesso ao CCZ, mas SEM a operação de exclusão em `tutores`.
+  const tokenSemExcluir = await criarUsuario(SEM_EXCLUIR, "Operador Sem Excluir", {
+    perfil: "OPERADOR",
+    // Perfil OPERADOR já concede tutores:visualizar/criar/editar — não `excluir`.
+    permissoes: ["tutores:visualizar", "tutores:criar", "tutores:editar"],
+  });
+  // Acesso ao CCZ COM `tutores:excluir`.
+  const tokenComExcluir = await criarUsuario(COM_EXCLUIR, "Operador Com Excluir", {
+    perfil: "OPERADOR",
+    permissoes: [
+      "tutores:visualizar",
+      "tutores:criar",
+      "tutores:editar",
+      "tutores:excluir",
+    ],
+  });
+  console.log("Usuários técnicos e sessões criados.\n");
 
   const tutor = (cpf, nome, extra = {}) => ({
     cpf,
@@ -296,12 +323,37 @@ async function main() {
 
   // ── CENÁRIO 7 — exclusão permitida sem animal ──────────────────────────
   console.log("\n7. Exclusão de tutor sem animal (Pessoa preservada)");
-  const r7 = await excluirTutorHttp(token, PESSOA_NOVA);
+  const r7 = await excluirTutorHttp(tokenComExcluir, PESSOA_NOVA);
   check("exclusão aceita", r7.status === 200 && r7?.corpo?.success === true, `status=${r7.status}`);
   const v7 = await db.query("select count(*)::int n from ccz_tutores where pessoa_cpf = $1", [PESSOA_NOVA]);
   check("Vínculo de tutor removido", v7.rows[0].n === 0);
   const p7 = await db.query("select count(*)::int n from pessoa where cpf = $1", [PESSOA_NOVA]);
   check("Pessoa Central PRESERVADA", p7.rows[0].n === 1);
+
+  // ── CENÁRIO 9 — autorização: acesso ao módulo não basta ────────────────
+  console.log("\n9. Autorização da rota de exclusão");
+  await chamar(token, "salvarTutor", [tutor(PESSOA_NOVA, "Pessoa Teste Um")]);
+  const r9 = await excluirTutorHttp(tokenSemExcluir, PESSOA_NOVA);
+  check("sem tutores:excluir → acesso negado (403)", r9.status === 403, `status=${r9.status}`);
+  check("mensagem não expõe detalhe interno", /permiss/i.test(String(r9?.corpo?.error || "")));
+  const v9 = await db.query("select count(*)::int n from ccz_tutores where pessoa_cpf = $1", [PESSOA_NOVA]);
+  check("vínculo de tutor NÃO foi excluído", v9.rows[0].n === 1);
+  const r9sem = await fetch(`${BASE}/api/ccz/tutores/${PESSOA_NOVA}`, { method: "DELETE" });
+  check("sem sessão → 401", r9sem.status === 401, `status=${r9sem.status}`);
+  const v9b = await db.query("select count(*)::int n from ccz_tutores where pessoa_cpf = $1", [PESSOA_NOVA]);
+  check("vínculo preservado após tentativa sem sessão", v9b.rows[0].n === 1);
+
+  // ── CENÁRIO 10 — animal protege mesmo usuário autorizado ───────────────
+  console.log("\n10. Animal vinculado protege usuário autorizado");
+  const r10 = await excluirTutorHttp(tokenComExcluir, TUTOR_COM_ANIMAL);
+  check("com tutores:excluir → bloqueado por animal (400)", r10.status === 400, `status=${r10.status}`);
+  const v10 = await db.query("select count(*)::int n from ccz_tutores where pessoa_cpf = $1", [TUTOR_COM_ANIMAL]);
+  check("vínculo preservado", v10.rows[0].n === 1);
+  const a10 = await db.query("select count(*)::int n from ccz_animais where pessoa_cpf = $1", [TUTOR_COM_ANIMAL]);
+  check("animal preservado", a10.rows[0].n === 1);
+  // Exclusão autorizada sem animal, para fechar o cenário.
+  const r10b = await excluirTutorHttp(tokenComExcluir, PESSOA_NOVA);
+  check("autorizado exclui tutor sem animal (200)", r10b.status === 200, `status=${r10b.status}`);
 
   // ── CENÁRIO 8 — auditoria ──────────────────────────────────────────────
   console.log("\n8. Auditoria das operações");
