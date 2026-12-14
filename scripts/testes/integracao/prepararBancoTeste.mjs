@@ -1,0 +1,70 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// IntegraSaúde — preparação do banco de TESTES
+// ─────────────────────────────────────────────────────────────────────────
+// Aplica as migrações existentes EXCLUSIVAMENTE no banco de testes
+// (localhost:5434/integrasaude_test), depois de a guarda confirmar o alvo.
+//
+// Uso:  node scripts/testes/integracao/prepararBancoTeste.mjs
+//
+// O que faz:
+//   1. Valida o ambiente de testes (guarda) — aborta se algo não bater.
+//   2. Confirma que o banco de testes responde e é o alvo esperado.
+//   3. Executa `prisma migrate deploy` com DATABASE_URL/DIRECT_URL de teste,
+//      sobrescrevendo qualquer valor herdado de .env.local.
+//
+// O que NUNCA faz:
+//   • `prisma migrate reset`, `db push` ou drop de banco;
+//   • conexão com o banco de desenvolvimento (5433) ou remoto;
+//   • semeadura de dados reais.
+// ═══════════════════════════════════════════════════════════════════════════
+
+import { spawnSync } from "node:child_process";
+import { exigirAmbienteDeTeste, descreverAlvo, verificarIdentidadeBanco, ErroGuardaAmbiente } from "./guardaAmbienteTeste.mjs";
+
+async function principal() {
+  const alvo = exigirAmbienteDeTeste();
+  console.log(`✔ Ambiente de testes confirmado: ${alvo}`);
+
+  // Confirma que o servidor do banco de testes está de pé antes de migrar.
+  const { Client } = await import("pg");
+  const cliente = new Client({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 5000 });
+  try {
+    await cliente.connect();
+    const identidade = await verificarIdentidadeBanco((sql) => cliente.query(sql).then((r) => r.rows));
+    console.log(`✔ Banco conectado: ${identidade.banco} (porta ${identidade.porta})`);
+  } catch (erro) {
+    if (erro instanceof ErroGuardaAmbiente) throw erro;
+    console.error(
+      `\n✖ Não foi possível conectar ao banco de testes em ${descreverAlvo()}.\n` +
+        `   Suba o container de testes (docker compose -f docker-compose.test.yml up -d)\n` +
+        `   e tente novamente.\n   Detalhe: ${erro.message}\n`,
+    );
+    process.exitCode = 1;
+    return;
+  } finally {
+    await cliente.end().catch(() => {});
+  }
+
+  // `migrate deploy` só aplica migrações pendentes; nunca reinicia o banco.
+  const resultado = spawnSync("npx", ["prisma", "migrate", "deploy"], {
+    stdio: "inherit",
+    shell: true,
+    env: {
+      ...process.env,
+      // Reforço: o alvo de teste prevalece sobre o que .env.local definiria.
+      DATABASE_URL: process.env.DATABASE_URL,
+      DIRECT_URL: process.env.DIRECT_URL || process.env.DATABASE_URL,
+    },
+  });
+  if (resultado.status !== 0) {
+    console.error("\n✖ `prisma migrate deploy` falhou. Nenhum dado foi alterado além das migrações.");
+    process.exitCode = 1;
+    return;
+  }
+  console.log(`\n✔ Migrações aplicadas no banco de testes (${descreverAlvo()}).`);
+}
+
+principal().catch((erro) => {
+  console.error(erro.message || erro);
+  process.exitCode = 1;
+});
