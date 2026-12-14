@@ -17,7 +17,7 @@ import FichaFiscalizacaoTab from "./FichaFiscalizacaoTab";
 import FichaGrsAnimalTab from "./FichaGrsAnimalTab";
 import { obterProcedimento } from "./procedimentosActions";
 import { obterRetornoAgendado } from "./esporotricoseActions";
-import { salvarTutor } from "./actions";
+import { salvarTutor } from "./tutoresActions";
 
 import "@/components/cadastros/padraoCadastro.css";
 import styles from "./CadastroTutor.module.css";

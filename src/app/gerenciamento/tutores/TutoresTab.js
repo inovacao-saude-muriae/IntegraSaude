@@ -1,7 +1,7 @@
 "use client";
 
 import CadastroPessoas from "@/components/CadastroPessoas/CadastroPessoas";
-import { salvarTutor } from "@/app/ccz/actions";
+import { salvarTutor } from "@/app/ccz/tutoresActions";
 
 // Gerenciamento → Tutores.
 //

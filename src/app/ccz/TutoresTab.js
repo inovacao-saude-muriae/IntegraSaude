@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import styles from "./ListaCCZ.module.css";
 import { documentoPaciente } from "@/app/regulacao/constants";
 import { mascararTelefone } from "@/lib/telefone";
-import { listarTutoresComAnimais } from "./actions";
+import { listarTutoresComAnimais } from "./tutoresActions";
 import {
   FILTROS_SITUACAO_PESSOA,
   rotuloSituacaoPessoa,
