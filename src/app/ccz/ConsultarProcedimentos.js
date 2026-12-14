@@ -11,9 +11,9 @@ import { useNotify } from "@/components/ConfirmDialog";
 import {
   listarProcedimentosConsulta,
   obterFiltrosProcedimentos,
-  obterProcedimento,
   buscarProcedimentosConsulta,
-} from "./actions";
+} from "./procedimentosConsultaActions";
+import { obterProcedimento } from "./actions";
 // Estilo da tabela suspensa: o mesmo da busca de animal do cadastro do CCZ.
 import buscaStyles from "./CadastroAnimal.module.css";
 import TermoInternacao from "./TermoInternacao";
