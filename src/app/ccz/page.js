@@ -15,11 +15,8 @@ import TermosEmBrancoTab from "./TermosEmBrancoTab";
 import LeishmanioseTab from "./LeishmanioseTab";
 import FichaFiscalizacaoTab from "./FichaFiscalizacaoTab";
 import FichaGrsAnimalTab from "./FichaGrsAnimalTab";
-import {
-  obterProcedimento,
-  obterRetornoAgendado,
-  salvarTutor,
-} from "./actions";
+import { obterProcedimento } from "./procedimentosActions";
+import { obterRetornoAgendado, salvarTutor } from "./actions";
 
 import "@/components/cadastros/padraoCadastro.css";
 import styles from "./CadastroTutor.module.css";

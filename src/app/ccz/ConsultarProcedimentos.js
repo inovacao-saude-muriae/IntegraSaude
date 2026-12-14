@@ -13,7 +13,7 @@ import {
   obterFiltrosProcedimentos,
   buscarProcedimentosConsulta,
 } from "./procedimentosConsultaActions";
-import { obterProcedimento } from "./actions";
+import { obterProcedimento } from "./procedimentosActions";
 // Estilo da tabela suspensa: o mesmo da busca de animal do cadastro do CCZ.
 import buscaStyles from "./CadastroAnimal.module.css";
 import TermoInternacao from "./TermoInternacao";
