@@ -23,9 +23,15 @@
 import fs from "node:fs";
 import path from "node:path";
 
-/** Porta e banco únicos aceitos no ambiente de testes. */
+/** Porta EXTERNA (host) e banco únicos aceitos no ambiente de testes. */
 export const PORTA_TESTE = "5434";
+/** Porta INTERNA do PostgreSQL dentro do container (mapeada por 5434:5432). */
+export const PORTA_INTERNA_TESTE = "5432";
 export const BANCO_TESTE = "integrasaude_test";
+/** Usuário dono do banco de testes — declarado em docker-compose.test.yml. */
+export const USUARIO_TESTE = "integrasaude_test";
+/** Fuso do servidor de testes (docker-compose.test.yml). */
+export const FUSO_TESTE = "Etc/UTC";
 /** Marcador que só existe no `.env.test`. */
 export const MARCADOR_AMBIENTE = "INTEGRASAUDE_AMBIENTE_TESTE";
 
@@ -163,12 +169,50 @@ export async function verificarIdentidadeBanco(consulta) {
       `O banco conectado é "${banco}", não "${BANCO_TESTE}". Provável configuração errada.`,
     );
   }
-  if (porta && porta !== PORTA_TESTE) {
+  // `inet_server_port()` devolve a porta INTERNA do servidor (5432 dentro do
+  // container), não a porta externa mapeada (5434). Comparar com a externa
+  // recusaria o alvo correto.
+  if (porta && porta !== PORTA_INTERNA_TESTE) {
     throw new ErroGuardaAmbiente(
-      `O servidor conectado responde na porta ${porta}, não ${PORTA_TESTE}.`,
+      `O servidor conectado responde na porta interna ${porta}, não ${PORTA_INTERNA_TESTE}.`,
     );
   }
   return { banco, endereco: atual.endereco || "local", porta };
+}
+
+/**
+ * Confirma que o servidor conectado é o container de testes, e não outro
+ * PostgreSQL local que por acaso esteja na porta 5434. Consulta somente
+ * leitura; não exige o Docker para rodar.
+ *
+ * `consulta` recebe um SQL e devolve as linhas.
+ */
+export async function verificarIdentidadeServidor(consulta) {
+  const linhas = await consulta(
+    "select current_user as usuario, current_setting('TimeZone') as fuso",
+  );
+  const atual = linhas?.[0] || {};
+  if (atual.usuario !== USUARIO_TESTE) {
+    throw new ErroGuardaAmbiente(
+      `O usuário conectado é "${atual.usuario}", não "${USUARIO_TESTE}". Não é o container de testes.`,
+    );
+  }
+  if (atual.fuso !== FUSO_TESTE) {
+    throw new ErroGuardaAmbiente(
+      `O fuso do servidor conectado é "${atual.fuso}", não "${FUSO_TESTE}". Não é o container de testes.`,
+    );
+  }
+  return { usuario: atual.usuario, fuso: atual.fuso };
+}
+
+/**
+ * Identidade completa do alvo: banco, porta interna, usuário e fuso.
+ * Usada antes de qualquer migração ou escrita.
+ */
+export async function exigirIdentidadeDoAlvo(consulta) {
+  const identidade = await verificarIdentidadeBanco(consulta);
+  const servidor = await verificarIdentidadeServidor(consulta);
+  return { ...identidade, ...servidor };
 }
 
 /** Executa uma operação com guarda: valida antes e nunca segue em caso de falha. */

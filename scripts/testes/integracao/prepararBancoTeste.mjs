@@ -19,7 +19,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { spawnSync } from "node:child_process";
-import { exigirAmbienteDeTeste, descreverAlvo, verificarIdentidadeBanco, ErroGuardaAmbiente } from "./guardaAmbienteTeste.mjs";
+import { exigirAmbienteDeTeste, descreverAlvo, exigirIdentidadeDoAlvo, ErroGuardaAmbiente } from "./guardaAmbienteTeste.mjs";
 
 async function principal() {
   const alvo = exigirAmbienteDeTeste();
@@ -30,8 +30,10 @@ async function principal() {
   const cliente = new Client({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 5000 });
   try {
     await cliente.connect();
-    const identidade = await verificarIdentidadeBanco((sql) => cliente.query(sql).then((r) => r.rows));
-    console.log(`✔ Banco conectado: ${identidade.banco} (porta ${identidade.porta})`);
+    const identidade = await exigirIdentidadeDoAlvo((sql) => cliente.query(sql).then((r) => r.rows));
+    console.log(
+      `✔ Alvo confirmado: ${identidade.banco} · porta interna ${identidade.porta} · usuário ${identidade.usuario} · fuso ${identidade.fuso}`,
+    );
   } catch (erro) {
     if (erro instanceof ErroGuardaAmbiente) throw erro;
     console.error(
