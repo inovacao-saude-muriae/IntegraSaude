@@ -22,7 +22,8 @@
     "test:integracao:preparar": "node --env-file=.env.test scripts/testes/integracao/prepararBancoTeste.mjs",
     "test:integracao:container": "node scripts/testes/integracao/conferirContainerTeste.mjs",
     "test:integracao:servidor": "node --env-file=.env.test scripts/testes/integracao/iniciarServidorIntegracao.mjs",
-    "test:integracao:tutores": "node --env-file=.env.test scripts/testes/integracao/pessoaTutor.test.mjs"
+    "test:integracao:tutores": "node --env-file=.env.test scripts/testes/integracao/pessoaTutor.test.mjs",
+    "test:integracao:animais": "node --env-file=.env.test scripts/testes/integracao/animais.test.mjs"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.9.1",
