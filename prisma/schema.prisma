@@ -1335,7 +1335,7 @@ model FichaGrs {
   testemunha2Endereco String? @map("testemunha2_endereco")
 
   // Responsável pelo preenchimento (sessão autenticada)
-  responsavelCpf  String? @map("responsavel_cpf") @db.VarChar(11)
+  responsavelCpf  String? @map("responsavel_cpf") @db.VarChar(50)
   responsavelNome String? @map("responsavel_nome") @db.VarChar(150)
 
   criadoPor String?  @map("criado_por") @db.VarChar(50)

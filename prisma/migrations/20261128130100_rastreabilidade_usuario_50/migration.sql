@@ -15,14 +15,18 @@ ALTER TABLE "ccz_fiscalizacoes"        ALTER COLUMN "criado_por"         TYPE VA
 ALTER TABLE "ccz_fiscalizacoes_equipe" ALTER COLUMN "usuario_cpf"        TYPE VARCHAR(50);
 
 ALTER TABLE "ccz_esporotricose"   ALTER COLUMN "encerrado_por_cpf" TYPE VARCHAR(50);
-ALTER TABLE "ccz_fichas_grs"       ALTER COLUMN "criado_por"         TYPE VARCHAR(50);
-ALTER TABLE "ccz_fichas_grs"       ALTER COLUMN "responsavel_cpf"    TYPE VARCHAR(50);
-
 ALTER TABLE "processos_judiciais" ALTER COLUMN "criado_por"         TYPE VARCHAR(50);
 ALTER TABLE "processos_judiciais" ALTER COLUMN "atualizado_por"     TYPE VARCHAR(50);
 ALTER TABLE "processos_bloqueios" ALTER COLUMN "criado_por"         TYPE VARCHAR(50);
 
 ALTER TABLE "regula_pedidos_historico" ALTER COLUMN "usuario_cpf"   TYPE VARCHAR(50);
 
-ALTER TABLE "rota_processos"      ALTER COLUMN "criado_por"         TYPE VARCHAR(50);
-ALTER TABLE "rota_processos"      ALTER COLUMN "atualizado_por"     TYPE VARCHAR(50);
+-- ─────────────────────────────────────────────────────────────────────────────
+-- NOTA (correção de histórico): as quatro colunas de `ccz_fichas_grs` e
+-- `rota_processos` foram MOVIDAS para a migração
+-- `20261210190000_rastreabilidade_tabelas_tardias`, porque estas tabelas só
+-- são criadas por migrações POSTERIORES a esta (`20261128160000_ccz_ficha_grs`
+-- e `20261129120000_rota_processos_administrativos`). Mantê-las aqui quebrava
+-- qualquer instalação limpa com `42P01 relation does not exist`.
+-- O resultado final é o mesmo: as quatro colunas terminam em VARCHAR(50).
+-- ─────────────────────────────────────────────────────────────────────────────
