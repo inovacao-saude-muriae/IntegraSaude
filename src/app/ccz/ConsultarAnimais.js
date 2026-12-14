@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import { Filter, SearchX, User, PawPrint, Cat, Dog } from "lucide-react";
 import styles from "../camara-tecnica/processos/ConsultarProcessosJudiciais.module.css";
 import galeria from "./AnimaisGaleria.module.css";
-import { consultarAnimais, obterFiltrosAnimais } from "./actions";
+import { consultarAnimais, obterFiltrosAnimais } from "./animaisConsultaActions";
 
 // CCZ > Zoonoses > Animais — Consultar Registros
 // Mesmo padrão visual e funcional de Leishmaniose/Esporotricose > Consultar
