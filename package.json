@@ -19,7 +19,8 @@
     "db:reset": "prisma migrate reset --force",
     "test": "node scripts/testes/lib-excel.mjs && node scripts/testes/lib-datas.mjs && node scripts/viss-pacientes-importacao.mjs && node scripts/viss-ccz-ficha-fiscalizacao.mjs",
     "test:integracao:verificar": "node --env-file=.env.test scripts/testes/integracao/verificarAmbiente.mjs",
-    "test:integracao:preparar": "node --env-file=.env.test scripts/testes/integracao/prepararBancoTeste.mjs"
+    "test:integracao:preparar": "node --env-file=.env.test scripts/testes/integracao/prepararBancoTeste.mjs",
+    "test:integracao:container": "node scripts/testes/integracao/conferirContainerTeste.mjs"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.9.1",

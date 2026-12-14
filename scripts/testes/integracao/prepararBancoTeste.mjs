@@ -20,10 +20,24 @@
 
 import { spawnSync } from "node:child_process";
 import { exigirAmbienteDeTeste, descreverAlvo, exigirIdentidadeDoAlvo, ErroGuardaAmbiente } from "./guardaAmbienteTeste.mjs";
+import { exigirContainerDeTeste } from "./conferirContainerTeste.mjs";
 
 async function principal() {
   const alvo = exigirAmbienteDeTeste();
   console.log(`✔ Ambiente de testes confirmado: ${alvo}`);
+
+  // Etapa obrigatória: o alvo em localhost:5434 tem de ser o container de
+  // testes (Docker). Sem isso, não há migração.
+  try {
+    const container = exigirContainerDeTeste();
+    console.log(
+      `✔ Container de testes confirmado: ${container.imagem} · ${container.mapeamento.join(", ")}`,
+    );
+  } catch (erro) {
+    console.error(erro.message);
+    process.exitCode = 1;
+    return;
+  }
 
   // Confirma que o servidor do banco de testes está de pé antes de migrar.
   const { Client } = await import("pg");

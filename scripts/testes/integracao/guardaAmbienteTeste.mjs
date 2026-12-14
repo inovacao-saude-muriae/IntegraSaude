@@ -34,6 +34,15 @@ export const USUARIO_TESTE = "integrasaude_test";
 export const FUSO_TESTE = "Etc/UTC";
 /** Marcador que só existe no `.env.test`. */
 export const MARCADOR_AMBIENTE = "INTEGRASAUDE_AMBIENTE_TESTE";
+/**
+ * Valores de NODE_ENV aceitos. `NODE_ENV` NÃO identifica o ambiente de testes:
+ * ele só escolhe o modo de execução do processo. O marcador acima é a prova.
+ *   • `test`       → scripts de preparação, verificação e testes de integração;
+ *   • `production` → servidor Next.js de integração (`next build`/`next start`),
+ *                    que precisa deste valor para não cair em modo dev.
+ * Qualquer outro valor (inclusive `development`) é recusado.
+ */
+export const NODE_ENV_ACEITOS = new Set(["test", "production"]);
 
 const HOSTS_LOCAIS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
 
@@ -64,8 +73,8 @@ export function validarAmbiente(env = process.env) {
   if (String(env[MARCADOR_AMBIENTE] ?? "") !== "1") {
     return `A variável ${MARCADOR_AMBIENTE}=1 é obrigatória. Ela existe apenas em .env.test.`;
   }
-  if (String(env.NODE_ENV ?? "") !== "test") {
-    return `NODE_ENV deve ser "test" (valor atual: ${env.NODE_ENV ?? "ausente"}).`;
+  if (!NODE_ENV_ACEITOS.has(String(env.NODE_ENV ?? ""))) {
+    return `NODE_ENV deve ser "test" ou "production" (valor atual: ${env.NODE_ENV ?? "ausente"}).`;
   }
 
   // 2-4, 6. Forma da URL de testes.
