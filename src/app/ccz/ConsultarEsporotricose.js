@@ -12,9 +12,9 @@ import {
   listarEsporotricoseConsulta,
   obterFiltrosEsporotricose,
   obterEsporotricose,
-  encerrarCasoEsporotricose,
   buscarEsporotricoseConsulta,
-} from "./actions";
+} from "./esporotricoseConsultaActions";
+import { encerrarCasoEsporotricose } from "./actions";
 import {
   gerarPdfEsporotricose,
   gerarTermoEsporotricose,
