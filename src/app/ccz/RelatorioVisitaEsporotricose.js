@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import stylesModal from "./AgendaCCZ.module.css";
 import stylesForm from "./CadastroAnimal.module.css";
 import { useNotify } from "@/components/ConfirmDialog";
-import { salvarRelatorioVisita, obterRelatorioVisita } from "./actions";
+import { salvarRelatorioVisita, obterRelatorioVisita } from "./esporotricoseActions";
 
 const hojeYMD = () => new Date().toISOString().split("T")[0];
 

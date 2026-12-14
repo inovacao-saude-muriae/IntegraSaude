@@ -14,7 +14,7 @@ import {
   obterEsporotricose,
   buscarEsporotricoseConsulta,
 } from "./esporotricoseConsultaActions";
-import { encerrarCasoEsporotricose } from "./actions";
+import { encerrarCasoEsporotricose } from "./esporotricoseActions";
 import {
   gerarPdfEsporotricose,
   gerarTermoEsporotricose,
