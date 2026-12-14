@@ -3,7 +3,8 @@
 import { useState, useEffect, useRef } from "react";
 import styles from "./CadastroAnimal.module.css";
 import { useConfirm, useNotify } from "@/components/ConfirmDialog";
-import { buscarAnimaisCCZ, salvarProcedimento } from "./actions";
+import { buscarAnimaisCCZ } from "./animaisBuscaActions";
+import { salvarProcedimento } from "./actions";
 
 const TIPOS = [
   "Castração",

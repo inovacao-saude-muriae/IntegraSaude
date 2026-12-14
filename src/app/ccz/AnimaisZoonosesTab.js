@@ -5,7 +5,7 @@ import { Search, Upload } from "lucide-react";
 import BotaoAcao from "@/components/BotaoAcao";
 import CadastroAnimal from "./CadastroAnimal";
 import ImportarAnimaisModal from "./ImportarAnimaisModal";
-import { obterAnimal } from "./actions";
+import { obterAnimal } from "./animaisBuscaActions";
 import ConsultarAnimais from "./ConsultarAnimais";
 import FichaAnimalCompleta from "./FichaAnimalCompleta";
 

@@ -3,7 +3,8 @@
 import { useState, useEffect, useRef } from "react";
 import styles from "./CadastroAnimal.module.css";
 import { useConfirm, useNotify } from "@/components/ConfirmDialog";
-import { buscarAnimaisCCZ, salvarEsporotricose } from "./actions";
+import { buscarAnimaisCCZ } from "./animaisBuscaActions";
+import { salvarEsporotricose } from "./actions";
 
 const hojeYMD = () => new Date().toISOString().split("T")[0];
 

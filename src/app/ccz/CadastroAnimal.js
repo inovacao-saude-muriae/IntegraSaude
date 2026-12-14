@@ -6,11 +6,10 @@ import { useConfirm, useNotify } from "@/components/ConfirmDialog";
 import { documentoPaciente } from "@/app/regulacao/constants";
 import {
   buscarPessoasCCZ,
-  salvarAnimal,
   buscarAnimaisCCZ,
   obterAnimal,
-  excluirAnimal,
-} from "./actions";
+} from "./animaisBuscaActions";
+import { salvarAnimal, excluirAnimal } from "./actions";
 import { compressImage } from "@/lib/imageCompression";
 import { Trash2 } from "lucide-react";
 import SituacaoPessoa, {
