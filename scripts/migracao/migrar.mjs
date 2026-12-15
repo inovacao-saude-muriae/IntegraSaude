@@ -1,0 +1,184 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// IntegraSaúde — PROCEDIMENTO ÚNICO de migração
+// ─────────────────────────────────────────────────────────────────────────
+// Toda migração passa por aqui. `npx prisma migrate deploy` direto NÃO é
+// caminho válido: sem o ambiente declarado, o `prisma.migracao.config.js`
+// recusa e o CLI falha antes de abrir conexão.
+//
+// Uso:
+//   npm run migracao:teste                 # aplica as pendentes no 5434
+//   npm run migracao:teste -- --seco       # só diagnostica, não migra
+//   npm run migracao:desenvolvimento       # exige autorização extra
+//
+// Sequência:
+//   1. resolve o ambiente declarado (INTEGRASAUDE_MIGRACAO);
+//   2. carrega o arquivo .env do ambiente (sem fallback para outro);
+//   3. valida DATABASE_URL e DIRECT_URL (mesmo alvo, alvo do ambiente);
+//   4. conecta e confirma a identidade SQL real (banco, porta, usuário, fuso);
+//   5. confere o container pelo Docker;
+//   6. lista as pendências e exige confirmação para bancos permanentes;
+//   7. executa `prisma migrate deploy --config prisma.migracao.config.js`.
+//
+// O que este script NUNCA faz:
+//   • `migrate reset`, `db push`, DROP de banco ou de schema;
+//   • apagar linhas de `_prisma_migrations`;
+//   • cair em `.env.local` por omissão.
+// ═══════════════════════════════════════════════════════════════════════════
+
+import { spawnSync } from "node:child_process";
+import { createInterface } from "node:readline/promises";
+import { stdin, stdout } from "node:process";
+import {
+  AMBIENTES,
+  MARCADOR_MIGRACAO,
+  ErroGuardaMigracao,
+  descreverAlvo,
+  exigirMigracaoAutorizada,
+  lerArquivoEnv,
+} from "./guardaMigracao.mjs";
+
+const seco = process.argv.includes("--seco") || process.argv.includes("--dry-run");
+
+/**
+ * O ambiente vem da linha de comando (`--ambiente=teste`). O script declara a
+ * variável que o `prisma.migracao.config.js` exige — é o único lugar do
+ * projeto que a declara, e só depois de a guarda aprovar.
+ */
+function ambienteDaLineDeComando() {
+  const arg = process.argv.find((a) => a.startsWith("--ambiente="));
+  return arg ? arg.slice("--ambiente=".length).trim() : "";
+}
+
+function falhar(mensagem) {
+  console.error(mensagem);
+  process.exitCode = 1;
+}
+
+async function principal() {
+  // Arquivo de ambiente ANTES de qualquer decisão: as URLs vêm dele, não do
+  // processo (que pode ter herdado outra coisa).
+  const ambiente = ambienteDaLineDeComando();
+  if (!ambiente || !AMBIENTES[ambiente]) {
+    falhar(
+      `\n⛔ Ambiente de migração não declarado.\n` +
+        `   Use o procedimento: npm run migracao:teste\n` +
+        `   (ou migracao:desenvolvimento, com autorização).\n`,
+    );
+    return;
+  }
+  const definicao = AMBIENTES[ambiente];
+  // Declarado só agora: o config de migração exige esta variável.
+  process.env[MARCADOR_MIGRACAO] = ambiente;
+
+  // 2. Arquivo de ambiente do próprio ambiente — nunca outro. As URLs são
+  //    sobrescritas pelas do arquivo: o processo pode ter herdado outra coisa
+  //    (era exatamente assim que o `.env.local` vencia antes).
+  const carregado = lerArquivoEnv(definicao.arquivoEnv);
+  if (!carregado) {
+    falhar(
+      `\n⛔ Arquivo ${definicao.arquivoEnv} ausente.\n` +
+        `   Copie o modelo correspondente e preencha. Nada foi migrado.\n`,
+    );
+    return;
+  }
+  for (const chave of ["DATABASE_URL", "DIRECT_URL"]) {
+    // Sem valor no arquivo, a variável herdada é REMOVIDA, não preservada.
+    if (carregado[chave]) process.env[chave] = carregado[chave];
+    else delete process.env[chave];
+  }
+  if (carregado.INTEGRASAUDE_ARQUIVO_ENV) {
+    process.env.INTEGRASAUDE_ARQUIVO_ENV = carregado.INTEGRASAUDE_ARQUIVO_ENV;
+  }
+
+  // 3-5. Guarda completa (URLs + identidade SQL + container).
+  let guardado;
+  try {
+    guardado = await exigirMigracaoAutorizada(process.env);
+  } catch (erro) {
+    if (erro instanceof ErroGuardaMigracao) {
+      falhar(erro.message);
+      return;
+    }
+    falhar(`\n⛔ Não foi possível confirmar o alvo ${descreverAlvo(process.env)}.\n   ${erro.message}\n`);
+    return;
+  }
+
+  console.log(`\n── Migração IntegraSaúde · ambiente "${ambiente}" ──\n`);
+  console.log(`  ✔ Ambiente declarado: ${MARCADOR_MIGRACAO}=${ambiente}`);
+  console.log(`  ✔ Alvo das URLs: ${descreverAlvo(process.env)}`);
+  console.log(
+    `  ✔ Identidade SQL: banco ${guardado.identidade.banco} · porta interna ${guardado.identidade.porta} · usuário ${guardado.identidade.usuario} · fuso ${guardado.identidade.fuso}`,
+  );
+  if (guardado.container) {
+    console.log(`  ✔ Container: ${guardado.container.container} · ${guardado.container.mapeamento.join(", ")}`);
+  } else {
+    console.log("  • Sem container declarado para este ambiente");
+  }
+
+  // 6. Pendências.
+  const { Client } = await import("pg");
+  const cliente = new Client({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 5000 });
+  let pendentes = [];
+  try {
+    await cliente.connect();
+    const r = await cliente.query(
+      "select migration_name from _prisma_migrations where finished_at is null and rolled_back_at is null order by started_at",
+    );
+    pendentes = r.rows.map((x) => x.migration_name);
+    const aplicadas = await cliente.query(
+      "select count(*)::int as n from _prisma_migrations where finished_at is not null and rolled_back_at is null",
+    );
+    console.log(`  • Migrações aplicadas: ${aplicadas.rows[0].n}`);
+  } catch (erro) {
+    falhar(`\n⛔ Não foi possível ler _prisma_migrations: ${erro.message}\n`);
+    return;
+  } finally {
+    await cliente.end().catch(() => {});
+  }
+
+  if (!pendentes.length) {
+    console.log("\n  ✔ Nenhuma migração pendente. Nada a aplicar.\n");
+    return;
+  }
+  console.log(`  • Pendentes (${pendentes.length}):`);
+  for (const nome of pendentes) console.log(`      - ${nome}`);
+
+  if (seco) {
+    console.log("\n  • Modo de diagnóstico (--seco): nenhuma migração foi aplicada.\n");
+    return;
+  }
+
+  // Bancos permanentes exigem confirmação explícita.
+  if (definicao.permanente) {
+    const rl = createInterface({ input: stdin, output: stdout });
+    const resposta = await rl.question(
+      `\n  ⚠ Banco PERMANENTE (${definicao.nome}). Digite o nome do banco (${definicao.banco}) para continuar: `,
+    );
+    rl.close();
+    if (resposta.trim() !== definicao.banco) {
+      console.log("\n  • Confirmação não corresponde. Nenhuma migração foi aplicada.\n");
+      return;
+    }
+  }
+
+  // 7. Migração pelo config de migração.
+  console.log("\n  → Aplicando migrações...\n");
+  const resultado = spawnSync(
+    "npx",
+    ["prisma", "migrate", "deploy", "--config", "prisma.migracao.config.js"],
+    {
+      stdio: "inherit",
+      shell: true,
+      env: { ...process.env },
+    },
+  );
+  if (resultado.status !== 0) {
+    falhar("\n✖ `prisma migrate deploy` falhou. Nenhum dado foi apagado.\n");
+    return;
+  }
+  console.log(`\n  ✔ Migrações aplicadas em ${descreverAlvo(process.env)}.\n`);
+}
+
+principal().catch((erro) => {
+  falhar(erro.message || erro);
+});

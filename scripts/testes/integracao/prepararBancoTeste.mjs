@@ -61,17 +61,14 @@ async function principal() {
     await cliente.end().catch(() => {});
   }
 
-  // `migrate deploy` só aplica migrações pendentes; nunca reinicia o banco.
-  const resultado = spawnSync("npx", ["prisma", "migrate", "deploy"], {
-    stdio: "inherit",
-    shell: true,
-    env: {
-      ...process.env,
-      // Reforço: o alvo de teste prevalece sobre o que .env.local definiria.
-      DATABASE_URL: process.env.DATABASE_URL,
-      DIRECT_URL: process.env.DIRECT_URL || process.env.DATABASE_URL,
-    },
-  });
+  // Único caminho de migração: scripts/migracao/migrar.mjs, que valida o
+  // ambiente declarado, as duas URLs, a identidade SQL e o container.
+  // `prisma migrate deploy` direto é recusado pelo prisma.migracao.config.js.
+  const resultado = spawnSync(
+    process.execPath,
+    ["--env-file=.env.test", "scripts/migracao/migrar.mjs", "--ambiente=teste"],
+    { stdio: "inherit", shell: false, env: { ...process.env } },
+  );
   if (resultado.status !== 0) {
     console.error("\n✖ `prisma migrate deploy` falhou. Nenhum dado foi alterado além das migrações.");
     process.exitCode = 1;

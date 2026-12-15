@@ -11,12 +11,10 @@
     "start": "next start",
     "lint": "eslint",
     "db:studio": "prisma studio",
-    "db:push": "prisma db push",
     "db:seed": "prisma db seed",
     "db:admin": "node scripts/provisionar-admin-inicial.mjs --gravar",
-    "db:migrate": "prisma migrate dev",
+    "db:migrate": "echo \"Use npm run migracao:teste (ou migracao:desenvolvimento). Migração direta é recusada.\" && exit 1",
     "db:generate": "prisma generate",
-    "db:reset": "prisma migrate reset --force",
     "test": "node scripts/testes/lib-excel.mjs && node scripts/testes/lib-datas.mjs && node scripts/viss-pacientes-importacao.mjs && node scripts/viss-ccz-ficha-fiscalizacao.mjs",
     "test:integracao:verificar": "node --env-file=.env.test scripts/testes/integracao/verificarAmbiente.mjs",
     "test:integracao:preparar": "node --env-file=.env.test scripts/testes/integracao/prepararBancoTeste.mjs",
@@ -25,7 +23,10 @@
     "test:integracao:tutores": "node --env-file=.env.test scripts/testes/integracao/pessoaTutor.test.mjs",
     "test:integracao:animais": "node --env-file=.env.test scripts/testes/integracao/animais.test.mjs",
     "test:integracao:integridade": "node --env-file=.env.test scripts/testes/integracao/integridadeAnimais.test.mjs",
-    "test:integracao:esporotricose": "node --env-file=.env.test scripts/testes/integracao/esporotricose.test.mjs"
+    "test:integracao:esporotricose": "node --env-file=.env.test scripts/testes/integracao/esporotricose.test.mjs",
+    "migracao:teste": "node --env-file=.env.test scripts/migracao/migrar.mjs --ambiente=teste",
+    "migracao:desenvolvimento": "node scripts/migracao/migrar.mjs --ambiente=desenvolvimento",
+    "test:integracao:negativos": "node --env-file=.env.test scripts/testes/integracao/protecaoMigracao.test.mjs"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.9.1",
