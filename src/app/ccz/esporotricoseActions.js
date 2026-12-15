@@ -16,10 +16,7 @@ import { DESFECHOS_ESPOROTRICOSE } from "./esporotricosePdf";
 import {
   RETORNO_ESPOROTRICOSE,
   agendarRetorno,
-  concluirAgendamentoPorOrigem,
-  concluirRetorno,
 } from "./retornosCcz";
-import { dataDeCalendario, dataLocalDeInstante } from "@/lib/datas/diaLocal";
 import {
   dateParaYMD,
   ehRetornoFiscalizacao,
@@ -29,7 +26,7 @@ import {
 } from "./helpersCcz";
 import { requirePermissao } from "@/lib/auth";
 import { registrarAuditoria } from "@/lib/audit";
-import { MODULOS } from "@/lib/permissions";
+import { MODULOS, usuarioTemPermissao } from "@/lib/permissions";
 import { revalidatePath } from "next/cache";
 
 // Normaliza um Sim/Não vindo do form (default "Não").
@@ -149,6 +146,9 @@ export async function salvarEsporotricose(dados) {
             id: v.id ? String(v.id).trim() : "",
             data: ymdParaDateUTC(v.data),
             observacao: v.observacao || null,
+            // Remoção EXPLÍCITA pedida na interface. Omitir uma visita no
+            // envio nunca a exclui.
+            remover: v.remover === true,
           }))
           .filter((v) => v.data)
       : [];
@@ -171,11 +171,16 @@ export async function salvarEsporotricose(dados) {
       });
 
       // Reconciliação individual das visitas de acompanhamento: atualiza as
-      // existentes (preservando id e relatório), cria só as novas e nunca
-      // apaga uma visita por ter sido omitida no envio.
+      // existentes (preservando id e relatório), cria só as novas, exclui
+      // APENAS o que foi marcado com `remover` e nunca apaga uma visita por
+      // ter sido omitida no envio.
       const visitasAtuais = await tx.esporotricoseVisita.findMany({
         where: { esporotricoseId: id },
-        select: { id: true },
+        select: {
+          id: true,
+          data: true,
+          relatorio: { select: { id: true } },
+        },
       });
       const idsDoCaso = new Set(visitasAtuais.map((v) => v.id));
 
@@ -188,7 +193,63 @@ export async function salvarEsporotricose(dados) {
         );
       }
 
+      const remocoes = visitasValidas.filter((v) => v.remover);
+      if (remocoes.some((v) => !v.id)) {
+        throw Object.assign(
+          new Error("Só é possível remover uma visita já registrada."),
+          { status: 400 },
+        );
+      }
+
+      // Remover visita é exclusão de registro. A funcionalidade do registro é
+      // `zoonoses`, que no catálogo não possui a permissão EXCLUIR (apenas
+      // V/C/E): a exclusão efetiva do CCZ é `animais:excluir`, a mesma que a
+      // tela de acessos oferece como "Excluir".
+      if (remocoes.length) {
+        // A guarda não pode ser `requirePermissao("animais", "excluir")`: ela
+        // reavalia a sessão e, no contexto da transação, poderia ler o estado
+        // fora dela. A decisão é tomada sobre o usuário JÁ autenticado.
+        if (
+          !(await usuarioTemPermissao(
+            user,
+            MODULOS.CCZ,
+            "animais",
+            "excluir",
+          ))
+        ) {
+          await registrarAuditoria({
+            user,
+            acao: "NEGAR",
+            modulo: MODULOS.CCZ,
+            entidade: `Permissao:${MODULOS.CCZ}:animais:excluir`,
+            descricao:
+              "Acesso negado: requer a permissão excluir em animais (CCZ)",
+          });
+          throw Object.assign(
+            new Error(
+              "Acesso negado: você não tem permissão para esta operação.",
+            ),
+            { status: 403 },
+          );
+        }
+        const comRelatorio = remocoes.find((v) =>
+          visitasAtuais.find((a) => a.id === v.id)?.relatorio,
+        );
+        if (comRelatorio) {
+          throw Object.assign(
+            new Error(
+              "Esta visita possui relatório registrado e não pode ser removida.",
+            ),
+            { status: 400 },
+          );
+        }
+      }
+
+      const idsRemovidos = new Set(remocoes.map((v) => v.id));
+      const removidas = visitasAtuais.filter((v) => idsRemovidos.has(v.id));
+
       for (const v of visitasValidas) {
+        if (v.remover) continue;
         if (v.id) {
           await tx.esporotricoseVisita.update({
             where: { id: v.id },
@@ -205,48 +266,88 @@ export async function salvarEsporotricose(dados) {
         }
       }
 
-      // Retorno realizado pela Agenda: o agendamento pendente do animal é
-      // marcado como realizado (mantendo a data que liga o histórico à
-      // origem). Só acontece depois do registro salvo — abrir a Agenda não
-      // conclui nada.
-      await concluirAgendamentoPorOrigem(tx, {
-        animalId,
-        tipo: RETORNO_ESPOROTRICOSE,
-        origemId: id,
-        veterinario: nomeResponsavel,
-        data: dateParaYMD(dataVisita),
-      });
+      for (const v of removidas) {
+        await tx.esporotricoseVisita.delete({ where: { id: v.id } });
+      }
 
-      // Agenda do CCZ: cada data de acompanhamento gera um agendamento de
-      // retorno ligado a ESTA fiscalização (mesmo fluxo da Leishmaniose).
-      // Retorno ANTERIOR a hoje já aconteceu: é concluído, nunca reagendado —
-      // reagendar reabriria um agendamento já Realizado a cada salvamento.
-      const hoje = dataDeCalendario(dataLocalDeInstante(new Date())).getTime();
-      for (const v of visitasValidas) {
-        // `v.data` é a meia-noite UTC do dia informado (coluna @db.Date): o
-        // dia é lido direto do ISO. `dateParaYMD` converteria o fuso de novo e
-        // devolveria o dia anterior.
-        const ymd = v.data.toISOString().slice(0, 10);
-        if (!ymd) continue;
-        if (v.data.getTime() < hoje) {
-          await concluirRetorno(tx, {
-            animalId,
-            tipo: RETORNO_ESPOROTRICOSE,
-            data: ymd,
-            origemId: id,
-            veterinario: nomeResponsavel,
-            descricao: "Visita de acompanhamento de esporotricose",
-          });
-        } else {
-          await agendarRetorno(tx, {
-            animalId,
-            tipo: RETORNO_ESPOROTRICOSE,
-            data: ymd,
-            origemId: id,
-            veterinario: nomeResponsavel,
-            descricao: "Visita de acompanhamento de esporotricose",
-          });
-        }
+      // Agenda do CCZ — uma pendência por acompanhamento.
+      // 1) Remarcação: pendências deste acompanhamento que não correspondem a
+      //    nenhuma data futura atual deixam de estar ativas. O histórico da
+      //    data anterior é mantido com o status "Cancelado" (status já
+      //    existente) — nada é excluído. Feito ANTES da conclusão para que o
+      //    realizado do dia da visita nunca seja cancelado por engano.
+      const diaDaVisitaPrincipal = dataVisita.toISOString().slice(0, 10);
+      const diasFuturos = [
+        ...new Set(
+          visitasValidas
+            .filter((v) => !v.remover)
+            .map((v) => v.data.toISOString().slice(0, 10))
+            .filter((ymd) => ymd > diaDaVisitaPrincipal),
+        ),
+      ].sort();
+
+      const pendentesAgenda = await tx.cadastroProcedimento.findMany({
+        where: { animalId, tipo: RETORNO_ESPOROTRICOSE, status: "Agendado" },
+        select: { id: true, dataProcedimento: true },
+      });
+      for (const p of pendentesAgenda) {
+        const ymd = p.dataProcedimento.toISOString().slice(0, 10);
+        if (diasFuturos.includes(ymd) || ymd === diaDaVisitaPrincipal) continue;
+        await tx.cadastroProcedimento.update({
+          where: { id: p.id },
+          data: { status: "Cancelado" },
+        });
+      }
+
+      // 2) Retorno realizado: o agendamento pendente do dia da visita principal
+      //    é concluído. É o ÚNICO caminho que conclui — data passada sozinha
+      //    não prova realização.
+      //    A conclusão é feita aqui, e não por `concluirAgendamentoPorOrigem`,
+      //    porque aquela função converte a data pelo fuso (`dataParaYmd` sobre
+      //    uma coluna @db.Date) e conclui o pendente mais antigo quando o dia
+      //    não casa: concluiria o retorno errado.
+      const pendenteDoDia = await tx.cadastroProcedimento.findFirst({
+        where: {
+          animalId,
+          tipo: RETORNO_ESPOROTRICOSE,
+          status: "Agendado",
+          dataProcedimento: dataVisita,
+        },
+        select: { id: true },
+      });
+      if (pendenteDoDia) {
+        await tx.cadastroProcedimento.update({
+          where: { id: pendenteDoDia.id },
+          data: {
+            status: "Realizado",
+            ...(nomeResponsavel ? { veterinario: nomeResponsavel } : {}),
+          },
+        });
+      }
+
+      // 3) Visitas futuras: cada data futura tem UM agendamento pendente.
+      for (const ymd of diasFuturos) {
+        await agendarRetorno(tx, {
+          animalId,
+          tipo: RETORNO_ESPOROTRICOSE,
+          data: ymd,
+          origemId: id,
+          veterinario: nomeResponsavel,
+          descricao: "Visita de acompanhamento de esporotricose",
+        });
+      }
+
+      // Auditoria das remoções explícitas de visita.
+      for (const v of removidas) {
+        await registrarAuditoria({
+          user,
+          acao: "EXCLUIR",
+          modulo: MODULOS.CCZ,
+          entidade: "EsporotricoseVisita",
+          entidadeId: v.id,
+          descricao: `Visita de ${v.data.toISOString().slice(0, 10)} removida do acompanhamento de esporotricose ${id}`,
+          detalhes: { esporotricoseId: id, animalId, data: v.data.toISOString().slice(0, 10) },
+        });
       }
     });
 

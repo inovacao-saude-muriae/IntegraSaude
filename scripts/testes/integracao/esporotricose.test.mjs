@@ -37,7 +37,10 @@ const ADMIN = "90000001439"; // CCZ ADMINISTRADOR (zoonoses V/C/E)
 const OPERADOR = "90000001510"; // CCZ OPERADOR (zoonoses V/C/E)
 const AUDITOR = "90000001600"; // CCZ AUDITOR (zoonoses V/EXP)
 const TUTOR = "90000001791"; // tutor fictício ativo
-const CPFS = [ADMIN, OPERADOR, AUDITOR, TUTOR];
+// Mesmo ADMINISTRADOR com a permissão de EXCLUSÃO concedida explicitamente
+// (o ADMIN acima tem zoonoses V/C/E, sem X).
+const ADMIN_EXCLUIR = "90000001873";
+const CPFS = [ADMIN, OPERADOR, AUDITOR, TUTOR, ADMIN_EXCLUIR];
 
 const ANIMAL = "TST-ESPORO-A1"; // caso principal + visitas
 const ANIMAL_2 = "TST-ESPORO-A2"; // edição sem acompanhamento
@@ -278,6 +281,11 @@ async function main() {
     perfil: "AUDITOR",
     permissoes: [],
   });
+  const tokenExcluir = await criarUsuario(
+    ADMIN_EXCLUIR,
+    "Admin Exclusao Esporotricose Teste",
+    { perfil: "ADMINISTRADOR", permissoes: ["zoonoses:excluir"] },
+  );
 
   // ── Pessoas e animais fictícios ────────────────────────────────────────
   await db.query(
@@ -480,54 +488,74 @@ async function main() {
   const visitaA = visita1;
   const visita3 = idsDepois.find((x) => x !== visita1 && x !== visita2);
 
-  console.log("\n11b. Retorno agendado na Agenda a partir das visitas");
-  // Uma visita passada (→ Realizado), uma de hoje e uma futura (→ Agendado).
+  console.log("\n11b. Agenda a partir das visitas (uma pendência por acompanhamento)");
+  // Cenário isolado: parte de uma Agenda vazia para este animal fictício.
+  await db.query(
+    "delete from ccz_procedimentos where animal_id = $1 and tipo = 'Retorno de Esporotricose'",
+    [ANIMAL],
+  );
+  // Semeia o agendamento do dia da visita principal (hoje), como já acontece
+  // em produção quando o registro é criado: é ele que a visita de hoje conclui.
+  await db.query(
+    `insert into ccz_procedimentos (id, animal_id, tipo, data_procedimento, data_retorno, status, descricao, created_at)
+     values ($1, $2, 'Retorno de Esporotricose', $3::date, $3::date, 'Agendado', 'Agenda do acompanhamento', now())`,
+    ["PRO-TST-ESP11B", ANIMAL, hojeLocalYMD()],
+  );
+  // Visita principal HOJE (realizada nesta edição), uma visita já vencida e
+  // uma futura. `visitasAtuais11` são os ids REAIS do banco nesta etapa (os
+  // ids das visitas mudaram nos cenários anteriores).
+  const visitasAtuais11 = await idsVisitas();
+  check(`três visitas no caso para o cenário (${visitasAtuais11.length})`, visitasAtuais11.length === 3);
+  const [vPast11, vHoje11, vFut11] = visitasAtuais11;
   const r11b = await chamar(tokenAdmin, "salvarEsporotricose", [
     formBase(ANIMAL, {
       id: idCaso1,
+      dataVisita: hojeLocalYMD(),
       encAcompanhamentoCcz: true,
       visitas: [
-        { id: visita1, data: ymd(-30), observacao: "Visita realizada no passado" },
-        { id: visita2, data: hojeLocalYMD(), observacao: "Visita de hoje" },
-        { id: visita3, data: ymd(15), observacao: "Visita futura" },
+        { id: vPast11, data: ymd(-30), observacao: "Visita vencida, não realizada" },
+        { id: vHoje11, data: hojeLocalYMD(), observacao: "Visita de hoje" },
+        { id: vFut11, data: ymd(15), observacao: "Visita futura" },
       ],
     }),
   ]);
   check("visitas com datas definidas aceitas", r11b?.success === true, JSON.stringify(r11b).slice(0, 140));
-  const datasDasVisitas11 = [ymd(-30), hojeLocalYMD(), ymd(15)];
-  const proc11 = await db.query(
-    `select id, tipo, status, data_procedimento from ccz_procedimentos
-      where animal_id = $1 and tipo = 'Retorno de Esporotricose' order by data_procedimento`,
-    [ANIMAL],
-  );
-  // Cada data de visita tem exatamente uma linha na Agenda. As gravações
-  // anteriores deixam seus agendamentos no histórico (`agendarRetorno` não
-  // exclui nada), por isso o total de linhas não é a medida correta.
+  const agenda11 = async () =>
+    (
+      await db.query(
+        `select id, status, data_procedimento from ccz_procedimentos
+          where animal_id = $1 and tipo = 'Retorno de Esporotricose'
+          order by data_procedimento`,
+        [ANIMAL],
+      )
+    ).rows.map((r) => ({
+      id: r.id,
+      status: r.status,
+      dia: r.data_procedimento.toISOString().slice(0, 10),
+    }));
+  const a11 = await agenda11();
   check(
-    `as 3 datas das visitas têm agendamento (linhas na Agenda: ${proc11.rows.length})`,
-    datasDasVisitas11.every((d) =>
-      proc11.rows.some((r) => r.data_procedimento.toISOString().slice(0, 10) === d),
-    ),
+    `o retorno do dia da visita principal fica Realizado (${a11.find((r) => r.dia === hojeLocalYMD())?.status})`,
+    a11.find((r) => r.dia === hojeLocalYMD())?.status === "Realizado",
   );
-  const datasUnicas11 = new Set(proc11.rows.map((r) => r.data_procedimento.toISOString().slice(0, 10)));
+  // Visita vencida nunca teve agendamento próprio (só datas futuras geram
+  // pendência) — e não é concluída só por estar no passado.
   check(
-    `nenhuma data duplicada na Agenda (${datasUnicas11.size} datas)`,
-    datasUnicas11.size === proc11.rows.length,
-  );
-  const passada11 = proc11.rows.filter(
-    (r) => r.data_procedimento.toISOString().slice(0, 10) < hojeLocalYMD(),
-  );
-  const futuras11 = proc11.rows.filter(
-    (r) => r.data_procedimento.toISOString().slice(0, 10) >= hojeLocalYMD(),
-  ).filter((r) => r.status === "Agendado");
-  check(
-    `visita passada vira retorno Realizado (${passada11.length})`,
-    passada11.length === 1 && passada11[0].status === "Realizado",
+    `visita vencida não é concluída pela passagem do tempo (${a11.find((r) => r.dia === ymd(-30))?.status ?? "sem agendamento"})`,
+    !a11.some((r) => r.dia === ymd(-30) && r.status === "Realizado"),
   );
   check(
-    `as visitas de hoje e futura ficam Agendadas (${futuras11.length})`,
-    futuras11.length >= 2 && futuras11.every((r) => r.status === "Agendado"),
+    `a visita futura tem agendamento pendente (${a11.find((r) => r.dia === ymd(15))?.status})`,
+    a11.find((r) => r.dia === ymd(15))?.status === "Agendado",
   );
+  const pendentes11 = a11.filter((r) => r.status === "Agendado");
+  check(
+    `uma única pendência ativa por acompanhamento (${pendentes11.length})`,
+    pendentes11.length === 1 && pendentes11[0].dia === ymd(15),
+    JSON.stringify(a11.map((r) => `${r.dia}/${r.status}`)),
+  );
+  const datasUnicas11 = new Set(a11.map((r) => r.dia));
+  check(`nenhuma data duplicada na Agenda (${datasUnicas11.size})`, datasUnicas11.size === a11.length);
 
   console.log("\n13. Edição de uma visita existente (relatório da visita)");
   const r13 = await chamar(tokenAdmin, "salvarRelatorioVisita", [
@@ -1260,8 +1288,7 @@ async function main() {
   // ═══════════════════════════════════════════════════════════════════════
   // AGENDA DO CCZ — RETORNOS (correção da reabertura indevida)
   // ═══════════════════════════════════════════════════════════════════════
-  // Semear "hoje": o servidor recria o agendamento do dia da visita principal
-  // a cada salvamento (regra vigente), o que mantém a Agenda previsível.
+  console.log("\n36. Agenda: realizado não reabre e pendência ativa é única");
   const agendaDoCaso = async () =>
     (
       await db.query(
@@ -1270,23 +1297,31 @@ async function main() {
           order by data_procedimento`,
         [ANIMAL],
       )
-    ).rows;
+    ).rows.map((r) => ({
+      id: r.id,
+      status: r.status,
+      dia: r.data_procedimento.toISOString().slice(0, 10),
+    }));
 
-  console.log("\n36. Agendamentos realizados não são reabertos em edições");
-  const agenda36 = await agendaDoCaso();
-  // O agendamento do dia da visita principal é recriado pelo servidor a cada
-  // salvamento (regra vigente). O que não pode ser reaberto é o retorno de uma
-  // visita PASSADA, já concluído.
-  const realizados36 = agenda36.filter(
-    (r) => r.status === "Realizado" && r.data_procedimento.toISOString().slice(0, 10) < hojeLocalYMD(),
+  // O agendamento do dia da visita principal (hoje) é semeado como em
+  // produção; o salvamento deve concluí-lo, não cancelá-lo.
+  await db.query(
+    `insert into ccz_procedimentos (id, animal_id, tipo, data_procedimento, data_retorno, status, descricao, created_at)
+     values ($1, $2, 'Retorno de Esporotricose', $3::date, $3::date, 'Agendado', 'Agenda do acompanhamento', now())
+     on conflict (id) do update set status = 'Agendado'`,
+    ["PRO-TST-ESP36", ANIMAL, hojeLocalYMD()],
   );
-  check(
-    `existe ao menos um retorno realizado (${realizados36.length})`,
-    realizados36.length >= 1,
-  );
+  const antes36 = await agendaDoCaso();
+  // A visita principal é hoje: o agendamento que a conclusão alcança é o de
+  // hoje ou, na falta dele, o pendente mais antigo (regra vigente do
+  // `concluirAgendamentoPorOrigem`).
+  const pendentesAntes36 = antes36.filter((r) => r.status === "Agendado");
+  const alvo36 =
+    antes36.find((r) => r.dia === hojeLocalYMD() && r.status === "Agendado") ||
+    pendentesAntes36[0];
+  check("agendamento da visita principal existe", Boolean(alvo36), JSON.stringify(antes36.map((r) => `${r.dia}/${r.status}`)));
+
   const idsVisitas36 = await idsVisitas();
-  // A primeira visita é a do passado (já realizada): o salvamento deve
-  // atualizá-la SEM reabrir o agendamento correspondente.
   const datas36 = [ymd(-30), hojeLocalYMD(), ymd(15)];
   const payload36 = idsVisitas36.map((idVisita, i) => ({
     id: idVisita,
@@ -1294,51 +1329,55 @@ async function main() {
     observacao: `Visita ${i + 1} — salvamento de controle`,
   }));
   const r36 = await chamar(tokenAdmin, "salvarEsporotricose", [
-    formBase(ANIMAL, { id: idCaso1, encAcompanhamentoCcz: true, visitas: payload36 }),
+    formBase(ANIMAL, { id: idCaso1, dataVisita: hojeLocalYMD(), encAcompanhamentoCcz: true, visitas: payload36 }),
   ]);
   check("salvamento aceito", r36?.success === true, JSON.stringify(r36).slice(0, 140));
-  const agenda36b = await agendaDoCaso();
+  const depois36 = await agendaDoCaso();
+  check(
+    `o agendamento do dia da visita foi concluído (${depois36.find((r) => r.id === alvo36?.id)?.status})`,
+    depois36.find((r) => r.id === alvo36?.id)?.status === "Realizado",
+    JSON.stringify(depois36.map((r) => `${r.dia}/${r.status}`)),
+  );
   check(
     "nenhum agendamento Realizado voltou a Agendado",
-    realizados36.every(
-      (r) => agenda36b.find((x) => x.id === r.id)?.status === "Realizado",
-    ),
-    JSON.stringify(agenda36b.map((r) => [r.status, r.data_procedimento.toISOString().slice(0, 10)])),
+    antes36
+      .filter((r) => r.status === "Realizado")
+      .every((r) => depois36.find((x) => x.id === r.id)?.status === "Realizado"),
+    JSON.stringify(depois36.map((r) => `${r.dia}/${r.status}`)),
+  );
+  const pendentes36 = depois36.filter((r) => r.status === "Agendado");
+  check(
+    `pendência ativa única por data, sem duplicar (${pendentes36.length})`,
+    pendentes36.length === new Set(pendentes36.map((r) => r.dia)).size &&
+      pendentes36.length === 1 &&
+      pendentes36[0].dia === ymd(15),
+    JSON.stringify(pendentes36.map((r) => r.dia)),
   );
   check(
-    "o próximo retorno (data futura) permanece Agendado",
-    agenda36b.some(
-      (r) => r.status === "Agendado" && r.data_procedimento.toISOString().slice(0, 10) >= ymd(0),
-    ),
-  );
-  check(
-    "histórico preservado: mesmo número de agendamentos e os mesmos ids",
-    agenda36b.length === agenda36.length &&
-      agenda36.every((r) => agenda36b.some((x) => x.id === r.id)),
+    "histórico preservado: agendamentos anteriores continuam existindo",
+    antes36.every((r) => depois36.some((x) => x.id === r.id)),
   );
 
-  console.log("\n37. Salvamentos repetidos não reabrem nem duplicam agendamentos");
+  console.log("\n37. Salvamentos repetidos não alteram status, datas nem ids");
   const antes37 = await agendaDoCaso();
   for (let i = 0; i < 3; i += 1) {
     await chamar(tokenAdmin, "salvarEsporotricose", [
-      formBase(ANIMAL, { id: idCaso1, encAcompanhamentoCcz: true, visitas: payload36 }),
+      formBase(ANIMAL, { id: idCaso1, dataVisita: hojeLocalYMD(), encAcompanhamentoCcz: true, visitas: payload36 }),
     ]);
   }
   const depois37 = await agendaDoCaso();
   check(
-    `nenhum agendamento duplicado (antes: ${antes37.length}, depois: ${depois37.length})`,
-    depois37.length === antes37.length,
-  );
-  check(
-    "todos os status preservados nos salvamentos repetidos",
-    antes37.every((r) => depois37.find((x) => x.id === r.id)?.status === r.status),
+    "agenda idêntica após 3 salvamentos repetidos",
+    JSON.stringify(depois37) === JSON.stringify(antes37),
+    JSON.stringify(depois37.map((r) => `${r.dia}/${r.status}`)),
   );
 
-  console.log("\n38. Edição cadastral não altera a Agenda");
+  console.log("\n38. Edição exclusivamente cadastral não altera a Agenda");
   const antes38 = await agendaDoCaso();
   const r38 = await chamar(tokenAdmin, "salvarEsporotricose", [
     formBase(ANIMAL, {
       id: idCaso1,
+      dataVisita: hojeLocalYMD(),
       encAcompanhamentoCcz: true,
       visitas: payload36,
       conclusaoTecnica: "Conclusão alterada sem tocar na agenda",
@@ -1346,75 +1385,208 @@ async function main() {
     }),
   ]);
   check("edição aceita", r38?.success === true, JSON.stringify(r38).slice(0, 140));
-  const depois38 = await agendaDoCaso();
   check(
     "agenda idêntica após editar dados cadastrais",
-    JSON.stringify(depois38.map((r) => [r.id, r.status, r.data_procedimento.toISOString()])) ===
-      JSON.stringify(antes38.map((r) => [r.id, r.status, r.data_procedimento.toISOString()])),
+    JSON.stringify(await agendaDoCaso()) === JSON.stringify(antes38),
   );
 
-  console.log("\n39. Alterar a data de um retorno futuro respeita as regras vigentes");
-  const futura39 = depois38.filter(
-    (r) => r.data_procedimento.toISOString().slice(0, 10) > hojeLocalYMD(),
+  console.log("\n39. Retorno remarcado: uma pendência ativa e histórico preservado");
+  const antes39 = await agendaDoCaso();
+  const futura39 = antes39.filter((r) => r.dia === ymd(15));
+  check("agendamento futuro localizado", futura39.length === 1, JSON.stringify(antes39.map((r) => `${r.dia}/${r.status}`)));
+  const novoDia39 = ymd(45);
+  const payload39 = payload36.map((v) => ({ ...v, data: v.data === ymd(15) ? novoDia39 : v.data }));
+  const r39 = await chamar(tokenAdmin, "salvarEsporotricose", [
+    formBase(ANIMAL, { id: idCaso1, dataVisita: hojeLocalYMD(), encAcompanhamentoCcz: true, visitas: payload39 }),
+  ]);
+  check("remarcação aceita", r39?.success === true, JSON.stringify(r39).slice(0, 140));
+  const depois39 = await agendaDoCaso();
+  const antiga39 = depois39.find((r) => r.id === futura39[0].id);
+  check(
+    `histórico da data anterior preservado como Cancelado (${antiga39?.dia}/${antiga39?.status})`,
+    antiga39?.status === "Cancelado" && antiga39.dia === ymd(15),
   );
-  if (futura39.length) {
-    // O agendamento de HOJE (pendente, criado na primeira gravação) não tem
-    // visita correspondente: o alvo é a data futura mais próxima que casa
-    // com uma visita editável.
-    // O cenário 18 altera a data da visita principal, então o alvo é o
-    // agendamento futuro de MAIOR data; a visita editada é a de maior data
-    // no payload atual (relida do banco).
-    const alvo39 = futura39[futura39.length - 1];
-    // O agendamento do dia da visita principal é recriado pelo servidor a
-    // cada salvamento: a alteração de data é feita sem tocar nessa visita.
-    check(
-      "alvo da alteração é posterior ao dia da visita principal",
-      alvo39.data_procedimento.toISOString().slice(0, 10) > hojeLocalYMD(),
-    );
-    const diaAtual39 = alvo39.data_procedimento.toISOString().slice(0, 10);
-    const novoDia39 = ymd(40);
-    const atuais39 = await db.query(
-      "select id, data, observacao from ccz_esporotricose_visitas where esporotricose_id = $1 order by data",
+  const nova39 = depois39.find((r) => r.dia === novoDia39);
+  check(`nova pendência criada na data remarcada (${nova39?.dia}/${nova39?.status})`, nova39?.status === "Agendado");
+  const ativas39 = depois39.filter((r) => r.status === "Agendado");
+  check(
+    `nenhuma pendência ativa duplicada do mesmo acompanhamento (${ativas39.length})`,
+    ativas39.length === new Set(ativas39.map((r) => r.dia)).size &&
+      ativas39.length === 1 &&
+      ativas39[0].dia === novoDia39,
+    JSON.stringify(ativas39.map((r) => r.dia)),
+  );
+
+  console.log("\n39b. Retorno vencido não é concluído pela passagem do tempo");
+  const vencido39b = ymd(45);
+  const r39b = await chamar(tokenAdmin, "salvarEsporotricose", [
+    formBase(ANIMAL, { id: idCaso1, dataVisita: hojeLocalYMD(), encAcompanhamentoCcz: true, visitas: payload39 }),
+  ]);
+  check("salvamento aceito", r39b?.success === true);
+  const hoje39b = await db.query(
+    `select status from ccz_procedimentos
+      where animal_id = $1 and tipo = 'Retorno de Esporotricose' and data_procedimento = $2::date`,
+    [ANIMAL, vencido39b],
+  );
+  check(
+    "agendamento futuro permanece pendente (não é concluído só por ser data distante)",
+    hoje39b.rows[0]?.status === "Agendado",
+    JSON.stringify(hoje39b.rows),
+  );
+
+  // ═══════════════════════════════════════════════════════════════════════
+  // REMOÇÃO INTENCIONAL DE VISITAS
+  // ═══════════════════════════════════════════════════════════════════════
+  console.log("\n41. Remoção explícita de visita sem relatório");
+  {
+    // Visita sem relatório do caso principal.
+    const semRel41 = await db.query(
+      `select v.id, v.data from ccz_esporotricose_visitas v
+        left join ccz_esporotricose_relatorios r on r.visita_id = v.id
+       where v.esporotricose_id = $1 and r.id is null order by v.data`,
       [idCaso1],
     );
-    const payload39 = atuais39.rows.map((v) => ({
-      id: v.id,
-      data: dateYMD(v.data),
-      observacao: v.observacao || "",
-    }));
-    const indice39 = payload39.length - 1;
-    check(
-      `visita de maior data disponível para edição (${payload39[indice39]?.data})`,
-      indice39 >= 0,
-    );
-    payload39[indice39].data = novoDia39;
-    const r39 = await chamar(tokenAdmin, "salvarEsporotricose", [
-      formBase(ANIMAL, { id: idCaso1, encAcompanhamentoCcz: true, visitas: payload39 }),
+    check("visita sem relatório disponível", semRel41.rows.length >= 1);
+    const alvo41 = semRel41.rows[0].id;
+    const total41 = (await idsVisitas()).length;
+    const payload41 = (await db.query(
+      "select id, data, observacao from ccz_esporotricose_visitas where esporotricose_id = $1 and id <> $2 order by data",
+      [idCaso1, alvo41],
+    )).rows.map((v) => ({ id: v.id, data: dateYMD(v.data), observacao: v.observacao || "" }));
+    payload41.push({ id: alvo41, data: dateYMD(semRel41.rows[0].data), observacao: "", remover: true });
+    const r41 = await chamar(tokenExcluir, "salvarEsporotricose", [
+      formBase(ANIMAL, { id: idCaso1, dataVisita: hojeLocalYMD(), encAcompanhamentoCcz: true, visitas: payload41 }),
     ]);
-    check("edição da data aceita", r39?.success === true, JSON.stringify(r39).slice(0, 140));
+    check("remoção aceita", r41?.success === true, JSON.stringify(r41).slice(0, 140));
+    const depois41 = await idsVisitas();
+    check(`visita removida do banco (${total41} → ${depois41.length})`, depois41.length === total41 - 1);
+    check("a visita removida não existe mais", !depois41.includes(alvo41));
+    const rel41 = await db.query(
+      `select count(*)::int n from ccz_esporotricose_relatorios r
+         join ccz_esporotricose_visitas v on v.id = r.visita_id
+        where v.esporotricose_id = $1`,
+      [idCaso1],
+    );
+    check("relatórios das demais visitas preservados", rel41.rows[0].n >= 1);
 
-    const agenda39 = await agendaDoCaso();
+    console.log("\n41b. A visita removida não reaparece ao reabrir o caso");
+    const r41b = await chamar(tokenAdmin, "obterEsporotricose", [idCaso1]);
+    const visitasAbertas41 = r41b?.data?.visitas || [];
     check(
-      `o agendamento antigo permanece no histórico (${diaAtual39})`,
-      agenda39.some((r) => r.id === alvo39.id),
+      "a visita removida não volta na leitura do registro",
+      !visitasAbertas41.some((v) => v.id === alvo41),
+      JSON.stringify(visitasAbertas41.map((v) => v.id)),
     );
-    // O agendamento futuro antigo fica PENDENTE no histórico (regra vigente:
-    // agendarRetorno não exclui) e o novo é criado para a data nova.
+
+    console.log("\n41c. Auditoria da remoção registrada");
+    const aud41 = await db.query(
+      `select acao, entidade, entidade_id from audit_logs
+        where entidade = 'EsporotricoseVisita' and entidade_id = $1`,
+      [alvo41],
+    );
+    check("auditoria EXCLUIR registrada para a visita", aud41.rows.length === 1 && aud41.rows[0].acao === "EXCLUIR", JSON.stringify(aud41.rows));
+  }
+
+  console.log("\n42. Omissão de visita não causa exclusão");
+  {
+    const antes42 = await idsVisitas();
+    const primeira42 = antes42[0];
+    const r42 = await chamar(tokenAdmin, "salvarEsporotricose", [
+      formBase(ANIMAL, {
+        id: idCaso1,
+        dataVisita: hojeLocalYMD(),
+        encAcompanhamentoCcz: true,
+        visitas: [{ id: primeira42, data: ymd(-30), observacao: "única enviada" }],
+      }),
+    ]);
+    check("salvamento com apenas 1 visita aceito", r42?.success === true);
+    const depois42 = await idsVisitas();
     check(
-      `novo agendamento criado para a data nova (${novoDia39})`,
-      agenda39.some(
-        (r) =>
-          r.data_procedimento.toISOString().slice(0, 10) === novoDia39 &&
-          r.status === "Agendado",
-      ),
-      JSON.stringify(agenda39.map((r) => [r.status, r.data_procedimento.toISOString().slice(0, 10)])),
+      `as visitas omitidas continuam no banco (${antes42.length} → ${depois42.length})`,
+      depois42.length === antes42.length,
     );
+  }
+
+  console.log("\n43. Remoção de visita com relatório é recusada pelo backend");
+  {
+    const comRel43 = await db.query(
+      `select v.id, v.data from ccz_esporotricose_visitas v
+        join ccz_esporotricose_relatorios r on r.visita_id = v.id
+       where v.esporotricose_id = $1 limit 1`,
+      [idCaso1],
+    );
+    check("visita com relatório disponível", comRel43.rows.length === 1);
+    const alvo43 = comRel43.rows[0];
+    const r43 = await chamar(tokenExcluir, "salvarEsporotricose", [
+      formBase(ANIMAL, {
+        id: idCaso1,
+        dataVisita: hojeLocalYMD(),
+        encAcompanhamentoCcz: true,
+        visitas: [{ id: alvo43.id, data: dateYMD(alvo43.data), observacao: "", remover: true }],
+      }),
+    ]);
+    check("remoção recusada", r43?.success === false, JSON.stringify(r43).slice(0, 140));
     check(
-      "o agendamento antigo não é reaberto nem reescrito",
-      agenda39.find((r) => r.id === alvo39.id)?.status === alvo39.status,
+      "mensagem de visita com relatório",
+      /relat[óo]rio/i.test(String(r43?.error || "")),
+      r43?.error,
     );
-  } else {
-    check("retorno futuro disponível para alteração", false, "nenhum encontrado");
+    const ainda43 = await db.query(
+      "select count(*)::int n from ccz_esporotricose_relatorios where visita_id = $1",
+      [alvo43.id],
+    );
+    check("relatório intacto após a recusa", ainda43.rows[0].n === 1);
+    check("visita intacta após a recusa", (await idsVisitas()).includes(alvo43.id));
+  }
+
+  console.log("\n44. Remoção de visita de outro caso é recusada");
+  {
+    const outro44 = await db.query(
+      "select v.id from ccz_esporotricose_visitas v where v.esporotricose_id <> $1 limit 1",
+      [idCaso1],
+    );
+    check("visita de outro caso disponível", outro44.rows.length === 1);
+    const alvo44 = outro44.rows[0].id;
+    const r44 = await chamar(tokenExcluir, "salvarEsporotricose", [
+      formBase(ANIMAL, {
+        id: idCaso1,
+        dataVisita: hojeLocalYMD(),
+        encAcompanhamentoCcz: true,
+        visitas: [{ id: alvo44, data: ymd(10), observacao: "", remover: true }],
+      }),
+    ]);
+    check("remoção de visita alheia recusada", r44?.success === false, JSON.stringify(r44).slice(0, 140));
+    const ainda44 = await db.query(
+      "select count(*)::int n from ccz_esporotricose_visitas where id = $1",
+      [alvo44],
+    );
+    check("visita de outro caso preservada", ainda44.rows[0].n === 1);
+  }
+
+  console.log("\n45. Permissão de exclusão exigida para remover visita");
+  {
+    const semRel45 = await db.query(
+      `select v.id, v.data from ccz_esporotricose_visitas v
+        left join ccz_esporotricose_relatorios r on r.visita_id = v.id
+       where v.esporotricose_id = $1 and r.id is null order by v.data limit 1`,
+      [idCaso1],
+    );
+    const alvo45 = semRel45.rows[0];
+    const r45 = await chamar(tokenOperador, "salvarEsporotricose", [
+      formBase(ANIMAL, {
+        id: idCaso1,
+        dataVisita: hojeLocalYMD(),
+        encAcompanhamentoCcz: true,
+        visitas: [{ id: alvo45.id, data: dateYMD(alvo45.data), observacao: "", remover: true }],
+      }),
+    ]);
+    check("OPERADOR sem excluir não remove visita", r45?.success === false, JSON.stringify(r45).slice(0, 140));
+    check(
+      "mensagem de acesso negado",
+      /permiss/i.test(String(r45?.error || "")),
+      r45?.error,
+    );
+    check("visita preservada", (await idsVisitas()).includes(alvo45.id));
   }
 
   // ═══════════════════════════════════════════════════════════════════════

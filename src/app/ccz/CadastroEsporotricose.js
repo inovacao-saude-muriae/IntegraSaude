@@ -54,6 +54,8 @@ const FORM_VAZIO = {
   outrasMedidasDescricao: "",
   // Agenda de acompanhamento
   visitas: [],
+  // Visitas retiradas da lista nesta edição: só são excluídas ao salvar.
+  visitasRemovidas: [],
 };
 
 export default function CadastroEsporotricose({
@@ -158,7 +160,10 @@ export default function CadastroEsporotricose({
     if (!novaVisitaData) return;
     setForm((prev) => ({
       ...prev,
-      visitas: [...prev.visitas, { data: novaVisitaData, observacao: "" }],
+      visitas: [
+        ...prev.visitas,
+        { data: novaVisitaData, observacao: "", remover: false },
+      ],
     }));
     setNovaVisitaData("");
   };
@@ -172,10 +177,12 @@ export default function CadastroEsporotricose({
     }));
   };
 
+  // Remove a visita da lista e MARCA a remoção. A exclusão só acontece quando
+  // o registro é salvo: até lá a remoção pode ser desfeita no "Desfazer".
+  // Visita com relatório já registrado não pode ser removida (o relatório se
+  // perderia em cascata); a regra também é aplicada no backend.
   const removerVisita = (idx) => {
     const visita = form.visitas[idx];
-    // Visita com relatório já registrado não pode ser removida: o relatório
-    // se perderia em cascata. A regra é aplicada também no backend.
     if (visita?.temRelatorio) {
       notify({
         tipo: "erro",
@@ -187,7 +194,20 @@ export default function CadastroEsporotricose({
     setForm((prev) => ({
       ...prev,
       visitas: prev.visitas.filter((_, i) => i !== idx),
+      visitasRemovidas: [...prev.visitasRemovidas, visita],
     }));
+  };
+
+  const desfazerRemocao = (idx) => {
+    setForm((prev) => {
+      const volta = prev.visitasRemovidas[idx];
+      if (!volta) return prev;
+      return {
+        ...prev,
+        visitas: [...prev.visitas, volta],
+        visitasRemovidas: prev.visitasRemovidas.filter((_, i) => i !== idx),
+      };
+    });
   };
 
   const limpar = () => {
@@ -292,6 +312,20 @@ export default function CadastroEsporotricose({
     // Validação final do step 4
     if (!validarStep(4)) return;
 
+    // A remoção de visita só é efetivada no salvamento: aqui é a confirmação
+    // explícita, com a data de cada visita que será excluída.
+    const removidas = form.visitasRemovidas || [];
+    if (removidas.length) {
+      const okRemocao = await confirm({
+        title: "Remover visita do acompanhamento",
+        message: `A visita de ${removidas
+          .map((v) => formatarDiaBR(v.data))
+          .join(", ")} será removida do acompanhamento ao salvar. Confirmar a remoção?`,
+        confirmText: "Remover",
+      });
+      if (!okRemocao) return;
+    }
+
     const ok = await confirm({
       title: editando ? "Atualizar esporotricose" : "Cadastrar esporotricose",
       message: editando
@@ -302,11 +336,20 @@ export default function CadastroEsporotricose({
     if (!ok) return;
 
     setSalvando(true);
-    const res = await salvarEsporotricose(form);
+    const res = await salvarEsporotricose({
+      ...form,
+      // Envia as removidas com a marca explícita de exclusão.
+      visitas: [
+        ...form.visitas,
+        ...removidas.map((v) => ({ ...v, remover: true })),
+      ],
+    });
     setSalvando(false);
 
     if (res.success) {
       setErro("");
+      // As remoções já foram aplicadas no banco: a lista de pendentes zera.
+      setForm((prev) => ({ ...prev, visitasRemovidas: [] }));
       await notify({
         tipo: "sucesso",
         title: "Pronto",
@@ -988,6 +1031,28 @@ export default function CadastroEsporotricose({
                               placeholder="Observação da visita (opcional)"
                               rows={2}
                             />
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {form.visitasRemovidas?.length > 0 && (
+                      <div className={styles.visitaLista}>
+                        {form.visitasRemovidas.map((v, idx) => (
+                          <div key={`rem-${v.id}`} className={styles.visitaItem}>
+                            <div className={styles.visitaHeader}>
+                              <span className={styles.visitaData}>
+                                {formatarDiaBR(v.data)} · será removida ao
+                                salvar
+                              </span>
+                              <button
+                                type="button"
+                                className={styles.btnGhost}
+                                onClick={() => desfazerRemocao(idx)}
+                              >
+                                Desfazer
+                              </button>
+                            </div>
                           </div>
                         ))}
                       </div>
