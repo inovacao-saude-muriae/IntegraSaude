@@ -57,6 +57,10 @@ const ANIMAL_LEISH = "TST-ANIMAL-006";
 const ANIMAL_DEN = "TST-ANIMAL-007";
 const ANIMAL_TERMO = "TST-ANIMAL-008";
 const ANIMAL_RBAC = "TST-ANIMAL-009";
+const ANIMAL_FISC = "TST-ANIMAL-010";
+const ANIMAL_GRS = "TST-ANIMAL-011";
+const ANIMAL_ROTA_AUTH = "TST-ANIMAL-012";
+const ANIMAL_ROTA_OK = "TST-ANIMAL-013";
 const ANIMAIS = [
   ANIMAL,
   ANIMAL_EDIT,
@@ -67,6 +71,10 @@ const ANIMAIS = [
   ANIMAL_DEN,
   ANIMAL_TERMO,
   ANIMAL_RBAC,
+  ANIMAL_FISC,
+  ANIMAL_GRS,
+  ANIMAL_ROTA_AUTH,
+  ANIMAL_ROTA_OK,
 ];
 
 const MODULO_CCZ = "CCZ";
@@ -145,6 +153,31 @@ async function chamar(token, nome, args) {
   }
 }
 
+
+async function excluirAnimalHttp(token, id) {
+  // O Next resolve `params` das rotas dinâmicas pelo cabeçalho Next-Action.
+  const r = await fetch(`${BASE}/api/ccz/animais/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+    headers: {
+      ...(token ? { cookie: `session_token=${token}` } : {}),
+      // Cabeçalhos de navegação: o Next só materializa `params` das rotas
+      // dinâmicas quando a requisição traz o estado do roteador.
+      "Next-Action": "0000000000000000000000000000000000000001",
+      "Next-Router-State-Tree": encodeURIComponent(
+        JSON.stringify(["", { children: ["__PAGE__", {}] }, null, null, true]),
+      ),
+    },
+  });
+  const texto = await r.text();
+  let body = null;
+  try {
+    body = JSON.parse(texto);
+  } catch {
+    /* resposta sem JSON */
+  }
+  return { status: r.status, body, texto };
+}
+
 async function main() {
   console.log(`\nAlvo: ${alvo}`);
   console.log(`Container: ${container.imagem} · ${container.mapeamento.join(", ")}\n`);
@@ -175,6 +208,8 @@ async function main() {
     await db.query("delete from ccz_denuncias where animal_id = any($1)", [ANIMAIS]);
     await db.query("delete from ccz_esporotricose where animal_id = any($1)", [ANIMAIS]);
     await db.query("delete from ccz_leishmaniose where animal_id = any($1)", [ANIMAIS]);
+    await db.query("delete from ccz_fiscalizacoes where animal_id = any($1)", [ANIMAIS]);
+    await db.query("delete from ccz_fichas_grs where animal_id = any($1)", [ANIMAIS]);
     await db.query("delete from audit_logs where entidade_id = any($1) or user_cpf = any($2)", [
       [...ANIMAIS, ...CPFS],
       CPFS,
@@ -334,7 +369,18 @@ async function main() {
 
   // ── Fixtures de histórico (inspeção de obrigatórios já validada) ────────
   async function criarAnimaisDeHistorico() {
-    for (const id of [ANIMAL_PROC, ANIMAL_ESPORO, ANIMAL_LEISH, ANIMAL_DEN, ANIMAL_TERMO, ANIMAL_RBAC]) {
+    for (const id of [
+      ANIMAL_PROC,
+      ANIMAL_ESPORO,
+      ANIMAL_LEISH,
+      ANIMAL_DEN,
+      ANIMAL_TERMO,
+      ANIMAL_RBAC,
+      ANIMAL_FISC,
+      ANIMAL_GRS,
+      ANIMAL_ROTA_AUTH,
+      ANIMAL_ROTA_OK,
+    ]) {
       await chamar(token, "salvarAnimal", [animal(id)]);
     }
   }
@@ -370,7 +416,20 @@ async function main() {
      values ($1, $2, $3, 'Responsável Teste', current_date)`,
     [`${ANIMAL_TERMO}-TERMO`, `${ANIMAL_TERMO}-PROC`, ANIMAL_TERMO],
   );
-  console.log("\nHistóricos fictícios criados (procedimento, esporotricose, leishmaniose, denúncia, termo).");
+  await db.query(
+    `insert into ccz_fiscalizacoes
+       (id, zoonose, animal_id, data_fiscalizacao, responsavel_cpf, responsavel_nome,
+        enc_acompanhamento, enc_notificacao, enc_ministerio_publico, enc_outras_medidas,
+        situacao_caso, created_at, updated_at)
+     values ($1, $2, $3, current_date, $4, 'Responsável Teste', false, false, false, false, 'Em andamento', now(), now())`,
+    [`${ANIMAL_FISC}-FISC`, "Esporotricose", ANIMAL_FISC, ADMIN],
+  );
+  await db.query(
+    `insert into ccz_fichas_grs (id, animal_id, created_at, updated_at)
+     values ($1, $2, now(), now())`,
+    [`${ANIMAL_GRS}-GRS`, ANIMAL_GRS],
+  );
+  console.log("\nHistóricos fictícios criados (procedimento, esporotricose, leishmaniose, denúncia, termo, fiscalização, ficha GRS).");
 
   // ── CENÁRIOS 7–11 — exclusão bloqueada por histórico ───────────────────
   const bloqueios = [
@@ -379,6 +438,8 @@ async function main() {
     ["9", "leishmaniose", ANIMAL_LEISH, /leishmaniose/i],
     ["10", "denúncia", ANIMAL_DEN, /denúncia/i],
     ["11", "termo de internação", ANIMAL_TERMO, /termo/i],
+    ["11b", "fiscalização", ANIMAL_FISC, /fiscaliza/i],
+    ["11c", "ficha GRS", ANIMAL_GRS, /GRS/i],
   ];
   for (const [num, nome, id, re] of bloqueios) {
     console.log(`\n${num}. Exclusão bloqueada por ${nome}`);
@@ -397,19 +458,23 @@ async function main() {
          (select count(*)::int from ccz_esporotricose where animal_id = any($1)) esporotricose,
          (select count(*)::int from ccz_leishmaniose where animal_id = any($1)) leishmaniose,
          (select count(*)::int from ccz_denuncias where animal_id = any($1)) denuncias,
-         (select count(*)::int from ccz_termos_internacao where animal_id = any($1)) termos`,
+         (select count(*)::int from ccz_termos_internacao where animal_id = any($1)) termos,
+         (select count(*)::int from ccz_fiscalizacoes where animal_id = any($1)) fiscalizacoes,
+         (select count(*)::int from ccz_fichas_grs where animal_id = any($1)) fichas_grs`,
       [ANIMAIS],
     );
     return q.rows[0];
   };
   const c12 = await contagem();
-  // 9 criados − 1 excluído no cenário 6 = 8 preservados.
-  check(`animais preservados = 8 (atual: ${c12.animais})`, c12.animais === 8);
+  // 13 criados − 1 excluído no cenário 6 = 12 preservados.
+  check(`animais preservados = 12 (atual: ${c12.animais})`, c12.animais === 12);
   check(`procedimentos preservados = 2 (atual: ${c12.procedimentos})`, c12.procedimentos === 2);
   check(`esporotricose preservada = 1 (atual: ${c12.esporotricose})`, c12.esporotricose === 1);
   check(`leishmaniose preservada = 1 (atual: ${c12.leishmaniose})`, c12.leishmaniose === 1);
   check(`denúncia preservada = 1 (atual: ${c12.denuncias})`, c12.denuncias === 1);
   check(`termo preservado = 1 (atual: ${c12.termos})`, c12.termos === 1);
+  check(`fiscalização preservada = 1 (atual: ${c12.fiscalizacoes})`, c12.fiscalizacoes === 1);
+  check(`ficha GRS preservada = 1 (atual: ${c12.fichas_grs})`, c12.fichas_grs === 1);
 
   // ── CENÁRIO 13 — RBAC: sem `animais:excluir` ───────────────────────────
   console.log("\n13. Exclusão negada sem animais:excluir");
@@ -444,6 +509,79 @@ async function main() {
     (r) => r.acao === "EDITAR" && r.entidade_id === ANIMAL_RBAC && r.user_cpf === SEM_EXCLUIR,
   );
   check("edição do operador registrada com o usuário correto", Boolean(edicaoOperador));
+
+  // ── CENÁRIOS 15–20 — ROTA DELETE /api/ccz/animais/[id] ────────────────
+  console.log("\n15. Rota DELETE sem sessão");
+  const r15 = await excluirAnimalHttp(null, ANIMAL_ROTA_AUTH);
+  check("status 401", r15.status === 401, `status=${r15.status}`);
+  check("mensagem de sessão", /sess[ãa]o/i.test(String(r15.body?.error || "")));
+  const q15 = await db.query("select count(*)::int n from ccz_animais where id = $1", [ANIMAL_ROTA_AUTH]);
+  check("animal preservado (401)", q15.rows[0].n === 1);
+
+  console.log("\n16. Rota DELETE sem animais:excluir");
+  const r16 = await excluirAnimalHttp(tokenSemExcluir, ANIMAL_ROTA_AUTH);
+  check("status 403", r16.status === 403, `status=${r16.status}`);
+  check("mensagem de permissão", /permiss/i.test(String(r16.body?.error || "")));
+  const q16 = await db.query("select count(*)::int n from ccz_animais where id = $1", [ANIMAL_ROTA_AUTH]);
+  check("animal preservado (403)", q16.rows[0].n === 1);
+  const neg16 = await db.query(
+    `select count(*)::int n from audit_logs
+     where user_cpf = $1 and acao = 'NEGAR' and entidade ilike '%animais%excluir%'`,
+    [SEM_EXCLUIR],
+  );
+  check("auditoria registra o acesso negado", neg16.rows[0].n >= 1);
+
+  console.log("\n17. Rota DELETE com as sete relações históricas");
+  const rotasBloqueadas = [
+    ["procedimento", ANIMAL_PROC, /procedimento/i],
+    ["esporotricose", ANIMAL_ESPORO, /esporotricose/i],
+    ["leishmaniose", ANIMAL_LEISH, /leishmaniose/i],
+    ["denúncia", ANIMAL_DEN, /denúncia/i],
+    ["termo de internação", ANIMAL_TERMO, /termo/i],
+    ["fiscalização", ANIMAL_FISC, /fiscaliza/i],
+    ["ficha GRS", ANIMAL_GRS, /GRS/i],
+  ];
+  for (const [nome, id, re] of rotasBloqueadas) {
+    const r = await excluirAnimalHttp(token, id);
+    check(`rota recusa exclusão (${nome})`, r.status === 400, `status=${r.status}`);
+    check(
+      `mensagem da rota cita ${nome}`,
+      re.test(String(r.body?.error || r.texto || "")),
+    );
+  }
+
+  console.log("\n18. Histórico íntegro após as recusas da rota");
+  const c18 = await contagem();
+  check(`animais preservados = 12 (atual: ${c18.animais})`, c18.animais === 12);
+  check(`procedimentos preservados = 2 (atual: ${c18.procedimentos})`, c18.procedimentos === 2);
+  check(`esporotricose preservada = 1 (atual: ${c18.esporotricose})`, c18.esporotricose === 1);
+  check(`leishmaniose preservada = 1 (atual: ${c18.leishmaniose})`, c18.leishmaniose === 1);
+  check(`denúncia preservada = 1 (atual: ${c18.denuncias})`, c18.denuncias === 1);
+  check(`termo preservado = 1 (atual: ${c18.termos})`, c18.termos === 1);
+  check(`fiscalização preservada = 1 (atual: ${c18.fiscalizacoes})`, c18.fiscalizacoes === 1);
+  check(`ficha GRS preservada = 1 (atual: ${c18.fichas_grs})`, c18.fichas_grs === 1);
+
+  console.log("\n19. Rota DELETE autorizada em animal sem histórico");
+  const r19 = await excluirAnimalHttp(token, ANIMAL_ROTA_OK);
+  check("status 200", r19.status === 200, `status=${r19.status}`);
+  check("resposta success", r19.body?.success === true, JSON.stringify(r19.body).slice(0, 120));
+  const q19 = await db.query("select count(*)::int n from ccz_animais where id = $1", [ANIMAL_ROTA_OK]);
+  check("animal removido pela rota", q19.rows[0].n === 0);
+
+  console.log("\n20. Rota DELETE — auditoria e erro interno");
+  const aud20 = await db.query(
+    `select acao, entidade, entidade_id, user_cpf from audit_logs
+     where entidade = 'Animal' and entidade_id = $1 and acao = 'EXCLUIR'`,
+    [ANIMAL_ROTA_OK],
+  );
+  check("auditoria da exclusão pela rota", aud20.rows.length === 1);
+  check("auditoria identifica o usuário", aud20.rows[0]?.user_cpf === ADMIN);
+  const r20 = await excluirAnimalHttp(token, "TST-ANIMAL-INEXISTENTE");
+  check("animal inexistente → 404", r20.status === 404, `status=${r20.status}`);
+  check("mensagem de não encontrado", /n[ãa]o encontrado/i.test(String(r20.body?.error || "")));
+  // Sem id a URL /api/ccz/animais/ não casa com a rota dinâmica (405 do Next).
+  const r21 = await excluirAnimalHttp(token, "");
+  check("sem id → nunca 500", r21.status !== 500, `status=${r21.status}`);
 
   // ── Limpeza final ──────────────────────────────────────────────────────
   await limpar();

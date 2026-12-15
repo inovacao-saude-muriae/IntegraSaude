@@ -94,6 +94,8 @@ export async function excluirAnimal(id) {
         procedimentos: { select: { id: true } },
         esporotricose: { select: { id: true } },
         leishmanioses: { select: { id: true } },
+        fiscalizacoes: { select: { id: true } },
+        fichasGrs: { select: { id: true } },
         denuncias: { select: { id: true } },
         termos: { select: { id: true } },
       },
@@ -111,6 +113,8 @@ export async function excluirAnimal(id) {
         nome: "fiscalização(ões) de leishmaniose",
         qtd: animal.leishmanioses?.length || 0,
       },
+      { nome: "fiscalização(ões)", qtd: animal.fiscalizacoes?.length || 0 },
+      { nome: "ficha(s) GRS", qtd: animal.fichasGrs?.length || 0 },
       { nome: "denúncia(s)", qtd: animal.denuncias?.length || 0 },
       { nome: "termo(s) de internação", qtd: animal.termos?.length || 0 },
     ].filter((r) => r.qtd > 0);
