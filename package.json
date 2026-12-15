@@ -24,7 +24,8 @@
     "test:integracao:servidor": "node --env-file=.env.test scripts/testes/integracao/iniciarServidorIntegracao.mjs",
     "test:integracao:tutores": "node --env-file=.env.test scripts/testes/integracao/pessoaTutor.test.mjs",
     "test:integracao:animais": "node --env-file=.env.test scripts/testes/integracao/animais.test.mjs",
-    "test:integracao:integridade": "node --env-file=.env.test scripts/testes/integracao/integridadeAnimais.test.mjs"
+    "test:integracao:integridade": "node --env-file=.env.test scripts/testes/integracao/integridadeAnimais.test.mjs",
+    "test:integracao:esporotricose": "node --env-file=.env.test scripts/testes/integracao/esporotricose.test.mjs"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.9.1",
