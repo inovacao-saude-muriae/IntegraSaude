@@ -321,6 +321,8 @@ export async function obterEsporotricose(id) {
         ? r.dataIncineracao.toISOString()
         : null,
       visitas: (r.visitas || []).map((v) => ({
+        // O id permite que a edição ATUALIZE a visita em vez de recriá-la.
+        id: v.id,
         data: dateParaYMD(v.data),
         observacao: v.observacao || "",
         temRelatorio: Boolean(v.relatorio),

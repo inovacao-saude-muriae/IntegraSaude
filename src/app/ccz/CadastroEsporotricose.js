@@ -173,6 +173,17 @@ export default function CadastroEsporotricose({
   };
 
   const removerVisita = (idx) => {
+    const visita = form.visitas[idx];
+    // Visita com relatório já registrado não pode ser removida: o relatório
+    // se perderia em cascata. A regra é aplicada também no backend.
+    if (visita?.temRelatorio) {
+      notify({
+        tipo: "erro",
+        message:
+          "Esta visita possui relatório registrado e não pode ser removida.",
+      });
+      return;
+    }
     setForm((prev) => ({
       ...prev,
       visitas: prev.visitas.filter((_, i) => i !== idx),
@@ -947,7 +958,7 @@ export default function CadastroEsporotricose({
                       <div className={styles.visitaLista}>
                         {form.visitas.map((v, idx) => (
                           <div
-                            key={`${v.data}-${idx}`}
+                            key={v.id || `${v.data}-${idx}`}
                             className={styles.visitaItem}
                           >
                             <div className={styles.visitaHeader}>
@@ -958,6 +969,12 @@ export default function CadastroEsporotricose({
                                 type="button"
                                 className={styles.btnRemover}
                                 onClick={() => removerVisita(idx)}
+                                disabled={Boolean(v.temRelatorio)}
+                                title={
+                                  v.temRelatorio
+                                    ? "Visita com relatório registrado: não pode ser removida"
+                                    : undefined
+                                }
                               >
                                 Remover
                               </button>

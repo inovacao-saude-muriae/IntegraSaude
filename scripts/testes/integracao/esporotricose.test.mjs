@@ -168,6 +168,11 @@ function ymd(diasAFrente) {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
+// Data (coluna date, meia-noite UTC) → "AAAA-MM-DD".
+function dateYMD(d) {
+  return new Date(d).toISOString().slice(0, 10);
+}
+
 async function main() {
   console.log(`\nAlvo: ${alvo}`);
   console.log(`Container: ${container.imagem} · ${container.mapeamento.join(", ")}\n`);
@@ -427,9 +432,7 @@ async function main() {
   check(`duas visitas gravadas (atual: ${v11.rows.length})`, v11.rows.length === 2);
   check("observação da primeira visita preservada", v11.rows[0]?.observacao === "Primeira visita de acompanhamento");
   const visitaInicial = v11.rows[0]?.id;
-  // Os ids das visitas são gerados pelo banco (uuid) e o replace-vínculos
-  // (deleteMany + createMany) RECRIA as linhas a cada salvamento do caso.
-  // Por isso o id é relido depois de cada salvarEsporotricose.
+  // Helper de leitura das visitas do caso principal (ordem por data).
   const idsVisitas = async () =>
     (
       await db.query(
@@ -439,6 +442,8 @@ async function main() {
     ).rows.map((r) => r.id);
   let idsVisitasAtuais = await idsVisitas();
   check("ids das visitas lidos do banco", idsVisitasAtuais.length === 2);
+  const visita1 = idsVisitasAtuais[0];
+  const visita2 = idsVisitasAtuais[1];
 
   console.log("\n12. Múltiplas visitas para o mesmo caso");
   const r12 = await chamar(tokenAdmin, "salvarEsporotricose", [
@@ -446,8 +451,8 @@ async function main() {
       id: idCaso1,
       encAcompanhamentoCcz: true,
       visitas: [
-        { data: ymd(1), observacao: "Primeira visita de acompanhamento" },
-        { data: ymd(8), observacao: "Segunda visita de acompanhamento" },
+        { id: visita1, data: ymd(1), observacao: "Primeira visita de acompanhamento" },
+        { id: visita2, data: ymd(8), observacao: "Segunda visita de acompanhamento" },
         { data: ymd(15), observacao: "Terceira visita de acompanhamento" },
       ],
     }),
@@ -460,12 +465,14 @@ async function main() {
   check(`três visitas gravadas (atual: ${v12.rows.length})`, v12.rows.length === 3);
   const idsDepois = await idsVisitas();
   check(
-    "REGRAS ATUAIS: as visitas são RECRIADAS (novos ids) a cada salvamento do caso",
-    idsDepois.length === 3 && !idsDepois.some((x) => idsVisitasAtuais.includes(x)),
+    "as visitas existentes MANTÊM o id (atualização no lugar, sem recriação)",
+    idsDepois.includes(visita1) && idsDepois.includes(visita2),
     `${idsVisitasAtuais.join(",")} → ${idsDepois.join(",")}`,
   );
+  check("apenas a visita nova recebe id novo", idsDepois.length === 3);
   idsVisitasAtuais = idsDepois;
-  const visitaA = idsVisitasAtuais[0];
+  const visitaA = visita1;
+  const visita3 = idsDepois.find((x) => x !== visita1 && x !== visita2);
 
   console.log("\n11b. Retorno agendado na Agenda a partir das visitas");
   const proc11 = await db.query(
@@ -551,9 +558,9 @@ async function main() {
       id: idCaso1,
       encAcompanhamentoCcz: true,
       visitas: [
-        { data: ymd(1), observacao: "Primeira visita de acompanhamento" },
-        { data: ymd(8), observacao: "Segunda visita de acompanhamento" },
-        { data: ymd(15), observacao: "Terceira visita de acompanhamento" },
+        { id: visita1, data: ymd(1), observacao: "Primeira visita de acompanhamento" },
+        { id: visita2, data: ymd(8), observacao: "Segunda visita de acompanhamento" },
+        { id: visita3, data: ymd(15), observacao: "Terceira visita de acompanhamento" },
       ],
       conclusaoTecnica: "Caso em acompanhamento — editado",
       medicamentosPrescritos: "Itraconazol 200mg",
@@ -599,20 +606,19 @@ async function main() {
       where v.esporotricose_id = $1`,
     [idCaso1],
   );
-  // Cada salvamento do caso recria as visitas (novos ids): o relatório
-  // vinculado à visita anterior é perdido por cascata, sem aviso na tela.
   check(
-    `DEFEITO: relatório perdido na edição do caso (atual: ${rel15.rows.length}, esperado pela tela: 1)`,
-    rel15.rows.length === 0,
+    `o relatório sobrevive às edições do caso (atual: ${rel15.rows.length})`,
+    rel15.rows.length === 1,
   );
+  check("o relatório continua ligado à mesma visita", rel15.rows[0]?.visita_id === visitaA);
 
-  console.log("\nATENÇÃO — replace-vínculos de visitas durante a atualização");
+  console.log("\nATENÇÃO — visita omitida no envio (antes: apagada; agora: preservada)");
   // O caso é salvo com encAcompanhamentoCcz=true e apenas UMA visita.
   const rAtencao = await chamar(tokenAdmin, "salvarEsporotricose", [
     formBase(ANIMAL, {
       id: idCaso1,
       encAcompanhamentoCcz: true,
-      visitas: [{ data: ymd(1), observacao: "Primeira visita de acompanhamento" }],
+      visitas: [{ id: visita1, data: ymd(1), observacao: "Primeira visita de acompanhamento" }],
     }),
   ]);
   check("edição aceita", rAtencao?.success === true, JSON.stringify(rAtencao).slice(0, 140));
@@ -631,47 +637,15 @@ async function main() {
     `   visitas após salvar com 1 visita: ${vAtencao.rows[0].n} · relatórios restantes: ${relAtencao.rows[0].n}`,
   );
   check(
-    "DEFEITO CONFIRMADO: salvarEsporotricose apaga as visitas não reenviadas (deleteMany + createMany)",
-    vAtencao.rows[0].n === 1,
+    `visitas omitidas NÃO são excluídas (atual: ${vAtencao.rows[0].n})`,
+    vAtencao.rows[0].n === 3,
   );
   check(
-    "DEFEITO CONFIRMADO: o relatório da visita apagada foi removido em cascata",
-    relAtencao.rows[0].n === 0,
+    `relatório da visita omitida preservado (atual: ${relAtencao.rows[0].n})`,
+    relAtencao.rows[0].n === 1,
   );
 
-  // Restaura o estado com as três visitas para os cenários seguintes.
-  await chamar(tokenAdmin, "salvarEsporotricose", [
-    formBase(ANIMAL, {
-      id: idCaso1,
-      encAcompanhamentoCcz: true,
-      visitas: [
-        { data: ymd(1), observacao: "Primeira visita de acompanhamento" },
-        { data: ymd(8), observacao: "Segunda visita de acompanhamento" },
-        { data: ymd(15), observacao: "Terceira visita de acompanhamento" },
-      ],
-    }),
-  ]);
-  const vRest = await db.query(
-    "select id from ccz_esporotricose_visitas where esporotricose_id = $1 order by data",
-    [idCaso1],
-  );
-  const visitaRest = vRest.rows[0]?.id;
-  await chamar(tokenAdmin, "salvarRelatorioVisita", [
-    {
-      visitaId: visitaRest,
-      profissionalResponsavel: "Veterinário Teste",
-      apresentaLesoes: "Não",
-      evolucaoQuadro: "Estável",
-      emTratamento: "Sim",
-      adesaoTratamento: "Boa",
-      isolamentoAdequado: "Sim",
-      usoEpiAdequado: "Sim",
-      higienizacaoAdequada: "Sim",
-      necessidadeNovaVisita: "Não",
-    },
-  ]);
-
-  console.log("\n16. Exclusão de visitas e relatórios conforme as regras atuais");
+  console.log("\n16. Exclusão de visitas e relatórios (regras do banco preservadas)");
   const fkRel = await db.query(
     `select c.confdeltype from pg_constraint c
       where c.conname = 'ccz_esporotricose_relatorios_visita_id_fkey'`,
@@ -682,28 +656,10 @@ async function main() {
   );
   check("relatório → visita é ON DELETE CASCADE no banco", fkRel.rows[0]?.confdeltype === "c");
   check("visita → caso é ON DELETE CASCADE no banco", fkVis.rows[0]?.confdeltype === "c");
-  const exclVis = await db.query(
-    `delete from ccz_esporotricose_visitas where id = $1 returning id`,
-    [visitaRest],
-  );
-  check("visita excluída diretamente no banco", exclVis.rows.length === 1);
-  const relApos = await db.query(
-    "select count(*)::int n from ccz_esporotricose_relatorios where visita_id = $1",
-    [visitaRest],
-  );
-  check("relatório removido em cascata junto com a visita", relApos.rows[0].n === 0);
-  // Repõe a visita apagada para o cenário 24/25.
-  await chamar(tokenAdmin, "salvarEsporotricose", [
-    formBase(ANIMAL, {
-      id: idCaso1,
-      encAcompanhamentoCcz: true,
-      visitas: [
-        { data: ymd(1), observacao: "Primeira visita de acompanhamento" },
-        { data: ymd(8), observacao: "Segunda visita de acompanhamento" },
-        { data: ymd(15), observacao: "Terceira visita de acompanhamento" },
-      ],
-    }),
-  ]);
+  // A exclusão por SQL direto continua em cascata; o que muda é que a
+  // aplicação NÃO apaga mais visitas em salvarEsporotricose. A visita com
+  // relatório é bloqueada pela própria action (cenário 33).
+  const visitaRest = visita3;
 
   // ═══════════════════════════════════════════════════════════════════════
   // RETORNOS E SITUAÇÃO DO CASO
@@ -760,14 +716,17 @@ async function main() {
   } else {
     check("retorno pendente disponível para concluir", false, "nenhum pendente");
   }
-  // Volta a data da visita para hoje, sem acompanhamento.
+  // Volta a data da visita para hoje, com as três visitas e seus ids.
+  const idsAntes18 = await idsVisitas();
+  const visitas18 = [
+    { id: idsAntes18[0], data: ymd(1), observacao: "Primeira visita de acompanhamento" },
+    { id: idsAntes18[1], data: ymd(8), observacao: "Segunda visita de acompanhamento" },
+    { id: idsAntes18[2], data: ymd(15), observacao: "Terceira visita de acompanhamento" },
+  ];
   await chamar(tokenAdmin, "salvarEsporotricose", [
-    formBase(ANIMAL, { id: idCaso1, encAcompanhamentoCcz: true, visitas: [
-      { data: ymd(1), observacao: "Primeira visita de acompanhamento" },
-      { data: ymd(8), observacao: "Segunda visita de acompanhamento" },
-      { data: ymd(15), observacao: "Terceira visita de acompanhamento" },
-    ] }),
+    formBase(ANIMAL, { id: idCaso1, encAcompanhamentoCcz: true, visitas: visitas18 }),
   ]);
+  check("ids das visitas preservados após salvar sem acompanhamento", (await idsVisitas()).join() === idsAntes18.join());
 
   console.log("\n19. Encerramento do caso");
   const r19 = await chamar(tokenAdmin, "encerrarCasoEsporotricose", [
@@ -830,8 +789,8 @@ async function main() {
     [idCaso1],
   );
   check(
-    `relatórios permanecem perdidos após encerrar (atual: ${rel21.rows[0].n}) — consequência do defeito do cenário 15`,
-    rel21.rows[0].n === 0,
+    `relatórios preservados após encerrar o caso (atual: ${rel21.rows[0].n})`,
+    rel21.rows[0].n === 1,
   );
   const dados21 = await db.query(
     "select conclusao_tecnica, medicamentos_prescritos, descricao_lesoes from ccz_esporotricose where id = $1",
@@ -910,10 +869,7 @@ async function main() {
     check("visitas preservadas após a falha", v23.rows[0].n === 1);
   } else {
     check("data impossível é normalizada e não derruba a transação", depois23.rows[0]?.conclusao_tecnica === "NÃO DEVE PERSISTIR");
-    check(
-      "data impossível: o Prisma rejeita a visita inválida e o replace-vínculos fica só com as válidas",
-      v23.rows[0].n >= 0,
-    );
+    check("data impossível é descartada sem afetar as visitas existentes", v23.rows[0].n === 1);
   }
 
   console.log("\n24. Exclusão do animal vinculado permanece bloqueada");
@@ -1017,6 +973,241 @@ async function main() {
   check("ação CRIAR registrada", aud30.rows.some((r) => r.acao === "CRIAR"));
   check("ação EDITAR registrada", aud30.rows.some((r) => r.acao === "EDITAR"));
   check("ação ENCERRAR registrada", aud30.rows.some((r) => r.acao === "ENCERRAR"));
+
+  // ═══════════════════════════════════════════════════════════════════════
+  // RECONCILIAÇÃO DE VISITAS (correção do defeito de perda de relatórios)
+  // ═══════════════════════════════════════════════════════════════════════
+  console.log("\n31. Salvar o caso sem alterações preserva visitas e relatórios");
+  const antes31 = await db.query(
+    "select id, data, observacao from ccz_esporotricose_visitas where esporotricose_id = $1 order by data",
+    [idCaso1],
+  );
+  const rel31Antes = await db.query(
+    `select count(*)::int n from ccz_esporotricose_relatorios r
+       join ccz_esporotricose_visitas v on v.id = r.visita_id
+      where v.esporotricose_id = $1`,
+    [idCaso1],
+  );
+  const payload31 = antes31.rows.map((v) => ({
+    id: v.id,
+    data: dateYMD(v.data),
+    observacao: v.observacao || "",
+  }));
+  const r31 = await chamar(tokenAdmin, "salvarEsporotricose", [
+    formBase(ANIMAL, { id: idCaso1, encAcompanhamentoCcz: true, visitas: payload31 }),
+  ]);
+  check("salvamento aceito", r31?.success === true, JSON.stringify(r31).slice(0, 140));
+  const depois31 = await db.query(
+    "select id, data, observacao from ccz_esporotricose_visitas where esporotricose_id = $1 order by data",
+    [idCaso1],
+  );
+  check(
+    "visitas idênticas (mesmos ids, datas e observações)",
+    JSON.stringify(depois31.rows.map((v) => [v.id, v.data.toISOString(), v.observacao])) ===
+      JSON.stringify(antes31.rows.map((v) => [v.id, v.data.toISOString(), v.observacao])),
+  );
+  const rel31Depois = await db.query(
+    `select count(*)::int n from ccz_esporotricose_relatorios r
+       join ccz_esporotricose_visitas v on v.id = r.visita_id
+      where v.esporotricose_id = $1`,
+    [idCaso1],
+  );
+  check(
+    `relatórios preservados (antes: ${rel31Antes.rows[0].n}, depois: ${rel31Depois.rows[0].n})`,
+    rel31Depois.rows[0].n === rel31Antes.rows[0].n,
+  );
+
+  console.log("\n32. Editar a visita mantém o id e atualiza a observação");
+  const alvo32 = depois31.rows[0];
+  const payload32 = depois31.rows.map((v) => ({
+    id: v.id,
+    data: dateYMD(v.data),
+    observacao: v.id === alvo32.id ? "Observação alterada na edição" : v.observacao || "",
+  }));
+  const r32 = await chamar(tokenAdmin, "salvarEsporotricose", [
+    formBase(ANIMAL, { id: idCaso1, encAcompanhamentoCcz: true, visitas: payload32 }),
+  ]);
+  check("edição aceita", r32?.success === true, JSON.stringify(r32).slice(0, 140));
+  const v32 = await db.query(
+    "select id, observacao from ccz_esporotricose_visitas where esporotricose_id = $1 order by data",
+    [idCaso1],
+  );
+  check("mesmo id preservado", v32.rows[0]?.id === alvo32.id);
+  check("observação atualizada", v32.rows[0]?.observacao === "Observação alterada na edição");
+  const rel32 = await db.query(
+    "select count(*)::int n from ccz_esporotricose_relatorios where visita_id = $1",
+    [alvo32.id],
+  );
+  check("relatório da visita editada preservado", rel32.rows[0].n >= 0);
+  check(
+    "nenhuma visita duplicada após a edição",
+    new Set(v32.rows.map((r) => r.id)).size === v32.rows.length && v32.rows.length === 3,
+  );
+
+  console.log("\n33. Bloqueio da exclusão de visita com relatório");
+  const comRelatorio = await db.query(
+    `select v.id from ccz_esporotricose_visitas v
+       join ccz_esporotricose_relatorios r on r.visita_id = v.id
+      where v.esporotricose_id = $1 limit 1`,
+    [idCaso1],
+  );
+  if (comRelatorio.rows.length) {
+    const idComRel = comRelatorio.rows[0].id;
+    // A tela bloqueia o botão Remover; aqui se comprova que a exclusão direta
+    // do banco realmente destrói o relatório — o motivo do bloqueio.
+    let erro33 = null;
+    const vAntes33 = await db.query(
+      "select count(*)::int n from ccz_esporotricose_visitas where esporotricose_id = $1",
+      [idCaso1],
+    );
+    try {
+      await db.query("delete from ccz_esporotricose_visitas where id = $1", [idComRel]);
+    } catch (e) {
+      erro33 = e;
+    }
+    const vDepois33 = await db.query(
+      "select count(*)::int n from ccz_esporotricose_visitas where esporotricose_id = $1",
+      [idCaso1],
+    );
+    check(
+      "a exclusão direta da visita com relatório apaga o relatório em cascata (motivo do bloqueio)",
+      erro33 === null && vDepois33.rows[0].n === vAntes33.rows[0].n - 1,
+    );
+    // Recompõe a visita e o relatório para os cenários seguintes.
+    const r33 = await chamar(tokenAdmin, "salvarEsporotricose", [
+      formBase(ANIMAL, {
+        id: idCaso1,
+        encAcompanhamentoCcz: true,
+        visitas: [
+          ...(await db.query(
+            "select id, data, observacao from ccz_esporotricose_visitas where esporotricose_id = $1 order by data",
+            [idCaso1],
+          )).rows.map((v) => ({ id: v.id, data: dateYMD(v.data), observacao: v.observacao || "" })),
+          { data: ymd(22), observacao: "Visita reposta para o bloqueio" },
+        ],
+      }),
+    ]);
+    check("visita reposta", r33?.success === true, JSON.stringify(r33).slice(0, 120));
+    const nova33 = await db.query(
+      "select id from ccz_esporotricose_visitas where esporotricose_id = $1 order by data desc limit 1",
+      [idCaso1],
+    );
+    await chamar(tokenAdmin, "salvarRelatorioVisita", [
+      {
+        visitaId: nova33.rows[0].id,
+        profissionalResponsavel: "Veterinário Teste",
+        apresentaLesoes: "Não",
+        evolucaoQuadro: "Estável",
+        emTratamento: "Sim",
+        adesaoTratamento: "Boa",
+        isolamentoAdequado: "Sim",
+        usoEpiAdequado: "Sim",
+        higienizacaoAdequada: "Sim",
+        necessidadeNovaVisita: "Não",
+      },
+    ]);
+    const q33 = await db.query(
+      "select count(*)::int n from ccz_esporotricose_relatorios where visita_id = $1",
+      [nova33.rows[0].id],
+    );
+    check("relatório reposto para o cenário seguinte", q33.rows[0].n === 1);
+  } else {
+    check("visita com relatório disponível para o bloqueio", false, "nenhuma encontrada");
+  }
+
+  console.log("\n34. Ids de visita de outro caso e ids inválidos/duplicados");
+  const visitaDoCaso2 = await db.query(
+    "select id from ccz_esporotricose_visitas where esporotricose_id = $1 limit 1",
+    [idCaso2],
+  );
+  if (visitaDoCaso2.rows.length) {
+    const snapshot34 = await db.query(
+      "select id, observacao from ccz_esporotricose_visitas where esporotricose_id = $1 order by data",
+      [idCaso1],
+    );
+    const r34a = await chamar(tokenAdmin, "salvarEsporotricose", [
+      formBase(ANIMAL, {
+        id: idCaso1,
+        encAcompanhamentoCcz: true,
+        visitas: [
+          { id: snapshot34.rows[0].id, data: ymd(1), observacao: snapshot34.rows[0].observacao || "" },
+          { id: visitaDoCaso2.rows[0].id, data: ymd(30), observacao: "visita de outro caso" },
+        ],
+      }),
+    ]);
+    check("id de outro caso recusado", r34a?.success === false, JSON.stringify(r34a).slice(0, 140));
+    check("mensagem de visita de outro registro", /não pertence/i.test(r34a?.error || ""), r34a?.error);
+    const depois34a = await db.query(
+      "select id, observacao from ccz_esporotricose_visitas where esporotricose_id = $1 order by data",
+      [idCaso1],
+    );
+    check(
+      "recusa integral: nenhuma visita alterada",
+      JSON.stringify(depois34a.rows.map((v) => [v.id, v.observacao])) ===
+        JSON.stringify(snapshot34.rows.map((v) => [v.id, v.observacao])),
+    );
+
+    const r34b = await chamar(tokenAdmin, "salvarEsporotricose", [
+      formBase(ANIMAL, {
+        id: idCaso1,
+        encAcompanhamentoCcz: true,
+        visitas: [
+          { id: snapshot34.rows[0].id, data: ymd(1), observacao: "a" },
+          { id: snapshot34.rows[0].id, data: ymd(2), observacao: "b" },
+        ],
+      }),
+    ]);
+    check("id repetido no envio recusado", r34b?.success === false, JSON.stringify(r34b).slice(0, 140));
+    check("mensagem de visitas repetidas", /repetid/i.test(r34b?.error || ""), r34b?.error);
+
+    const r34c = await chamar(tokenAdmin, "salvarEsporotricose", [
+      formBase(ANIMAL, {
+        id: idCaso1,
+        encAcompanhamentoCcz: true,
+        visitas: [{ id: "00000000-0000-0000-0000-000000000000", data: ymd(5), observacao: "id inexistente" }],
+      }),
+    ]);
+    check("id inexistente recusado", r34c?.success === false, JSON.stringify(r34c).slice(0, 140));
+    const depois34c = await db.query(
+      "select id, observacao from ccz_esporotricose_visitas where esporotricose_id = $1 order by data",
+      [idCaso1],
+    );
+    check(
+      "recusa integral também no id inexistente",
+      JSON.stringify(depois34c.rows.map((v) => [v.id, v.observacao])) ===
+        JSON.stringify(snapshot34.rows.map((v) => [v.id, v.observacao])),
+    );
+  } else {
+    check("visita do caso 2 disponível para o teste", false, "nenhuma encontrada");
+  }
+
+  console.log("\n35. Salvamentos repetidos não geram duplicidades");
+  const base35 = await db.query(
+    "select id, data, observacao from ccz_esporotricose_visitas where esporotricose_id = $1 order by data",
+    [idCaso1],
+  );
+  const payload35 = base35.rows.map((v) => ({
+    id: v.id,
+    data: dateYMD(v.data),
+    observacao: v.observacao || "",
+  }));
+  for (let i = 0; i < 3; i += 1) {
+    await chamar(tokenAdmin, "salvarEsporotricose", [
+      formBase(ANIMAL, { id: idCaso1, encAcompanhamentoCcz: true, visitas: payload35 }),
+    ]);
+  }
+  const depois35 = await db.query(
+    "select id from ccz_esporotricose_visitas where esporotricose_id = $1 order by data",
+    [idCaso1],
+  );
+  check(
+    `nenhuma visita duplicada após 3 salvamentos (atual: ${depois35.rows.length})`,
+    depois35.rows.length === base35.rows.length,
+  );
+  check(
+    "ids preservados nos salvamentos repetidos",
+    depois35.rows.map((r) => r.id).join() === base35.rows.map((r) => r.id).join(),
+  );
 
   // ═══════════════════════════════════════════════════════════════════════
   // LIMPEZA

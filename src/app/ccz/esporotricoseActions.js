@@ -139,14 +139,26 @@ export async function salvarEsporotricose(dados) {
 
     // Visitas válidas (apenas as que têm data). Só persistidas quando o
     // acompanhamento periódico pelo CCZ está marcado.
+    // `id` identifica uma visita JÁ existente: é o que permite atualizá-la no
+    // lugar em vez de recriá-la (o id antigo perdia os relatórios vinculados).
     const visitasValidas = encAcompanhamentoCcz
       ? (Array.isArray(dados.visitas) ? dados.visitas : [])
           .map((v) => ({
+            id: v.id ? String(v.id).trim() : "",
             data: ymdParaDateUTC(v.data),
             observacao: v.observacao || null,
           }))
           .filter((v) => v.data)
       : [];
+
+    // Rejeita ids repetidos no mesmo envio (antes de abrir a transação).
+    const idsEnviados = visitasValidas.map((v) => v.id).filter(Boolean);
+    if (new Set(idsEnviados).size !== idsEnviados.length) {
+      return {
+        success: false,
+        error: "Visitas repetidas no formulário. Recarregue o registro.",
+      };
+    }
 
     await prisma.$transaction(async (tx) => {
       // Upsert do registro principal
@@ -156,18 +168,39 @@ export async function salvarEsporotricose(dados) {
         create: { id, ...dadosEsporo },
       });
 
-      // Replace-vínculos: limpa e recria as visitas de acompanhamento.
-      await tx.esporotricoseVisita.deleteMany({
+      // Reconciliação individual das visitas de acompanhamento: atualiza as
+      // existentes (preservando id e relatório), cria só as novas e nunca
+      // apaga uma visita por ter sido omitida no envio.
+      const visitasAtuais = await tx.esporotricoseVisita.findMany({
         where: { esporotricoseId: id },
+        select: { id: true },
       });
-      if (visitasValidas.length > 0) {
-        await tx.esporotricoseVisita.createMany({
-          data: visitasValidas.map((v) => ({
-            esporotricoseId: id,
-            data: v.data,
-            observacao: v.observacao,
-          })),
-        });
+      const idsDoCaso = new Set(visitasAtuais.map((v) => v.id));
+
+      // Id informado que não pertence a ESTE caso: recusa a edição inteira.
+      const idDeOutroCaso = idsEnviados.find((v) => !idsDoCaso.has(v));
+      if (idDeOutroCaso) {
+        throw Object.assign(
+          new Error("Visita informada não pertence a este registro."),
+          { status: 400 },
+        );
+      }
+
+      for (const v of visitasValidas) {
+        if (v.id) {
+          await tx.esporotricoseVisita.update({
+            where: { id: v.id },
+            data: { data: v.data, observacao: v.observacao },
+          });
+        } else {
+          await tx.esporotricoseVisita.create({
+            data: {
+              esporotricoseId: id,
+              data: v.data,
+              observacao: v.observacao,
+            },
+          });
+        }
       }
 
       // Retorno realizado pela Agenda: o agendamento pendente do animal é
@@ -212,6 +245,9 @@ export async function salvarEsporotricose(dados) {
     return { success: true, data: { id } };
   } catch (error) {
     if (error.status === 401 || error.status === 403) {
+      return { success: false, error: error.message };
+    }
+    if (error.status === 400) {
       return { success: false, error: error.message };
     }
     if (error.code === "P2003") {
