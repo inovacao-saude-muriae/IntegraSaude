@@ -17,7 +17,9 @@ import {
   RETORNO_ESPOROTRICOSE,
   agendarRetorno,
   concluirAgendamentoPorOrigem,
+  concluirRetorno,
 } from "./retornosCcz";
+import { dataDeCalendario, dataLocalDeInstante } from "@/lib/datas/diaLocal";
 import {
   dateParaYMD,
   ehRetornoFiscalizacao,
@@ -215,17 +217,36 @@ export async function salvarEsporotricose(dados) {
         data: dateParaYMD(dataVisita),
       });
 
-      // Agenda do CCZ: cada data de acompanhamento vira um agendamento de
+      // Agenda do CCZ: cada data de acompanhamento gera um agendamento de
       // retorno ligado a ESTA fiscalização (mesmo fluxo da Leishmaniose).
+      // Retorno ANTERIOR a hoje já aconteceu: é concluído, nunca reagendado —
+      // reagendar reabriria um agendamento já Realizado a cada salvamento.
+      const hoje = dataDeCalendario(dataLocalDeInstante(new Date())).getTime();
       for (const v of visitasValidas) {
-        await agendarRetorno(tx, {
-          animalId,
-          tipo: RETORNO_ESPOROTRICOSE,
-          data: dateParaYMD(v.data),
-          origemId: id,
-          veterinario: nomeResponsavel,
-          descricao: "Visita de acompanhamento de esporotricose",
-        });
+        // `v.data` é a meia-noite UTC do dia informado (coluna @db.Date): o
+        // dia é lido direto do ISO. `dateParaYMD` converteria o fuso de novo e
+        // devolveria o dia anterior.
+        const ymd = v.data.toISOString().slice(0, 10);
+        if (!ymd) continue;
+        if (v.data.getTime() < hoje) {
+          await concluirRetorno(tx, {
+            animalId,
+            tipo: RETORNO_ESPOROTRICOSE,
+            data: ymd,
+            origemId: id,
+            veterinario: nomeResponsavel,
+            descricao: "Visita de acompanhamento de esporotricose",
+          });
+        } else {
+          await agendarRetorno(tx, {
+            animalId,
+            tipo: RETORNO_ESPOROTRICOSE,
+            data: ymd,
+            origemId: id,
+            veterinario: nomeResponsavel,
+            descricao: "Visita de acompanhamento de esporotricose",
+          });
+        }
       }
     });
 

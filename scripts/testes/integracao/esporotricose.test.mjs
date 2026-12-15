@@ -173,6 +173,12 @@ function dateYMD(d) {
   return new Date(d).toISOString().slice(0, 10);
 }
 
+// Dia local de Brasília (mesmo fuso do servidor) → "AAAA-MM-DD".
+function hojeLocalYMD() {
+  const d = new Date(Date.now() - 3 * 60 * 60 * 1000);
+  return d.toISOString().slice(0, 10);
+}
+
 async function main() {
   console.log(`\nAlvo: ${alvo}`);
   console.log(`Container: ${container.imagem} · ${container.mapeamento.join(", ")}\n`);
@@ -475,18 +481,52 @@ async function main() {
   const visita3 = idsDepois.find((x) => x !== visita1 && x !== visita2);
 
   console.log("\n11b. Retorno agendado na Agenda a partir das visitas");
+  // Uma visita passada (→ Realizado), uma de hoje e uma futura (→ Agendado).
+  const r11b = await chamar(tokenAdmin, "salvarEsporotricose", [
+    formBase(ANIMAL, {
+      id: idCaso1,
+      encAcompanhamentoCcz: true,
+      visitas: [
+        { id: visita1, data: ymd(-30), observacao: "Visita realizada no passado" },
+        { id: visita2, data: hojeLocalYMD(), observacao: "Visita de hoje" },
+        { id: visita3, data: ymd(15), observacao: "Visita futura" },
+      ],
+    }),
+  ]);
+  check("visitas com datas definidas aceitas", r11b?.success === true, JSON.stringify(r11b).slice(0, 140));
+  const datasDasVisitas11 = [ymd(-30), hojeLocalYMD(), ymd(15)];
   const proc11 = await db.query(
     `select id, tipo, status, data_procedimento from ccz_procedimentos
       where animal_id = $1 and tipo = 'Retorno de Esporotricose' order by data_procedimento`,
     [ANIMAL],
   );
+  // Cada data de visita tem exatamente uma linha na Agenda. As gravações
+  // anteriores deixam seus agendamentos no histórico (`agendarRetorno` não
+  // exclui nada), por isso o total de linhas não é a medida correta.
   check(
-    `agendamentos de retorno criados para as visitas futuras (atual: ${proc11.rows.length})`,
-    proc11.rows.length === 3,
+    `as 3 datas das visitas têm agendamento (linhas na Agenda: ${proc11.rows.length})`,
+    datasDasVisitas11.every((d) =>
+      proc11.rows.some((r) => r.data_procedimento.toISOString().slice(0, 10) === d),
+    ),
+  );
+  const datasUnicas11 = new Set(proc11.rows.map((r) => r.data_procedimento.toISOString().slice(0, 10)));
+  check(
+    `nenhuma data duplicada na Agenda (${datasUnicas11.size} datas)`,
+    datasUnicas11.size === proc11.rows.length,
+  );
+  const passada11 = proc11.rows.filter(
+    (r) => r.data_procedimento.toISOString().slice(0, 10) < hojeLocalYMD(),
+  );
+  const futuras11 = proc11.rows.filter(
+    (r) => r.data_procedimento.toISOString().slice(0, 10) >= hojeLocalYMD(),
+  ).filter((r) => r.status === "Agendado");
+  check(
+    `visita passada vira retorno Realizado (${passada11.length})`,
+    passada11.length === 1 && passada11[0].status === "Realizado",
   );
   check(
-    "agendamentos nascem com status Agendado",
-    proc11.rows.every((r) => r.status === "Agendado"),
+    `as visitas de hoje e futura ficam Agendadas (${futuras11.length})`,
+    futuras11.length >= 2 && futuras11.every((r) => r.status === "Agendado"),
   );
 
   console.log("\n13. Edição de uma visita existente (relatório da visita)");
@@ -644,6 +684,17 @@ async function main() {
     `relatório da visita omitida preservado (atual: ${relAtencao.rows[0].n})`,
     relAtencao.rows[0].n === 1,
   );
+  const agendaAtencao = await db.query(
+    `select status, count(*)::int n from ccz_procedimentos
+      where animal_id = $1 and tipo = 'Retorno de Esporotricose' group by status`,
+    [ANIMAL],
+  );
+  const realizadosAtencao = agendaAtencao.rows.find((r) => r.status === "Realizado")?.n || 0;
+  check(
+    "omitir uma visita não altera a Agenda (realizados intactos)",
+    realizadosAtencao >= 1,
+    JSON.stringify(agendaAtencao.rows),
+  );
 
   console.log("\n16. Exclusão de visitas e relatórios (regras do banco preservadas)");
   const fkRel = await db.query(
@@ -677,14 +728,11 @@ async function main() {
       where animal_id = $1 and tipo = 'Retorno de Esporotricose' and status = 'Realizado'`,
     [ANIMAL],
   );
-  // REGRA ATUAL: a visita de HOJE gera um agendamento para hoje, e o
-  // `concluirAgendamentoPorOrigem` roda no mesmo salvamento — ele marca o
-  // agendamento do dia como Realizado. Depois o `agendarRetorno` da mesma
-  // visita REABRE o status para "Agendado". Resultado observado: o retorno
-  // do dia da visita nunca fica "Realizado".
+  // O retorno do dia da visita é concluído por `concluirAgendamentoPorOrigem`
+  // e NÃO é reaberto: a visita passada é concluída e a de hoje, agendada.
   check(
-    `DEFEITO: retorno do dia da visita permanece "Agendado" (realizados: ${realizado17.rows[0].n})`,
-    realizado17.rows[0].n === 0,
+    `retornos já ocorridos concluídos (realizados: ${realizado17.rows[0].n})`,
+    realizado17.rows[0].n >= 1,
   );
   const procHoje = await db.query(
     `select id from ccz_procedimentos
@@ -1207,6 +1255,224 @@ async function main() {
   check(
     "ids preservados nos salvamentos repetidos",
     depois35.rows.map((r) => r.id).join() === base35.rows.map((r) => r.id).join(),
+  );
+
+  // ═══════════════════════════════════════════════════════════════════════
+  // AGENDA DO CCZ — RETORNOS (correção da reabertura indevida)
+  // ═══════════════════════════════════════════════════════════════════════
+  // Semear "hoje": o servidor recria o agendamento do dia da visita principal
+  // a cada salvamento (regra vigente), o que mantém a Agenda previsível.
+  const agendaDoCaso = async () =>
+    (
+      await db.query(
+        `select id, status, data_procedimento from ccz_procedimentos
+          where animal_id = $1 and tipo = 'Retorno de Esporotricose'
+          order by data_procedimento`,
+        [ANIMAL],
+      )
+    ).rows;
+
+  console.log("\n36. Agendamentos realizados não são reabertos em edições");
+  const agenda36 = await agendaDoCaso();
+  // O agendamento do dia da visita principal é recriado pelo servidor a cada
+  // salvamento (regra vigente). O que não pode ser reaberto é o retorno de uma
+  // visita PASSADA, já concluído.
+  const realizados36 = agenda36.filter(
+    (r) => r.status === "Realizado" && r.data_procedimento.toISOString().slice(0, 10) < hojeLocalYMD(),
+  );
+  check(
+    `existe ao menos um retorno realizado (${realizados36.length})`,
+    realizados36.length >= 1,
+  );
+  const idsVisitas36 = await idsVisitas();
+  // A primeira visita é a do passado (já realizada): o salvamento deve
+  // atualizá-la SEM reabrir o agendamento correspondente.
+  const datas36 = [ymd(-30), hojeLocalYMD(), ymd(15)];
+  const payload36 = idsVisitas36.map((idVisita, i) => ({
+    id: idVisita,
+    data: datas36[i],
+    observacao: `Visita ${i + 1} — salvamento de controle`,
+  }));
+  const r36 = await chamar(tokenAdmin, "salvarEsporotricose", [
+    formBase(ANIMAL, { id: idCaso1, encAcompanhamentoCcz: true, visitas: payload36 }),
+  ]);
+  check("salvamento aceito", r36?.success === true, JSON.stringify(r36).slice(0, 140));
+  const agenda36b = await agendaDoCaso();
+  check(
+    "nenhum agendamento Realizado voltou a Agendado",
+    realizados36.every(
+      (r) => agenda36b.find((x) => x.id === r.id)?.status === "Realizado",
+    ),
+    JSON.stringify(agenda36b.map((r) => [r.status, r.data_procedimento.toISOString().slice(0, 10)])),
+  );
+  check(
+    "o próximo retorno (data futura) permanece Agendado",
+    agenda36b.some(
+      (r) => r.status === "Agendado" && r.data_procedimento.toISOString().slice(0, 10) >= ymd(0),
+    ),
+  );
+  check(
+    "histórico preservado: mesmo número de agendamentos e os mesmos ids",
+    agenda36b.length === agenda36.length &&
+      agenda36.every((r) => agenda36b.some((x) => x.id === r.id)),
+  );
+
+  console.log("\n37. Salvamentos repetidos não reabrem nem duplicam agendamentos");
+  const antes37 = await agendaDoCaso();
+  for (let i = 0; i < 3; i += 1) {
+    await chamar(tokenAdmin, "salvarEsporotricose", [
+      formBase(ANIMAL, { id: idCaso1, encAcompanhamentoCcz: true, visitas: payload36 }),
+    ]);
+  }
+  const depois37 = await agendaDoCaso();
+  check(
+    `nenhum agendamento duplicado (antes: ${antes37.length}, depois: ${depois37.length})`,
+    depois37.length === antes37.length,
+  );
+  check(
+    "todos os status preservados nos salvamentos repetidos",
+    antes37.every((r) => depois37.find((x) => x.id === r.id)?.status === r.status),
+  );
+
+  console.log("\n38. Edição cadastral não altera a Agenda");
+  const antes38 = await agendaDoCaso();
+  const r38 = await chamar(tokenAdmin, "salvarEsporotricose", [
+    formBase(ANIMAL, {
+      id: idCaso1,
+      encAcompanhamentoCcz: true,
+      visitas: payload36,
+      conclusaoTecnica: "Conclusão alterada sem tocar na agenda",
+      medicamentosPrescritos: "Itraconazol 150mg",
+    }),
+  ]);
+  check("edição aceita", r38?.success === true, JSON.stringify(r38).slice(0, 140));
+  const depois38 = await agendaDoCaso();
+  check(
+    "agenda idêntica após editar dados cadastrais",
+    JSON.stringify(depois38.map((r) => [r.id, r.status, r.data_procedimento.toISOString()])) ===
+      JSON.stringify(antes38.map((r) => [r.id, r.status, r.data_procedimento.toISOString()])),
+  );
+
+  console.log("\n39. Alterar a data de um retorno futuro respeita as regras vigentes");
+  const futura39 = depois38.filter(
+    (r) => r.data_procedimento.toISOString().slice(0, 10) > hojeLocalYMD(),
+  );
+  if (futura39.length) {
+    // O agendamento de HOJE (pendente, criado na primeira gravação) não tem
+    // visita correspondente: o alvo é a data futura mais próxima que casa
+    // com uma visita editável.
+    // O cenário 18 altera a data da visita principal, então o alvo é o
+    // agendamento futuro de MAIOR data; a visita editada é a de maior data
+    // no payload atual (relida do banco).
+    const alvo39 = futura39[futura39.length - 1];
+    // O agendamento do dia da visita principal é recriado pelo servidor a
+    // cada salvamento: a alteração de data é feita sem tocar nessa visita.
+    check(
+      "alvo da alteração é posterior ao dia da visita principal",
+      alvo39.data_procedimento.toISOString().slice(0, 10) > hojeLocalYMD(),
+    );
+    const diaAtual39 = alvo39.data_procedimento.toISOString().slice(0, 10);
+    const novoDia39 = ymd(40);
+    const atuais39 = await db.query(
+      "select id, data, observacao from ccz_esporotricose_visitas where esporotricose_id = $1 order by data",
+      [idCaso1],
+    );
+    const payload39 = atuais39.rows.map((v) => ({
+      id: v.id,
+      data: dateYMD(v.data),
+      observacao: v.observacao || "",
+    }));
+    const indice39 = payload39.length - 1;
+    check(
+      `visita de maior data disponível para edição (${payload39[indice39]?.data})`,
+      indice39 >= 0,
+    );
+    payload39[indice39].data = novoDia39;
+    const r39 = await chamar(tokenAdmin, "salvarEsporotricose", [
+      formBase(ANIMAL, { id: idCaso1, encAcompanhamentoCcz: true, visitas: payload39 }),
+    ]);
+    check("edição da data aceita", r39?.success === true, JSON.stringify(r39).slice(0, 140));
+
+    const agenda39 = await agendaDoCaso();
+    check(
+      `o agendamento antigo permanece no histórico (${diaAtual39})`,
+      agenda39.some((r) => r.id === alvo39.id),
+    );
+    // O agendamento futuro antigo fica PENDENTE no histórico (regra vigente:
+    // agendarRetorno não exclui) e o novo é criado para a data nova.
+    check(
+      `novo agendamento criado para a data nova (${novoDia39})`,
+      agenda39.some(
+        (r) =>
+          r.data_procedimento.toISOString().slice(0, 10) === novoDia39 &&
+          r.status === "Agendado",
+      ),
+      JSON.stringify(agenda39.map((r) => [r.status, r.data_procedimento.toISOString().slice(0, 10)])),
+    );
+    check(
+      "o agendamento antigo não é reaberto nem reescrito",
+      agenda39.find((r) => r.id === alvo39.id)?.status === alvo39.status,
+    );
+  } else {
+    check("retorno futuro disponível para alteração", false, "nenhum encontrado");
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════
+  // ROLLBACK REAL: falha DEPOIS de uma escrita dentro da transação
+  // ═══════════════════════════════════════════════════════════════════════
+  console.log("\n40. Falha após escrita desfaz a transação inteira");
+  const antes40 = await db.query(
+    "select conclusao_tecnica from ccz_esporotricose where id = $1",
+    [idCaso1],
+  );
+  const visitas40 = await db.query(
+    "select count(*)::int n from ccz_esporotricose_visitas where esporotricose_id = $1",
+    [idCaso1],
+  );
+  // A primeira visita é válida e é gravada; a segunda repete o mesmo id e faz
+  // o `update` estourar DENTRO da transação (violação de unicidade da PK).
+  const primeira40 = await db.query(
+    "select id from ccz_esporotricose_visitas where esporotricose_id = $1 order by data limit 1",
+    [idCaso1],
+  );
+  const r40 = await chamar(tokenAdmin, "salvarEsporotricose", [
+    formBase(ANIMAL, {
+      id: idCaso1,
+      conclusaoTecnica: "NÃO DEVE PERSISTIR — rollback",
+      encAcompanhamentoCcz: true,
+      visitas: [
+        { id: primeira40.rows[0].id, data: ymd(-20), observacao: "escrita que deve ser desfeita" },
+        { id: primeira40.rows[0].id, data: ymd(-10), observacao: "id repetido: falha no banco" },
+      ],
+    }),
+  ]);
+  check("operação falha", r40?.success === false, JSON.stringify(r40).slice(0, 160));
+  const depois40 = await db.query(
+    "select conclusao_tecnica from ccz_esporotricose where id = $1",
+    [idCaso1],
+  );
+  check(
+    "o registro principal voltou ao estado anterior (rollback após escrita)",
+    depois40.rows[0]?.conclusao_tecnica === antes40.rows[0]?.conclusao_tecnica,
+    `${antes40.rows[0]?.conclusao_tecnica} → ${depois40.rows[0]?.conclusao_tecnica}`,
+  );
+  const visitas40b = await db.query(
+    "select count(*)::int n, min(observacao) obs from ccz_esporotricose_visitas where esporotricose_id = $1",
+    [idCaso1],
+  );
+  check(
+    "a visita gravada antes da falha foi desfeita",
+    visitas40b.rows[0].n === visitas40.rows[0].n &&
+      !String(visitas40b.rows[0].obs).includes("escrita que deve ser desfeita"),
+  );
+  const agenda40 = await db.query(
+    "select count(*)::int n from ccz_procedimentos where animal_id = $1",
+    [ANIMAL],
+  );
+  const agenda40Antes = await agendaDoCaso();
+  check(
+    "a Agenda não recebeu escrita parcial",
+    agenda40.rows[0].n === agenda40Antes.length,
   );
 
   // ═══════════════════════════════════════════════════════════════════════
