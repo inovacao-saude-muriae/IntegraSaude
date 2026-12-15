@@ -146,14 +146,14 @@ async function main() {
   const db = new Client({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 5000 });
   await db.connect();
 
-  // Confirma as 62 migrações antes de qualquer escrita.
+  // Confirma as 63 migrações antes de qualquer escrita.
   const mig = await db.query(
     "select count(*)::int n from _prisma_migrations where finished_at is not null and rolled_back_at is null",
   );
   const pendentes = await db.query(
     "select count(*)::int n from _prisma_migrations where finished_at is null and rolled_back_at is null",
   );
-  check(`Migrações concluídas = 62 (atual: ${mig.rows[0].n})`, mig.rows[0].n === 62);
+  check(`Migrações concluídas = 63 (atual: ${mig.rows[0].n})`, mig.rows[0].n === 63);
   check(`Nenhuma migração pendente/falha (atual: ${pendentes.rows[0].n})`, pendentes.rows[0].n === 0);
 
   // ── Limpeza inicial: só os CPFs deste teste ────────────────────────────

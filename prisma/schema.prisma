@@ -497,7 +497,7 @@ model CadastroProcedimento {
   medicacaoPrescrita String?          @map("medicacao_prescrita")
   dataRetorno        DateTime?        @map("data_retorno") @db.Date
   createdAt          DateTime?        @default(now()) @map("created_at") @db.Timestamptz(6)
-  animal             Animal           @relation(fields: [animalId], references: [id], onDelete: Cascade)
+  animal             Animal           @relation(fields: [animalId], references: [id], onDelete: Restrict)
   termo              TermoInternacao?
 
   @@index([animalId], map: "idx_procedimento_animal")
@@ -515,7 +515,7 @@ model TermoInternacao {
   cidade          String               @default("Muriaé") @db.VarChar(100)
   createdAt       DateTime?            @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime?            @updatedAt @map("updated_at") @db.Timestamptz(6)
-  animal          Animal               @relation(fields: [animalId], references: [id], onDelete: Cascade)
+  animal          Animal               @relation(fields: [animalId], references: [id], onDelete: Restrict)
   procedimento    CadastroProcedimento @relation(fields: [procedimentoId], references: [id], onDelete: Cascade)
 
   @@index([animalId], map: "idx_termo_internacao_animal")
@@ -535,7 +535,7 @@ model DenunciaCaoAgressivo {
   pontoReferencia         String?   @map("ponto_referencia")
   descricaoCao            String    @map("descricao_cao")
   relato                  String
-  animalId                String?   @map("animal_id") @db.VarChar(50)
+  animalId                String    @map("animal_id") @db.VarChar(50)
   causouRisco             String?   @default("Não") @map("causou_risco") @db.VarChar(10)
   tipo                    String    @default("AGRESSIVO") @map("tipo") @db.VarChar(20)
   // Situação da denúncia: Ativa | Inativa. Independente do ARQUIVAMENTO
@@ -549,7 +549,7 @@ model DenunciaCaoAgressivo {
   motivoArquivamento      String?   @map("motivo_arquivamento")
   arquivadaEm             DateTime? @map("arquivada_em") @db.Timestamptz(6)
   arquivadaPor            String?   @map("arquivada_por") @db.VarChar(150)
-  animal                  Animal?   @relation(fields: [animalId], references: [id])
+  animal                  Animal    @relation(fields: [animalId], references: [id], onDelete: Restrict)
 
   @@map("ccz_denuncias")
 }
@@ -661,7 +661,7 @@ model Leishmaniose {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  animal       Animal                    @relation(fields: [animalId], references: [id], onDelete: Cascade)
+  animal       Animal                    @relation(fields: [animalId], references: [id], onDelete: Restrict)
   equipe       LeishmanioseEquipe[]
   veterinarios LeishmanioseVeterinario[]
 
@@ -798,7 +798,7 @@ model FiscalizacaoCcz {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  animal       Animal                       @relation(fields: [animalId], references: [id], onDelete: Cascade)
+  animal       Animal                       @relation(fields: [animalId], references: [id], onDelete: Restrict)
   equipe       FiscalizacaoCczEquipe[]
   veterinarios FiscalizacaoCczVeterinario[]
 
@@ -838,7 +838,7 @@ model FiscalizacaoCczVeterinario {
 
 model Esporotricose {
   id                        String                @id(map: "zoonoses_esporotricose_pkey") @db.VarChar(50)
-  animalId                  String?               @map("animal_id") @db.VarChar(50)
+  animalId                  String                @map("animal_id") @db.VarChar(50)
   dataVisita                DateTime              @default(dbgenerated("CURRENT_DATE")) @db.Date
   fiscalResponsavel         String?               @map("fiscal_responsavel") @db.VarChar(150)
   apresentaLesoes           String?               @default("Sim") @db.VarChar(10)
@@ -882,7 +882,7 @@ model Esporotricose {
   encerradoEm               DateTime?             @map("encerrado_em") @db.Timestamptz(6)
   incinerado                String?               @default("") @map("incinerado") @db.VarChar(20)
   dataIncineracao           DateTime?             @map("data_incineracao") @db.Timestamptz(6)
-  animal                    Animal?               @relation(fields: [animalId], references: [id])
+  animal                    Animal                @relation(fields: [animalId], references: [id], onDelete: Restrict)
   visitas                   EsporotricoseVisita[]
 
   @@map("ccz_esporotricose")
@@ -1342,7 +1342,7 @@ model FichaGrs {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  animal Animal @relation(fields: [animalId], references: [id], onDelete: Cascade)
+  animal Animal @relation(fields: [animalId], references: [id], onDelete: Restrict)
 
   @@index([animalId], map: "idx_ficha_grs_animal")
   @@index([dataInvestigacao], map: "idx_ficha_grs_data")

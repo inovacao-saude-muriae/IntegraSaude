@@ -197,7 +197,7 @@ async function main() {
   const pend = await db.query(
     "select count(*)::int n from _prisma_migrations where finished_at is null and rolled_back_at is null",
   );
-  check(`Migrações concluídas = 62 (atual: ${mig.rows[0].n})`, mig.rows[0].n === 62);
+  check(`Migrações concluídas = 63 (atual: ${mig.rows[0].n})`, mig.rows[0].n === 63);
   check(`Nenhuma migração pendente/falha (atual: ${pend.rows[0].n})`, pend.rows[0].n === 0);
 
   // ── Limpeza: somente os identificadores desta suíte ────────────────────
