@@ -1,0 +1,176 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# IntegraSaúde — integração contínua (validação, NÃO implantação)
+# ─────────────────────────────────────────────────────────────────────────
+# Roda em cada push e pull request para a branch principal.
+#
+# Não publica nada, não faz deploy e não usa banco permanente: o PostgreSQL
+# do job é um serviço descartável, criado e destruído a cada execução, com
+# credencial fictícia.
+#
+# O que este arquivo verifica (e o que ainda não verifica) está documentado em
+# docs/TESTES.md. Nenhuma verificação aqui é declarada como executada até rodar.
+# ═══════════════════════════════════════════════════════════════════════════
+
+name: Verificação
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# Uma execução nova cancela a anterior da mesma referência.
+concurrency:
+  group: verificacao-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # ── 1. Verificações rápidas: não precisam de banco ───────────────────────
+  rapido:
+    name: Verificações rápidas
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      # `npm ci` exige o lockfile e instala exatamente o que está nele.
+      - name: Instalar dependências (reproduzível)
+        run: npm ci
+
+      - name: ESLint
+        run: npx eslint .
+
+      - name: Prisma validate
+        run: npx prisma validate
+
+      - name: Testes unitários
+        run: npm test
+
+      - name: Diagnóstico de migrações
+        run: npm run test:integracao:diagnostico
+
+      - name: Proteção de migração
+        run: npm run test:integracao:negativos
+
+      - name: Artefatos sensíveis versionados
+        run: node scripts/verificarArtefatosSensiveis.mjs
+
+      - name: Build de produção
+        run: npm run build
+
+  # ── 2. Integração: banco descartável ─────────────────────────────────────
+  integracao:
+    name: Integração (banco descartável)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: integrasaude_test
+          POSTGRES_PASSWORD: integrasaude_test
+          POSTGRES_DB: integrasaude_test
+          TZ: Etc/UTC
+          PGTZ: Etc/UTC
+        ports:
+          - 5434:5432
+        options: >-
+          --health-cmd "pg_isready -U integrasaude_test -d integrasaude_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+
+    env:
+      # Credenciais fictícias. O job roda em máquina efêmera do GitHub.
+      DATABASE_URL: postgresql://integrasaude_test:integrasaude_test@127.0.0.1:5434/integrasaude_test
+      DIRECT_URL: postgresql://integrasaude_test:integrasaude_test@127.0.0.1:5434/integrasaude_test
+      JWT_SECRET: segredo-de-teste-com-mais-de-32-caracteres-nao-usar-em-producao
+      TZ: Etc/UTC
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Instalar dependências (reproduzível)
+        run: npm ci
+
+      - name: Gerar client do Prisma
+        run: npx prisma generate
+
+      # O `.env.test` local não é versionado (contém configuração de máquina).
+      # No CI ele é criado a partir do modelo público, com as credenciais
+      # fictícias do serviço postgres deste job.
+      - name: Preparar arquivo de ambiente de testes
+        run: cp .env.test.example .env.test
+
+      # A guarda de migração confere o container e o mapeamento de portas.
+      # No CI não há container Docker do projeto: a variável abaixo dispensa
+      # essa checagem, mantendo as checagens de URL e de identidade SQL.
+      - name: Aplicar migrações no banco descartável
+        env:
+          INTEGRASAUDE_SEM_CONTAINER: "1"
+        run: npm run test:integracao:preparar
+
+      - name: Suítes de integração
+        env:
+          INTEGRASAUDE_SEM_CONTAINER: "1"
+        run: |
+          npm run test:integracao:tutores
+          npm run test:integracao:animais
+          npm run test:integracao:integridade
+          npm run test:integracao:esporotricose
+
+  # ── 3. Segredos no conteúdo ───────────────────────────────────────────────
+  segredos:
+    name: Detecção de segredos
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # O gitleaks precisa do histórico para varrer commits antigos.
+          fetch-depth: 0
+
+      # Ação oficial do gitleaks, sem instalar nada no projeto.
+      # Só reporta o que encontrar no histórico versionado; não reescreve nada.
+      - name: gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # ── 3. Dependências: relatório, sem bloquear ─────────────────────────────
+  dependencias:
+    name: Auditoria de dependências
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      # Informativo: não reprova a execução. As vulnerabilidades conhecidas
+      # estão analisadas em docs/SEGURANCA.md e docs/RISCOS_E_PENDENCIAS.md.
+      # Bloquear agora impediria qualquer merge por dívida já registrada.
+      - name: npm audit (relatório)
+        continue-on-error: true
+        run: npm audit --audit-level=high

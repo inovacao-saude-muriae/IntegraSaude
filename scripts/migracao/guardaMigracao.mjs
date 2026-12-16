@@ -365,7 +365,16 @@ export async function exigirMigracaoAutorizada(env = process.env) {
 
   let container = null;
   if (definicao.container) {
-    container = await exigirContainer(definicao.container, definicao.imagem, definicao.porta);
+    // Na integração contínua o PostgreSQL é um serviço do próprio job, não um
+    // container Docker do projeto: não há o que inspecionar. A dispensa é
+    // EXPLÍCITA e não afeta as demais checagens (URLs e identidade SQL, que
+    // continuam obrigatórias). Localmente a variável não existe e o container
+    // é sempre conferido.
+    if (env.INTEGRASAUDE_SEM_CONTAINER === "1") {
+      container = null;
+    } else {
+      container = await exigirContainer(definicao.container, definicao.imagem, definicao.porta);
+    }
   }
 
   return { ambiente: definicao.nome, definicao, identidade, container };

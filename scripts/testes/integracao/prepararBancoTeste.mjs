@@ -29,10 +29,17 @@ async function principal() {
   // Etapa obrigatória: o alvo em localhost:5434 tem de ser o container de
   // testes (Docker). Sem isso, não há migração.
   try {
-    const container = exigirContainerDeTeste();
-    console.log(
-      `✔ Container de testes confirmado: ${container.imagem} · ${container.mapeamento.join(", ")}`,
-    );
+    if (process.env.INTEGRASAUDE_SEM_CONTAINER === "1") {
+      // Integração contínua: o PostgreSQL é um serviço do job, não um
+      // container Docker do projeto. Dispensa EXPLÍCITA; a identidade SQL
+      // logo abaixo continua obrigatória.
+      console.log("✔ Container dispensado (INTEGRASAUDE_SEM_CONTAINER=1)");
+    } else {
+      const container = exigirContainerDeTeste();
+      console.log(
+        `✔ Container de testes confirmado: ${container.imagem} · ${container.mapeamento.join(", ")}`,
+      );
+    }
   } catch (erro) {
     console.error(erro.message);
     process.exitCode = 1;
