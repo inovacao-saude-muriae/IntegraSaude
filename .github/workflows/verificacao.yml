@@ -223,6 +223,11 @@ jobs:
       - name: Aplicar migrações
         run: npm run test:integracao:preparar
 
+      # O Next lê .env, .env.local e .env.production — NÃO .env.test. Sem
+      # este arquivo o build falha por falta de DATABASE_URL e JWT_SECRET.
+      - name: Preparar .env para o build
+        run: cp .env.test .env
+
       - name: Build de produção
         run: npm run build
 
