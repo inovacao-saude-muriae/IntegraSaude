@@ -143,7 +143,89 @@ jobs:
       - name: Suítes de integração
         env:
           INTEGRASAUDE_SEM_CONTAINER: "1"
+        # Só a suíte de integridade é puramente de banco; as demais falam
+        # HTTP com o app e rodam no job seguinte, com o servidor de pé.
         run: |
+          npm run test:integracao:integridade
+
+  # ── 2b. Integração com SERVIDOR HTTP ────────────────────────────────────
+  # As suítes acima chamam as rotas e as Server Actions por HTTP
+  # (http://localhost:3100), então precisam do app compilado e em execução.
+  # Rodam num job separado porque o servidor precisa de `next start`, que só
+  # existe depois de `npm run build`.
+  integracao_http:
+    name: Integração (servidor HTTP)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: integrasaude_test
+          POSTGRES_PASSWORD: integrasaude_test
+          POSTGRES_DB: integrasaude_test
+          TZ: Etc/UTC
+          PGTZ: Etc/UTC
+        ports:
+          - 5434:5432
+        options: >-
+          --health-cmd "pg_isready -U integrasaude_test -d integrasaude_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+
+    env:
+      DATABASE_URL: postgresql://integrasaude_test:integrasaude_test@127.0.0.1:5434/integrasaude_test
+      DIRECT_URL: postgresql://integrasaude_test:integrasaude_test@127.0.0.1:5434/integrasaude_test
+      TZ: Etc/UTC
+      INTEGRASAUDE_SEM_CONTAINER: "1"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Instalar dependências (reproduzível)
+        run: npm ci
+
+      - name: Gerar client do Prisma
+        run: npx prisma generate
+
+      - name: Preparar arquivo de ambiente de testes
+        run: cp .env.test.example .env.test
+
+      - name: Gerar segredo de teste
+        run: |
+          cat > "$RUNNER_TEMP/segredo.cjs" <<'SCRIPT'
+          const fs = require('fs');
+          const s = require('crypto').randomBytes(32).toString('hex');
+          const linhas = fs.readFileSync('.env.test', 'utf8').split(/\r?\n/);
+          const saida = linhas.map((l) => (l.startsWith('JWT_SECRET=') ? 'JWT_SECRET=' + JSON.stringify(s) : l));
+          fs.writeFileSync('.env.test', saida.join('\n'));
+          SCRIPT
+          node "$RUNNER_TEMP/segredo.cjs"
+
+      - name: Aplicar migrações
+        run: npm run test:integracao:preparar
+
+      - name: Build de produção
+        run: npm run build
+
+      # Sobe o servidor, roda as suítes que falam HTTP e derruba o servidor no
+      # fim — mesmo que uma suíte falhe (trap).
+      - name: Suítes com servidor HTTP
+        run: |
+          npm run test:integracao:servidor &
+          SERVIDOR=$!
+          trap "kill $SERVIDOR 2>/dev/null || true" EXIT
+          for i in $(seq 1 60); do
+            if curl -sf -o /dev/null http://localhost:3100/login; then break; fi
+            sleep 2
+          done
           npm run test:integracao:tutores
           npm run test:integracao:animais
           npm run test:integracao:integridade

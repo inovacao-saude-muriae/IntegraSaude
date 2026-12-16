@@ -15,7 +15,7 @@
     "db:admin": "node scripts/provisionar-admin-inicial.mjs --gravar",
     "db:migrate": "echo \"Use npm run migracao:teste (ou migracao:desenvolvimento). Migração direta é recusada.\" && exit 1",
     "db:generate": "prisma generate",
-    "test": "node scripts/testes/lib-excel.mjs && node scripts/testes/lib-datas.mjs && node scripts/testes/limites-importacao.mjs && node scripts/viss-pacientes-importacao.mjs && node scripts/viss-ccz-ficha-fiscalizacao.mjs",
+    "test": "node scripts/testes/lib-excel.mjs && node scripts/testes/lib-datas.mjs && node scripts/testes/limites-importacao.mjs",
     "check": "node scripts/verificar.mjs",
     "check:completo": "node scripts/verificar.mjs --completo",
     "test:integracao:verificar": "node --env-file=.env.test scripts/testes/integracao/verificarAmbiente.mjs",
@@ -29,7 +29,8 @@
     "migracao:teste": "node --env-file=.env.test scripts/migracao/migrar.mjs --ambiente=teste",
     "migracao:desenvolvimento": "node scripts/migracao/migrar.mjs --ambiente=desenvolvimento",
     "test:integracao:negativos": "node --env-file=.env.test scripts/testes/integracao/protecaoMigracao.test.mjs",
-    "test:integracao:diagnostico": "node scripts/testes/integracao/diagnosticoMigracoes.test.mjs"
+    "test:integracao:diagnostico": "node scripts/testes/integracao/diagnosticoMigracoes.test.mjs",
+    "test:navegador": "node scripts/viss-pacientes-importacao.mjs && node scripts/viss-ccz-ficha-fiscalizacao.mjs"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.9.1",

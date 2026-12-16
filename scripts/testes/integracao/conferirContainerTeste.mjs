@@ -106,6 +106,14 @@ export function conferirContainer({ container = CONTAINER_TESTE } = {}) {
 
 /** Aborta o processo se o container de testes não for comprovado. */
 export function exigirContainerDeTeste() {
+  // Integração contínua: o PostgreSQL é um serviço do próprio job, não um
+  // container Docker do projeto. A dispensa é EXPLÍCITA (mesma variável usada
+  // pelo procedimento de migração) e não afeta a checagem de identidade SQL
+  // que cada suíte faz antes de escrever. Localmente a variável não existe e
+  // o container é sempre conferido.
+  if (process.env.INTEGRASAUDE_SEM_CONTAINER === "1") {
+    return { imagem: "serviço do job de CI", mapeamento: [], dispensado: true };
+  }
   const resultado = conferirContainer();
   if (!resultado.ok) {
     throw new Error(
