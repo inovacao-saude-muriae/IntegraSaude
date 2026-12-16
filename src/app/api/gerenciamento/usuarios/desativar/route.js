@@ -20,7 +20,7 @@ export async function PUT(request) {
     // limpeza de sessões na MESMA transação.
     const usuarioExistente = await prisma.$transaction(async (tx) => {
       const alvo = await validarAlteracaoGestor(tx, {
-        executorCpf: gestor.cpf,
+        executorCpf: gestor.id, // `users.id` é o identificador canônico; `cpf` é nulo em contas sem CPF
         alvoCpf: cpf,
         desativar: true,
       });

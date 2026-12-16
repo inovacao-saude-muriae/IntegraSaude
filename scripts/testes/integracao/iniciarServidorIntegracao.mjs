@@ -85,7 +85,10 @@ async function principal() {
   const porta = process.env.PORT || "3100";
   console.log(`\n▶ Iniciando servidor de integração em http://localhost:${porta} (production)\n`);
 
-  const filho = spawn("npx", ["next", "start", "--port", porta], {
+  // `node server.mjs`: o servidor carimba o IP do socket em `x-forwarded-for`
+  // e descarta o cabeçalho enviado pelo cliente (ver server.mjs). `next start`
+  // aceitaria o cabeçalho do cliente e o rate limit por IP seria forjável.
+  const filho = spawn(process.execPath, ["server.mjs"], {
     stdio: "inherit",
     shell: process.platform === "win32",
     env: {
@@ -93,6 +96,7 @@ async function principal() {
       NODE_ENV: "production",
       DATABASE_URL: process.env.DATABASE_URL,
       DIRECT_URL: process.env.DIRECT_URL || process.env.DATABASE_URL,
+      PORT: String(porta),
       JWT_SECRET: process.env.JWT_SECRET,
       INTEGRASAUDE_AMBIENTE_TESTE: "1",
     },

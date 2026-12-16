@@ -1,5 +1,6 @@
 "use server";
 
+import crypto from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import { cookies, headers } from "next/headers";
@@ -39,7 +40,13 @@ export async function loginAction(formData) {
   // Só o valor que o PROXY carimbou é aceito. Se ele não estiver presente
   // (requisição que não passou pelo proxy), o balde é "desconhecido" —
   // fail-closed: nunca usar o cabeçalho cru do cliente.
-  const ip = normalizarIp(cabecalhos.get("x-ip-resolvido")) || "desconhecido";
+  // `null` (não "desconhecido"): sem IP confiável não existe balde de IP. Usar
+  // um valor único para todos transformaria 40 falhas de QUALQUER origem num
+  // bloqueio coletivo de 15 minutos para todo mundo (negação de serviço
+  // trivial). Sem IP, valem só os baldes por CONTA, que continuam protegendo
+  // cada conta individualmente.
+  const ip = normalizarIp(cabecalhos.get("x-ip-resolvido")) || null;
+  const baldes = ip ? ["IP", "CONTA", "IP_CONTA"] : ["CONTA"];
 
   const loginInput = formData.get("cpf")?.trim(); // Pode ser CPF ou username
   const senha = formData.get("senha");
@@ -58,7 +65,7 @@ export async function loginAction(formData) {
 
   try {
     // Bloqueio ativo? Erro de banco aqui sobe e recusa o login (fail-closed).
-    for (const tipo of ["IP", "CONTA", "IP_CONTA"]) {
+    for (const tipo of baldes) {
       const dados = { ip, login: loginBalde };
       const { bloqueado, restanteMs } = await verificarBloqueio(tipo, dados);
       if (bloqueado) {
@@ -100,6 +107,12 @@ export async function loginAction(formData) {
     // Autorização é lida do banco a cada requisição (lib/permissions), então
     // revogar um vínculo vale imediatamente, sem esperar o token expirar.
     const token = await new SignJWT({
+      // `jti` único: sem ele o token é DETERMINÍSTICO dentro do mesmo segundo
+      // (mesmas claims + iat em segundos), e dois logins do mesmo usuário no
+      // mesmo segundo colidem em `session_token` (unique) — o segundo recebia
+      // "Erro interno ao tentar realizar login". Também permite revogar uma
+      // sessão específica sem tocar nas outras.
+      jti: crypto.randomUUID(),
       userId: user.id,
       nome: user.nome,
       cargo: user.cargo,
@@ -160,7 +173,10 @@ export async function loginAction(formData) {
  * chamador recusa a autenticação.
  */
 async function registrarFalhaEmTodosOsBaldes(dados) {
-  for (const tipo of ["IP", "CONTA", "IP_CONTA"]) {
+  // Sem IP confiável (`dados.ip` nulo) não há balde de IP nem de IP+conta: um
+  // balde único para todos seria bloqueio coletivo. Só a conta é contada.
+  const tipos = dados?.ip ? ["IP", "CONTA", "IP_CONTA"] : ["CONTA"];
+  for (const tipo of tipos) {
     await registrarFalha(tipo, dados);
   }
 }

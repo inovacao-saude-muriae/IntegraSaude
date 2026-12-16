@@ -5,7 +5,8 @@
  * (não desativar a si mesmo, não deixar o sistema sem gestor). Com a
  * arquitetura definitiva a pergunta certa é outra: **não deixar o sistema sem
  * ninguém capaz de administrar acessos**. Quem pode isso é quem tem a permissão
- * `acessos:editar` do módulo GESTAO — a mesma que esta rota exige.
+ * `usuarios:editar` do módulo GESTAO — exatamente a permissão que as rotas de
+ * desativação e de gravação de acessos exigem (`requirePermissaoGestao`).
  *
  * Regras (lançam GestorGuardError e nada é escrito):
  *  1. Ninguém desativa a si mesmo.
@@ -38,7 +39,7 @@ export function adminDeAcessos(acessos) {
   );
   return doModulo.some((a) =>
     permissoesEfetivas(a.modulo, a.perfil, a.permissoes, a.removidas).includes(
-      "acessos:editar",
+      "usuarios:editar",
     ),
   );
 }
@@ -73,7 +74,20 @@ export async function validarAlteracaoGestor(
     return null;
   }
 
-  if (alvo.id === executorCpf && desativar) {
+  // A conta é identificada por `id`. `executorCpf` chega como `user.cpf`, que
+  // é NULL em contas criadas sem CPF (provisionamento por login) — comparar
+  // `alvo.id === null` deixava o administrador desativar a PRÓPRIA conta.
+  // Resolve o executor pelo `id` primeiro e cai para o `cpf` (contas antigas).
+  const executorId = executorCpf
+    ? (
+        await tx.user.findFirst({
+          where: { OR: [{ id: String(executorCpf) }, { cpf: String(executorCpf) }] },
+          select: { id: true },
+        })
+      )?.id
+    : null;
+
+  if (executorId && alvo.id === executorId && desativar) {
     throw new GestorGuardError(MSG_AUTO_DESATIVAR);
   }
 

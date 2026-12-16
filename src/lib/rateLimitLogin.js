@@ -105,7 +105,10 @@ export async function registrarFalha(tipo, dados, agora = Date.now()) {
  * correto de um usuário legítimo não deve apagar o rastro de quem varre.
  */
 export async function limparAposSucesso({ ip, login }) {
-  const chaves = [chaveDoBalde("CONTA", { ip, login }), chaveDoBalde("IP_CONTA", { ip, login })];
+  // Sem IP confiável só existe o balde da conta (ver loginAction).
+  const chaves = ip
+    ? [chaveDoBalde("CONTA", { ip, login }), chaveDoBalde("IP_CONTA", { ip, login })]
+    : [chaveDoBalde("CONTA", { ip, login })];
   await prisma.tentativaLogin.deleteMany({ where: { chave: { in: chaves } } });
 }
 

@@ -106,9 +106,13 @@ async function entrar(page, login, senha) {
  * login correto, o que não é o que se quer provar aqui.
  */
 async function zerarBaldes(login) {
+  // O servidor descarta o `x-forwarded-for` do cliente e carimba o IP do
+  // socket (server.mjs), então os baldes de IP desta suíte são do próprio
+  // host de teste. Limpa os baldes da conta e os de IP do loopback.
   await db.query(
-    "delete from tentativas_login where chave = $1 or chave like $2 or chave like $3",
-    [`conta:${login}`, `ipconta:%|${login}`, "ip:10.9.%"],
+    `delete from tentativas_login
+      where chave = $1 or chave like $2 or chave = 'ip:127.0.0.1' or chave like 'ipconta:127.0.0.1|%'`,
+    [`conta:${login}`, `ipconta:%|${login}`],
   );
 }
 
@@ -220,9 +224,14 @@ async function principal() {
     await contexto.clearCookies();
     await contexto.setExtraHTTPHeaders({ "x-forwarded-for": novoIp() });
     await zerarBaldes(COMUM.login);
-    await entrar(page, COMUM.login, COMUM.senha);
+    const ondeParou = await entrar(page, COMUM.login, COMUM.senha);
+    const msgErro = await erroDeLogin(page);
     await page.goto(`${BASE}/ccz`, { waitUntil: "domcontentloaded" });
-    check("acesso ao CCZ com vínculo", !page.url().includes("/login"), page.url());
+    check(
+      "acesso ao CCZ com vínculo",
+      !page.url().includes("/login"),
+      `${page.url()} | parou em ${ondeParou} | erro: ${msgErro || "(nenhum)"}`,
+    );
 
     // Remove o vínculo com CCZ (equivale a retirar a permissão)
     await db.query("update user_acessos set ativo = false, atualizado_em = now() where user_cpf = $1", [
@@ -308,6 +317,12 @@ async function principal() {
     check("as outras sessões foram revogadas", sessoesDepois.rows[0].n === 1, String(sessoesDepois.rows[0].n));
 
     check("o outro dispositivo tinha sessão própria", Boolean(cookieOutro));
+    // Diagnóstico: a sessão do outro ainda existe no banco neste ponto?
+    const sessaoOutro = await db.query(
+      "select count(*)::int n from user_sessions where user_id = $1 and token = $2",
+      [ADMIN.login, cookieOutro?.value],
+    );
+    check("a sessão do outro dispositivo não existe mais", sessaoOutro.rows[0].n === 0, String(sessaoOutro.rows[0].n));
     // Requisição do próprio dispositivo, sem cache do cliente.
     const statusOutro = await outraPagina.evaluate(async () => {
       const r = await fetch("/ccz", { redirect: "follow", cache: "no-store" });
