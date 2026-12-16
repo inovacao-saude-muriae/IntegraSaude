@@ -49,6 +49,9 @@ jobs:
       - name: ESLint
         run: npx eslint .
 
+      - name: Gerar client do Prisma
+        run: npx prisma generate
+
       - name: Prisma validate
         run: npx prisma validate
 
