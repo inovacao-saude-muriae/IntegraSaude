@@ -91,8 +91,43 @@ Cada suíte que cria massa fictícia usa um **prefixo próprio** (ex.: `ANM-ZZ-F
 - Sidebar: **320 px** expandida e 76 px recolhida, via `--sidebar-width` / `--sidebar-collapsed-width` em `globals.css`; expansão só por clique, destaque da rota ativa preservado.
 - Telas de cadastro seguem o padrão único (um container, título interno, busca, "Adicionar novo", "Informações do Registro", listagem, filtros, ações de situação).
 
+## Comandos permitidos e proibidos (obrigatório)
+
+| Permitido | Proibido |
+|---|---|
+| `npm run migracao:teste [-- --seco]` | `npx prisma migrate deploy` (direto) |
+| `npm run migracao:desenvolvimento` | `npm run db:reset`, `prisma migrate reset` |
+| `npm run check` / `check:completo` | `prisma db push`, `npm run db:push` |
+| `npm run test:integracao:*` | `git reset --hard`, `git clean`, force push |
+| `npx prisma generate`, `npx prisma validate` | `npm audit fix --force` |
+| `npx eslint <caminho>` | `psql` direto nos bancos permanentes |
+| `npm run build` | Editar migração já aplicada |
+
+Migração só pelo procedimento protegido (`npm run migracao:*`). O comando
+`prisma migrate deploy` direto é **bloqueado de propósito** — ver
+`docs/BANCO_DE_DADOS.md`.
+
+## Referências obrigatórias
+
+Antes de alterar o projeto, leia:
+
+- `docs/BANCO_DE_DADOS.md` — ambientes, migrações, classificação de pendências.
+- `docs/SEGURANCA.md` — autenticação, autorização, entradas, dependências, LGPD.
+- `docs/TESTES.md` — comandos, regras e o que ainda falta.
+- `docs/DEFINITION_OF_DONE.md` — critérios de conclusão.
+- `docs/RISCOS_E_PENDENCIAS.md` — riscos abertos e resolvidos.
+- `docs/DECISOES.md` — decisões e o motivo delas.
+- `docs/BACKUP_E_RECUPERACAO.md` — contenção do banco, rotação de credenciais.
+
 ## Qualidade e entrega
 - **Execute testes das funcionalidades alteradas** (scripts `scripts/teste-*.mjs` / `viss-*.mjs` relevantes), `npx eslint` nos arquivos tocados e `npm run build` ao final. Mudança estrutural, de segurança ou de banco exige regressão mais ampla. Interface: valide em navegador real.
 - **Não afirme que testou o que não executou.** Informe o que foi e o que **não** foi testado, com os resultados reais. Falhas pré-existentes conhecidas estão em `ESTADO_ATUAL_DO_PROJETO.md`; não as esconda nem as atribua a você.
 - Ao concluir, **informe os arquivos modificados**, alterações de banco/migrações, validações e pendências, de forma breve.
 - Commits pequenos e focados; não misture refatoração alheia ao pedido.
+- **`npm run check` antes de commitar.** Ele roda ESLint, `prisma validate`,
+  testes unitários, diagnóstico de migrações, testes negativos da proteção e
+  verificação de artefatos sensíveis. `check:completo` inclui o build.
+  Qualquer falha encerra com código 1.
+- **Contagem de verificações não é cobertura.** Não use o total de `check()`
+  como indicador de qualidade, e não invente percentual de cobertura.
+- **Critérios completos em `docs/DEFINITION_OF_DONE.md`.**

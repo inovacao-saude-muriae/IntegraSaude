@@ -54,7 +54,7 @@ Estilo: CSS Modules por tela + `src/app/globals.css` (variáveis, ex.: `--sideba
 ```
 prisma/
   schema.prisma            modelos, enums (1362 linhas)
-  migrations/              48 migrações (+ migration_lock.toml)
+  migrations/              65 migrações (+ migration_lock.toml)
   bootstrapAdmin.js        regra ÚNICA do administrador inicial
   seed.js                  `npm run db:seed` (usa o bootstrap)
 prisma.config.js           datasource/seed do Prisma 7 (lê .env.local e .env)

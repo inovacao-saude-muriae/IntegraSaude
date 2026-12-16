@@ -48,10 +48,21 @@ Copie `.env.example` para `.env.local` (ou `.env`; `prisma.config.js` e os scrip
 ## 5. Migrações (instalação nova)
 ```bash
 npx prisma generate
-npx prisma migrate deploy
+npm run migracao:teste          # ambiente de testes (127.0.0.1:5434)
+npm run migracao:desenvolvimento # banco de desenvolvimento
 ```
-- `migrate deploy` aplica as 48 migrações em ordem e **não** apaga dados. É o comando correto em produção.
-- **Não use** `npm run db:reset` (`migrate reset --force`: apaga o banco) nem `npm run db:push` para instalar/atualizar. `db:migrate` (`migrate dev`) é só para desenvolvimento, ao criar nova migração.
+- O comando **autorizado** é `npm run migracao:*`. Ele passa pela guarda de
+  ambiente (`scripts/migracao/guardaMigracao.mjs`), confere o destino e só
+  então aplica. `npx prisma migrate deploy` **direto é bloqueado de propósito**
+  e falha sem sequer informar a porta do banco — ver `docs/BANCO_DE_DADOS.md`.
+- O procedimento aplica as **65 migrações** em ordem e **não** apaga dados.
+- Antes de aplicar, ele compara os diretórios de `prisma/migrations/` com o
+  histórico do banco e classifica cada migração (aplicada, pendente,
+  revertida, com falha, checksum divergente, arquivo ausente). Falha,
+  divergência ou arquivo ausente **bloqueiam** a aplicação.
+- `--seco` mostra o diagnóstico sem aplicar nada.
+- **Não use** `npm run db:reset` (apaga o banco) nem `npm run db:push`
+  (removidos). `db:migrate` falha de propósito: migração direta é recusada.
 - Em banco antigo com histórico divergente, a migração `20261109120000_baseline_alinhar_historico` já trata o alinhamento. Não reordene migrações.
 
 ## 6. Administrador inicial (bootstrap)

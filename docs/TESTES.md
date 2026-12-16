@@ -1,0 +1,62 @@
+# Testes e verificação automatizada
+
+## Comandos
+
+| Comando | O que roda | Precisa de banco? |
+|---|---|---|
+| `npm run check` | ESLint, `prisma validate`, testes unitários, diagnóstico de migrações, proteção de migração, artefatos sensíveis | não |
+| `npm run check:completo` | o acima + build de produção | não |
+| `npm test` | `lib-excel`, `lib-datas`, importação de pacientes, ficha de fiscalização | não |
+| `npm run test:integracao:verificar` | confere que o alvo é `127.0.0.1:5434/integrasaude_test` | sim |
+| `npm run test:integracao:preparar` | aplica as migrações no 5434 e valida estrutura | sim |
+| `npm run test:integracao:servidor` | sobe o servidor de integração em `localhost:3100` | sim |
+| `npm run test:integracao:tutores` | Pessoa Central e vínculo tutor | sim |
+| `npm run test:integracao:animais` | CCZ animais | sim |
+| `npm run test:integracao:integridade` | integridade de animais | sim |
+| `npm run test:integracao:esporotricose` | esporotricose e relatórios | sim |
+| `npm run test:integracao:negativos` | guarda de migração (não abre banco) | não |
+| `npm run test:integracao:diagnostico` | classificação de migrações (não abre banco) | não |
+
+`npm run check` encerra com código 1 em qualquer falha — é a barreira que
+impede commit de árvore quebrada.
+
+## Regras
+
+- **Não afirme que testou o que não executou.** Distinga verificações
+  executadas de configurações apenas preparadas.
+- **Contagem de verificações não é cobertura.** 414 verificações aprovadas não
+  significam 414 comportamentos cobertos, e a maior parte está concentrada no
+  CCZ.
+- **Teste que pula cenário não conta.** Se um cenário depende de estado criado
+  por outro, garanta a pré-condição explicitamente.
+- **Expectativa obsoleta não é defeito de código.** Quando a regra mudou por
+  migração aprovada, atualize a expectativa — e registre o motivo.
+- **Não altere teste para esconder defeito.** Se o código está errado, corrija o
+  código.
+- Dados de teste são **fictícios** e a suíte apaga o que criou.
+
+## Massa de teste
+
+Cada suíte usa um prefixo próprio (ex.: `ANM-ZZ-FISC-<sufixo>`) e, no início,
+remove apenas o resíduo de execuções anteriores com o mesmo prefixo.
+
+## Estado atual (2026-12-16)
+
+Executado e aprovado:
+
+- `npm run check` — ESLint 0 erros (3 avisos `react-hooks/exhaustive-deps`
+  pré-existentes), `prisma validate` válido, testes unitários OK, 40
+  verificações de diagnóstico, 18 de proteção, 0 artefatos sensíveis.
+- Suítes de integração no 5434: 414 OK / 0 falha
+  (integridade 77, tutores 42, animais 96, esporotricose 181, proteção 18).
+
+Não existe percentual de cobertura de código: Vitest e Playwright não estão
+instalados. Não invente esse número.
+
+## O que ainda falta
+
+- Testes de autenticação, sessão, revogação e RBAC por módulo.
+- Testes dos demais módulos (Regulação, Junta, Farmácia Judicial, Processos).
+- Integração contínua com banco descartável.
+- Verificação de segredos no conteúdo (o `verificarArtefatosSensiveis.mjs`
+  confere nomes de arquivo, não o conteúdo).

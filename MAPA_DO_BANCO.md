@@ -1,6 +1,6 @@
 # MAPA_DO_BANCO
 
-Mapa do PostgreSQL do IntegraSaúde. Fonte: `prisma/schema.prisma` (49 modelos, 6 enums) e `prisma/migrations/` (48 migrações). A seção §5 (PKs e FKs) foi **gerada a partir do `schema.prisma`**; as demais foram conferidas contra o schema e as migrações. O banco de desenvolvimento tem as mesmas 49 tabelas, mais `_prisma_migrations`.
+Mapa do PostgreSQL do IntegraSaúde. Fonte: `prisma/schema.prisma` (51 modelos, 6 enums) e `prisma/migrations/` (65 migrações). A seção §5 (PKs e FKs) foi **gerada a partir do `schema.prisma`**; as demais foram conferidas contra o schema e as migrações. O banco de desenvolvimento tem as mesmas 52 tabelas, mais `_prisma_migrations`.
 
 Banco: `integrasaude`. Fuso: colunas de data/hora em `timestamptz(6)`. Migrações são a fonte da verdade para instalação nova.
 
