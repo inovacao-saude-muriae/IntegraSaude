@@ -4,11 +4,15 @@ services:
     container_name: integrasaude_db
     restart: always
     environment:
-      POSTGRES_USER: admin
-      POSTGRES_PASSWORD: minhasenhalocal
-      POSTGRES_DB: integrasaude
+      # Sem valor literal: a senha vem do arquivo de ambiente, que não é
+      # versionado. Um valor padrão aqui voltaria a publicar a credencial.
+      POSTGRES_USER: ${POSTGRES_USER:?defina POSTGRES_USER no .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
+      POSTGRES_DB: ${POSTGRES_DB:-integrasaude}
     ports:
-      - "5433:5432"
+      # Só o loopback: o banco não é alcançável pela rede local. O mesmo
+      # padrão já é usado em docker-compose.test.yml (127.0.0.1:5434).
+      - "127.0.0.1:5433:5432"
     volumes:
       - integrasaude_data:/var/lib/postgresql/data
 

@@ -73,6 +73,9 @@ dbg-*
 *.sql.gz
 *.sql.zip
 *.dump
+# Script SQL de manutencao faz parte do codigo (ex.: separarUsuarios.sql).
+# O que nao se versiona e backup/dump, coberto pelas linhas acima.
+!scripts/banco/*.sql
 # Migrations do Prisma precisam ser versionadas (nao ignorar os .sql delas)
 !prisma/migrations/**/*.sql
 relatorios/
