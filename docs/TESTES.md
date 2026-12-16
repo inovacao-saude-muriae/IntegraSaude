@@ -17,6 +17,8 @@
 | `npm run test:integracao:negativos` | guarda de migração (não abre banco) | não |
 | `npm run test:integracao:diagnostico` | classificação de migrações (não abre banco) | não |
 | `node scripts/testes/limites-importacao.mjs` | limites de arquivo em importações | não |
+| `npm run test:integracao:autenticacao` | suíte de autenticação no navegador real (Playwright): login, primeiro acesso, logout, sessão revogada, vínculo retirado, redefinição de senha | sim |
+| `npm run test:integracao:rate-limit` | rate limit persistente: repetidas, simultâneas, reinício, multi-instância, desbloqueio, NAT, IP forjado, banco fora, limpeza | sim |
 
 `npm run check` encerra com código 1 em qualquer falha — é a barreira que
 impede commit de árvore quebrada.
@@ -50,9 +52,26 @@ Executado e aprovado:
   verificações de diagnóstico, 18 de proteção, 0 artefatos sensíveis.
 - Suítes de integração no 5434: 414 OK / 0 falha
   (integridade 77, tutores 42, animais 96, esporotricose 181, proteção 18).
+- `lib-rate-limit` 25 OK (regra pura: janela, bloqueio progressivo com teto,
+  normalização de IP, NAT, IP forjado, erro de banco não libera).
+- `test:integracao:rate-limit` 14 OK (persistência real no PostgreSQL).
+- `test:integracao:autenticacao` 24 OK (Playwright, Chromium).
 
-Não existe percentual de cobertura de código: Vitest e Playwright não estão
-instalados. Não invente esse número.
+Playwright está instalado **como devDependency, apenas para testes**: `npm
+test` não carrega navegador. Continua não existindo percentual de cobertura de
+código; não invente esse número.
+
+## Proteção do administrador inicial (testes)
+
+Provado por execução real no 5434 antes e depois da correção:
+
+1. `bootstrap:admin` com senha **forte** grava `primeiro_acesso = true` e um
+   registro `BOOTSTRAP` em `audit_logs` com `user_cpf = sistema:bootstrap-admin`.
+2. `DELETE /api/gerenciamento/usuarios/<cpf>/acessos?modulo=GESTAO` no único
+   administrador devolve **409** e o vínculo permanece ativo.
+3. `redefinir-senha-admin` com `--confirmar-banco=<nome>`: `primeiro_acesso`
+   volta a `true`, sessões anteriores apagadas, vínculos preservados, registro
+   `RECUPERACAO_SENHA` gravado, nenhuma senha em `audit_logs`.
 
 ## Integração contínua
 

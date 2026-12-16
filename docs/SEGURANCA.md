@@ -67,6 +67,25 @@ A Server Action só aceita o valor carimbado; sem ele, o balde é `desconhecido`
    passar pelo proxy teria o cabeçalho ignorado (fail-closed) — correto, mas
    significa que ele não é distinguível dos demais.
 
+### Administrador inicial e último administrador
+
+- **Provisionamento** (`npm run bootstrap:admin`): senha digitada oculta, com
+  confirmação; nunca vai para argv, histórico, log ou arquivo versionado; só o
+  hash bcrypt é gravado. `primeiro_acesso = true` **sempre** — a senha do
+  bootstrap é temporária, independentemente da força. A conta não abre nenhuma
+  funcionalidade protegida antes da troca (o proxy bloqueia em `/trocar-senha`).
+  Advisory lock impede execução concorrente e a conta existente não é recriada.
+- **Último administrador**: `validarRestouAdministrador` (src/lib/gestorGuard.js)
+  roda **dentro da transação** de gravação de acessos e avalia o estado
+  RESULTANTE — alterar perfil, remover permissão ou apagar o vínculo GESTAO
+  também podem tirar a capacidade administrativa. Trava as linhas de
+  `user_acessos` do módulo GESTAO (`FOR UPDATE`), serializando dois
+  administradores simultâneos. Recusa com 409 e nada é gravado.
+- **Auditoria de terminal**: operações feitas fora da interface usam
+  `registrarAuditoriaSistema` (`src/lib/audit.js`), que grava com
+  `user_cpf = sistema:<script>` e `user_login = null` — nunca inventa um
+  usuário executor. Senha, hash e token não entram nos detalhes.
+
 ## Autorização
 
 - A decisão é do **backend** (`requirePermissao`, `temPermissaoPura`,
