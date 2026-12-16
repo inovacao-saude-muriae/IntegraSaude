@@ -27,8 +27,12 @@ export class GestorGuardError extends Error {
   }
 }
 
-// O vínculo GESTAO do usuário permite editar acessos?
-function adminDeAcessos(acessos) {
+/**
+ * O vínculo GESTAO do usuário permite editar acessos?
+ * Exportada para que a gravação de acessos possa reavaliar o estado
+ * RESULTANTE da operação (perfil, permissões, remoções, vínculo removido).
+ */
+export function adminDeAcessos(acessos) {
   const doModulo = (acessos || []).filter(
     (a) => a.modulo === "GESTAO" && a.ativo !== false,
   );
@@ -89,4 +93,59 @@ export async function validarAlteracaoGestor(
   }
 
   return alvo;
+}
+
+/**
+ * Recusa a operação quando ela deixaria o sistema SEM ninguém capaz de
+ * administrar acessos. Diferente de `validarAlteracaoGestor`, olha o estado
+ * RESULTANTE: alterar perfil, remover permissão ou apagar o vínculo GESTAO
+ * também podem tirar a capacidade administrativa.
+ *
+ * DEVE ser chamada DENTRO da mesma transação da escrita (recebe `tx`), depois
+ * da trava das linhas de `user_acessos` do módulo GESTAO.
+ *
+ * @param tx          transação do Prisma
+ * @param {object} p
+ * @param {string} p.alvoCpf          conta que está sendo alterada
+ * @param {object} p.estadoResultante vínculos GESTAO do alvo APÓS a operação
+ *                                    (ausente/vazio = sem vínculo GESTAO)
+ */
+export async function validarRestouAdministrador(tx, { alvoCpf, estadoResultante }) {
+  const vinculos = await tx.$queryRaw`
+    SELECT a.id, a.user_cpf, a.perfil, a.permissoes, a.removidas, a.ativo, u.ativo AS user_ativo
+      FROM user_acessos a
+      JOIN users u ON u.id = a.user_cpf
+     WHERE a.modulo = 'GESTAO' AND a.ativo = true
+     FOR UPDATE OF a
+  `;
+
+  const alvo = await tx.user.findUnique({
+    where: { id: alvoCpf },
+    select: { id: true, ativo: true },
+  });
+  if (!alvo) throw new GestorGuardError("Usuário não encontrado", 404);
+
+  // O alvo continua administrando depois da operação?
+  const alvoAindaAdmin =
+    alvo.ativo === true &&
+    adminDeAcessos(
+      (estadoResultante || []).map((v) => ({
+        modulo: "GESTAO",
+        ativo: v.ativo !== false,
+        perfil: v.perfil,
+        permissoes: v.permissoes || [],
+        removidas: v.removidas || [],
+      })),
+    );
+
+  const outros = new Set(
+    vinculos
+      .filter((v) => v.user_cpf !== alvoCpf && v.user_ativo === true)
+      .filter((v) => adminDeAcessos([{ ...v, modulo: "GESTAO", ativo: v.ativo }]))
+      .map((v) => v.user_cpf),
+  );
+
+  if (!alvoAindaAdmin && outros.size === 0) {
+    throw new GestorGuardError(MSG_ULTIMO_ADMIN);
+  }
 }

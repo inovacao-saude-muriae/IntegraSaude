@@ -6,6 +6,7 @@ import {
   salvarAcessosUsuario,
 } from "@/lib/acessoService";
 import { prisma } from "@/lib/prisma";
+import { GestorGuardError } from "@/lib/gestorGuard";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // /api/gerenciamento/usuarios/[cpf]/acessos
@@ -27,6 +28,9 @@ export async function GET(request, context) {
     const dados = await listarAcessosUsuario(cpf);
     return NextResponse.json({ success: true, ...dados });
   } catch (error) {
+    if (error instanceof GestorGuardError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
     if (error instanceof AcessoErro) {
       return NextResponse.json({ error: error.message }, { status: error.status });
     }
@@ -67,6 +71,9 @@ export async function PUT(request, context) {
 
     return NextResponse.json({ success: true, message: "Acessos salvos.", ...resultado });
   } catch (error) {
+    if (error instanceof GestorGuardError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
     if (error instanceof AcessoErro) {
       return NextResponse.json({ error: error.message }, { status: error.status });
     }
@@ -119,6 +126,9 @@ export async function DELETE(request, context) {
 
     return NextResponse.json({ success: true, ...resultado });
   } catch (error) {
+    if (error instanceof GestorGuardError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
     if (error instanceof AcessoErro) {
       return NextResponse.json({ error: error.message }, { status: error.status });
     }

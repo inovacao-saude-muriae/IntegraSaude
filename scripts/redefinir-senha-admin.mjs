@@ -16,10 +16,19 @@ const GRAVAR = process.argv.includes("--gravar");
 const iLogin = process.argv.indexOf("--login");
 const LOGIN = iLogin > -1 ? process.argv[iLogin + 1] : "admin.sistema";
 
-const AMBIENTE_ESPERADO = "integrasaude";
-const env = (await prisma.$queryRawUnsafe(`SELECT current_database() db`))[0];
-if (env.db !== AMBIENTE_ESPERADO) {
-  console.error(`ABORTADO: banco "${env.db}" não é o ambiente autorizado.`);
+// ── Identificação EXPLÍCITA do banco de destino ────────────────────────────
+// O operador precisa dizer QUAL banco está alterando: --confirmar-banco=<nome>.
+// Assim não há recuperação acidental no banco errado, e o banco de teste
+// (integrasaude_test) pode ser exercitado com segurança.
+const argBanco = process.argv.find((a) => a.startsWith("--confirmar-banco="));
+const BANCO_CONFIRMADO = argBanco ? argBanco.slice("--confirmar-banco=".length) : "";
+const env = (await prisma.$queryRawUnsafe(`SELECT current_database() db, inet_server_addr()::text host, inet_server_port() porta`))[0];
+console.log(`Banco de destino: ${env.db} em ${env.host || "local"}:${env.porta}`);
+if (!BANCO_CONFIRMADO || BANCO_CONFIRMADO !== env.db) {
+  console.error(
+    `ABORTADO: confirme o banco de destino com --confirmar-banco=${env.db}\n` +
+    `   (informado: ${BANCO_CONFIRMADO || "nada"})`,
+  );
   await prisma.$disconnect();
   process.exit(1);
 }
@@ -56,7 +65,7 @@ if (!acessos) {
   process.exit(1);
 }
 
-const hash = await bcrypt.hash(senha, 12);
+const hash = await bcrypt.hash(senha, 10); // mesmo custo do login (src/app/actions/auth.js)
 const confere = await bcrypt.compare(senha, hash);
 if (!confere) {
   console.error("ABORTADO: hash gerado não confere com a senha informada.");
@@ -66,8 +75,8 @@ if (!confere) {
 
 console.log(`Conta: ${user.login} (${user.username}) — ativa`);
 console.log(`Vínculo: ${acessos.modulo}/${acessos.nivel}/${acessos.perfil}/${acessos.escopo} — ${acessos.p} permissões`);
-console.log("Hash: bcrypt custo 12, verificado antes de gravar");
-console.log("primeiro_acesso: false (conta de bootstrap com credencial individual)");
+console.log("Hash: bcrypt custo 10, verificado antes de gravar");
+console.log("primeiro_acesso: true (a senha de recuperação é TEMPORÁRIA: troca obrigatória no próximo acesso)");
 
 if (!GRAVAR) {
   console.log("\nSimulação — nada foi gravado. Rode com --gravar para aplicar.");
@@ -78,12 +87,39 @@ if (!GRAVAR) {
 try {
   await prisma.$transaction(async (tx) => {
     await tx.$executeRawUnsafe(
-      `UPDATE users SET senha_hash=$1, primeiro_acesso=false, updated_at=now() WHERE id=$2`,
+      // primeiro_acesso = true: a senha de recuperação é TEMPORÁRIA, mesmo
+      // que seja forte. Quem a definiu é quem executou o script, não o dono
+      // da conta.
+      `UPDATE users SET senha_hash=$1, primeiro_acesso=true, updated_at=now() WHERE id=$2`,
       hash, user.id,
     );
+    // Sessões anteriores revogadas: o cookie copiado antes para de valer.
     await tx.$executeRawUnsafe(`DELETE FROM user_sessions WHERE user_id=$1`, user.id);
+    // Auditoria persistente, na MESMA transação. Origem = terminal: não há
+    // usuário executor e nenhum é inventado. Sem senha, hash ou token.
+    await tx.auditLog.create({
+      data: {
+        userCpf: "sistema:redefinir-senha-admin",
+        userLogin: null,
+        userNome: "Operação de terminal (redefinir-senha-admin)",
+        acao: "RECUPERACAO_SENHA",
+        modulo: "GESTAO",
+        entidade: "Usuario",
+        entidadeId: user.id,
+        descricao: "Senha redefinida pelo terminal; sessões anteriores revogadas; troca obrigatória no próximo acesso.",
+        detalhes: {
+          origem: "terminal",
+          script: "redefinir-senha-admin",
+          banco: env.db,
+          sessoesRevogadas: true,
+          primeiroAcesso: true,
+          vinculosPreservados: true,
+        },
+        ip: null,
+      },
+    });
   }, { timeout: 60000 });
-  console.log("\nSenha redefinida. Sessões encerradas. Conta, vínculos e auditoria preservados.");
+  console.log("\nSenha redefinida (temporária). Sessões encerradas. Conta, vínculos e permissões preservados. Auditoria gravada.");
 } catch (e) {
   console.error("ROLLBACK — nada foi gravado:", e.message);
   await prisma.$disconnect();

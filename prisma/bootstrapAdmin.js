@@ -17,10 +17,8 @@
 //   • não duplica a conta (chave = CPF);
 //   • cria o vínculo RBAC GESTAO/ADMIN/ADMINISTRADOR/TODOS com o pacote de
 //     permissões do catálogo (`permissoesPadrao`);
-//   • primeiro_acesso = false apenas quando a senha configurada é individual
-//     e atende à política do sistema; caso contrário mantém a troca
-//     obrigatória (fail-closed). A dispensa é do ESTADO da conta, nunca de
-//     exceção por nome ou CPF no frontend.
+//   • primeiro_acesso = true SEMPRE: a senha do provisionamento é temporária,
+//     independentemente da força. A conta não usa nada antes de trocá-la.
 //
 // Este módulo é PURO quanto a configuração: não lê process.env. Quem chama
 // passa as credenciais.
@@ -201,7 +199,11 @@ export async function provisionarAdministradorInicial({ prisma, cfg, simular = f
     tipoConta: "TECNICA",
     nome: cfg.nome,
     cargo: CARGO_PADRAO,
-    primeiroAcesso: !cfg.senhaSegura, // senha individual e segura → entra direto no Início
+    // TROCA SEMPRE OBRIGATÓRIA. A senha do provisionamento é TEMPORÁRIA por
+    // definição: quem a conhece é quem executou o comando (ou o arquivo de
+    // ambiente). Dispensar a troca por "senha forte" deixaria uma credencial
+    // conhecida-fora-da-pessoa valendo indefinidamente.
+    primeiroAcesso: true,
     vinculos: vinculos.map((v) => ({
       modulo: v.modulo,
       nivel: v.nivel,
@@ -249,6 +251,29 @@ export async function provisionarAdministradorInicial({ prisma, cfg, simular = f
         },
       });
     }
+
+    // Auditoria PERSISTENTE, na MESMA transação: ou a conta e o registro
+    // existem juntos, ou nada é gravado. Origem = terminal (sem sessão), sem
+    // inventar executor e sem senha, hash ou token nos detalhes.
+    await tx.auditLog.create({
+      data: {
+        userCpf: "sistema:bootstrap-admin",
+        userLogin: null,
+        userNome: "Operação de terminal (bootstrap-admin)",
+        acao: "BOOTSTRAP",
+        modulo: "GESTAO",
+        entidade: "Usuario",
+        entidadeId: cfg.login,
+        descricao: "Administrador inicial criado pelo provisionamento de terminal.",
+        detalhes: {
+          origem: "terminal",
+          script: "bootstrap-admin",
+          modulos: MODULOS_DO_ADMIN_INICIAL.slice(),
+          primeiroAcesso: true,
+        },
+        ip: null,
+      },
+    });
   }, { timeout: 60000 });
 
   return { acao: "criado", detalhes: plano };

@@ -73,8 +73,11 @@ async function criarConta({ login, nome, senha, primeiroAcesso, modulos }) {
   );
   for (const modulo of modulos) {
     await db.query(
+      // Reativa no conflito: o cenário 6 desativa o vínculo de CCZ de propósito
+      // e o estado não pode vazar para a próxima execução da suíte.
       `insert into user_acessos (user_cpf, modulo, nivel, perfil, escopo, ativo, permissoes, servicos, removidas, created_at)
-       values ($1, $2, 'OPERADOR', 'OPERADOR', 'TODOS', true, '{}', '{}', '{}', now())`,
+       values ($1, $2, 'OPERADOR', 'OPERADOR', 'TODOS', true, '{}', '{}', '{}', now())
+       on conflict (user_cpf, modulo) do update set ativo = true, atualizado_em = now()`,
       [login, modulo],
     );
   }

@@ -9,6 +9,7 @@ import {
   validarConfiguracao,
 } from "@/lib/permissoesCatalogo";
 import { obterContextoEfetivo } from "@/lib/permissions";
+import { validarRestouAdministrador } from "@/lib/gestorGuard";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // SERVIÇO DE ACESSO — grava e lê a configuração de um usuário por módulo
@@ -315,6 +316,23 @@ export async function salvarAcessosUsuario({ cpf, vinculos, executor, motivo }) 
 
   // 5. Gravação.
   await prisma.$transaction(async (tx) => {
+    // ANTES de gravar: a operação deixaria o sistema sem ninguém capaz de
+    // administrar acessos? Vale para alterar perfil, remover permissão e
+    // apagar o vínculo GESTAO — não só para desativar a conta. A guarda trava
+    // as linhas do módulo GESTAO, então dois administradores agindo ao mesmo
+    // tempo são serializados e o segundo reavalia o estado já gravado.
+    const resultantesGestao = desejados
+      .filter((v) => v.modulo === "GESTAO")
+      .map((v) => ({
+        ativo: v.ativo !== false,
+        perfil: v.perfil,
+        permissoes: v.permissoes || [],
+        removidas: v.removidas || [],
+      }));
+    await validarRestouAdministrador(tx, {
+      alvoCpf: cpfLimpo,
+      estadoResultante: resultantesGestao,
+    });
     // Remove vínculos de módulos que saíram da configuração. A chave única é
     // (user_cpf, modulo) — por isso apaga pela chave primária, que não depende
     // dos outros campos.

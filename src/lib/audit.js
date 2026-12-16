@@ -151,3 +151,63 @@ export async function registrarAuditoria({
     return false;
   }
 }
+
+/**
+ * Auditoria de operação feita FORA da interface (terminal, script, rotina).
+ *
+ * Não há sessão: não existe usuário executor, e inventar um seria mentir no
+ * registro. O campo `user_cpf` (NOT NULL) recebe o marcador do ORIGEM da
+ * operação — `sistema:<nome do script>` —, e `user_login`/`user_nome` deixam
+ * claro que não houve usuário autenticado. A conta AFETADA vai em
+ * `entidade_id`, e a origem em `detalhes.origem`.
+ *
+ * Nunca lança: a auditoria não pode derrubar a operação auditada.
+ *
+ * @param {object} p
+ * @param {object} p.prisma    cliente Prisma já conectado (ou transação `tx`)
+ * @param {string} p.origem    identificador do script (ex.: "bootstrap-admin")
+ * @param {string} p.acao      BOOTSTRAP | RECUPERACAO_SENHA | ALTERACAO_ADMIN ...
+ * @param {string} p.modulo    módulo de negócio (GESTAO no provisionamento)
+ * @param {string} p.entidade  entidade afetada (ex.: "Usuario")
+ * @param {string} p.entidadeId conta afetada
+ * @param {string} [p.descricao]
+ * @param {object} [p.detalhes] NUNCA deve conter senha, hash ou token
+ * @returns {Promise<boolean>} true se gravou
+ */
+export async function registrarAuditoriaSistema({
+  prisma,
+  origem,
+  acao,
+  modulo = "GESTAO",
+  entidade,
+  entidadeId,
+  descricao,
+  detalhes,
+} = {}) {
+  try {
+    if (!prisma || !origem || !acao || !entidade || !entidadeId) return false;
+    const marca = `sistema:${String(origem).slice(0, 40)}`;
+    await prisma.auditLog.create({
+      data: {
+        userCpf: truncar(marca, 50),
+        userLogin: null,
+        userNome: truncar(`Operação de terminal (${origem})`, 150),
+        acao: truncar(acao, 30),
+        modulo: truncar(modulo, 40),
+        entidade: truncar(entidade, 60),
+        entidadeId: truncar(entidadeId, 100),
+        descricao: truncar(descricao, 500),
+        detalhes: sanitizarDetalhes({
+          ...(detalhes || {}),
+          origem: "terminal",
+          script: origem,
+        }),
+        ip: null,
+      },
+    });
+    return true;
+  } catch (error) {
+    console.error("[audit] Falha ao registrar auditoria de sistema:", error?.message || error);
+    return false;
+  }
+}
