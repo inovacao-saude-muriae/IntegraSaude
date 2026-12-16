@@ -23,6 +23,7 @@ import fs from "node:fs";
 import { Client } from "pg";
 import { SignJWT } from "jose";
 import { exigirAmbienteDeTeste } from "./guardaAmbienteTeste.mjs";
+import { migracoesLocais } from "./contagemMigracoes.mjs";
 import { exigirContainerDeTeste } from "./conferirContainerTeste.mjs";
 
 // ── Guardas (antes de qualquer conexão) ────────────────────────────────────
@@ -201,7 +202,10 @@ async function main() {
   const pend = await db.query(
     "select count(*)::int n from _prisma_migrations where finished_at is null and rolled_back_at is null",
   );
-  check(`Migrações concluídas = 63 (atual: ${mig.rows[0].n})`, mig.rows[0].n === 63);
+  check(
+    `Migrações concluídas = ${migracoesLocais()} arquivos locais (atual: ${mig.rows[0].n})`,
+    mig.rows[0].n === migracoesLocais(),
+  );
   check(`Nenhuma migração pendente/falha (atual: ${pend.rows[0].n})`, pend.rows[0].n === 0);
 
   // ── Limpeza: somente os identificadores desta suíte ────────────────────
@@ -364,12 +368,9 @@ async function main() {
   );
   const mapaObrig = Object.fromEntries(obrig.rows.map((r) => [r.column_name, r.is_nullable]));
   check("id é NOT NULL no banco", mapaObrig.id === "NO");
-  // DIVERGÊNCIA registrada: o schema Prisma declara `animalId String` (obrigatório),
-  // mas a coluna real é NULLABLE. A obrigatoriedade vem só da Server Action.
-  check(
-    "DIVERGÊNCIA: animal_id é NULLABLE no banco (schema declara obrigatório)",
-    mapaObrig.animal_id === "YES",
-  );
+  // D3 resolvido: a migração 20261215120000 tornou a coluna obrigatória,
+  // alinhando banco e schema (`animalId String`).
+  check("animal_id é NOT NULL no banco", mapaObrig.animal_id === "NO");
   check("dataVisita é NOT NULL no banco", mapaObrig.dataVisita === "NO");
   check("encerrado tem default false", c1.rows[0]?.encerrado === false);
 
@@ -733,7 +734,7 @@ async function main() {
     `select c.confdeltype from pg_constraint c
       where c.conname = 'ccz_esporotricose_visitas_esporotricose_id_fkey'`,
   );
-  check("relatório → visita é ON DELETE CASCADE no banco", fkRel.rows[0]?.confdeltype === "c");
+  check("relatório → visita é ON DELETE RESTRICT no banco", fkRel.rows[0]?.confdeltype === "r");
   check("visita → caso é ON DELETE CASCADE no banco", fkVis.rows[0]?.confdeltype === "c");
   // A exclusão por SQL direto continua em cascata; o que muda é que a
   // aplicação NÃO apaga mais visitas em salvarEsporotricose. A visita com
@@ -1145,9 +1146,11 @@ async function main() {
       "select count(*)::int n from ccz_esporotricose_visitas where esporotricose_id = $1",
       [idCaso1],
     );
+    // Com ON DELETE RESTRICT, o banco recusa a exclusão direta da visita que
+    // tem relatório (SQLSTATE 23001) e nada é apagado em cascata.
     check(
-      "a exclusão direta da visita com relatório apaga o relatório em cascata (motivo do bloqueio)",
-      erro33 === null && vDepois33.rows[0].n === vAntes33.rows[0].n - 1,
+      "a exclusão direta da visita com relatório é RECUSADA pelo banco (RESTRICT)",
+      erro33 !== null && erro33.code === "23001" && vDepois33.rows[0].n === vAntes33.rows[0].n,
     );
     // Recompõe a visita e o relatório para os cenários seguintes.
     const r33 = await chamar(tokenAdmin, "salvarEsporotricose", [
@@ -1192,6 +1195,23 @@ async function main() {
   }
 
   console.log("\n34. Ids de visita de outro caso e ids inválidos/duplicados");
+  // O cenário 23 substituiu as visitas do caso 2 por uma data impossível e o
+  // deixou sem visita. Recria uma visita própria para o cenário poder provar
+  // que um id de outro caso é recusado — sem isso, as verificações abaixo
+  // eram puladas em silêncio.
+  const temVisita34 = await db.query(
+    "select count(*)::int n from ccz_esporotricose_visitas where esporotricose_id = $1",
+    [idCaso2],
+  );
+  if (temVisita34.rows[0].n === 0) {
+    await chamar(tokenAdmin, "salvarEsporotricose", [
+      formBase(ANIMAL_2, {
+        id: idCaso2,
+        encAcompanhamentoCcz: true,
+        visitas: [{ data: ymd(45), observacao: "visita do caso 2" }],
+      }),
+    ]);
+  }
   const visitaDoCaso2 = await db.query(
     "select id from ccz_esporotricose_visitas where esporotricose_id = $1 limit 1",
     [idCaso2],

@@ -163,11 +163,13 @@ export async function salvarEsporotricose(dados) {
     }
 
     await prisma.$transaction(async (tx) => {
-      // Upsert do registro principal
+      // Upsert do registro principal. Na criação o animal é escrito
+      // explicitamente: `animalId` é NOT NULL no banco e a edição não pode
+      // alterá-lo (o vínculo do caso é imutável).
       await tx.esporotricose.upsert({
         where: { id },
         update: dadosEsporo,
-        create: { id, ...dadosEsporo },
+        create: { id, ...dadosEsporo, animalId },
       });
 
       // Reconciliação individual das visitas de acompanhamento: atualiza as
@@ -245,6 +247,7 @@ export async function salvarEsporotricose(dados) {
         }
       }
 
+      const diasRemovidos = new Set();
       const idsRemovidos = new Set(remocoes.map((v) => v.id));
       const removidas = visitasAtuais.filter((v) => idsRemovidos.has(v.id));
 
@@ -267,6 +270,11 @@ export async function salvarEsporotricose(dados) {
       }
 
       for (const v of removidas) {
+        // O dia da visita deixa de existir no acompanhamento: o agendamento
+        // daquele dia (mesmo animal e mesmo tipo) é identificado AQUI, antes
+        // da exclusão, e desativado depois da remarcação — sem tocar em
+        // outros acompanhamentos nem em outros tipos de atendimento.
+        diasRemovidos.add(v.data.toISOString().slice(0, 10));
         await tx.esporotricoseVisita.delete({ where: { id: v.id } });
       }
 
@@ -297,6 +305,29 @@ export async function salvarEsporotricose(dados) {
           where: { id: p.id },
           data: { status: "Cancelado" },
         });
+      }
+
+      // 1b) Visita removida: o agendamento pendente daquele dia não fica
+      //     pendente por um acompanhamento que não existe mais. Status
+      //     existente ("Cancelado"), histórico preservado, nada excluído.
+      if (diasRemovidos.size) {
+        for (const ymd of diasRemovidos) {
+          const doDia = await tx.cadastroProcedimento.findMany({
+            where: {
+              animalId,
+              tipo: RETORNO_ESPOROTRICOSE,
+              status: "Agendado",
+              dataProcedimento: ymdParaDateUTC(ymd),
+            },
+            select: { id: true },
+          });
+          for (const p of doDia) {
+            await tx.cadastroProcedimento.update({
+              where: { id: p.id },
+              data: { status: "Cancelado" },
+            });
+          }
+        }
       }
 
       // 2) Retorno realizado: o agendamento pendente do dia da visita principal

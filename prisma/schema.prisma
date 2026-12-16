@@ -535,7 +535,9 @@ model DenunciaCaoAgressivo {
   pontoReferencia         String?   @map("ponto_referencia")
   descricaoCao            String    @map("descricao_cao")
   relato                  String
-  animalId                String    @map("animal_id") @db.VarChar(50)
+  // Opcional: a denúncia pode ser registrada sem o animal identificado e o
+  // vínculo pode ser feito depois. Com vínculo, RESTRICT protege o histórico.
+  animalId                String?   @map("animal_id") @db.VarChar(50)
   causouRisco             String?   @default("Não") @map("causou_risco") @db.VarChar(10)
   tipo                    String    @default("AGRESSIVO") @map("tipo") @db.VarChar(20)
   // Situação da denúncia: Ativa | Inativa. Independente do ARQUIVAMENTO
@@ -549,7 +551,7 @@ model DenunciaCaoAgressivo {
   motivoArquivamento      String?   @map("motivo_arquivamento")
   arquivadaEm             DateTime? @map("arquivada_em") @db.Timestamptz(6)
   arquivadaPor            String?   @map("arquivada_por") @db.VarChar(150)
-  animal                  Animal    @relation(fields: [animalId], references: [id], onDelete: Restrict)
+  animal                  Animal?   @relation(fields: [animalId], references: [id], onDelete: Restrict)
 
   @@map("ccz_denuncias")
 }
@@ -939,7 +941,9 @@ model EsporotricoseRelatorio {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  visita EsporotricoseVisita @relation(fields: [visitaId], references: [id], onDelete: Cascade)
+  // RESTRICT: excluir uma visita com relatório falha no banco. A remoção de
+  // visita pela aplicação já recusa esse caso antes de qualquer escrita.
+  visita EsporotricoseVisita @relation(fields: [visitaId], references: [id], onDelete: Restrict)
 
   @@index([visitaId], map: "idx_relatorio_visita")
   @@map("ccz_esporotricose_relatorios")

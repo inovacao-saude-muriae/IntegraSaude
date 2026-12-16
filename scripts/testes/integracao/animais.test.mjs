@@ -32,6 +32,7 @@ import fs from "node:fs";
 import { Client } from "pg";
 import { SignJWT } from "jose";
 import { exigirAmbienteDeTeste } from "./guardaAmbienteTeste.mjs";
+import { migracoesLocais } from "./contagemMigracoes.mjs";
 import { exigirContainerDeTeste } from "./conferirContainerTeste.mjs";
 
 // ── Guardas (antes de qualquer conexão) ────────────────────────────────────
@@ -197,7 +198,10 @@ async function main() {
   const pend = await db.query(
     "select count(*)::int n from _prisma_migrations where finished_at is null and rolled_back_at is null",
   );
-  check(`Migrações concluídas = 63 (atual: ${mig.rows[0].n})`, mig.rows[0].n === 63);
+  check(
+    `Migrações concluídas = ${migracoesLocais()} arquivos locais (atual: ${mig.rows[0].n})`,
+    mig.rows[0].n === migracoesLocais(),
+  );
   check(`Nenhuma migração pendente/falha (atual: ${pend.rows[0].n})`, pend.rows[0].n === 0);
 
   // ── Limpeza: somente os identificadores desta suíte ────────────────────
