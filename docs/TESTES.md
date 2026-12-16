@@ -87,6 +87,25 @@ ao GitHub Actions a partir desta máquina). Quatro jobs: verificações rápidas
 integração com `postgres:18-alpine` efêmero, detecção de segredos (gitleaks) e
 auditoria de dependências informativa. Nenhum deploy.
 
+## Pendência de CI (2026-12-16)
+
+O run `49902049447` (commit `4b19ed3`) fechou com **3 de 5 jobs aprovados**
+(`Verificações rápidas`, `Detecção de segredos`, `Auditoria de dependências`).
+Os dois jobs de integração pararam em **`Initialize containers`**, antes de
+qualquer código rodar:
+
+```
+docker pull postgres:18-alpine
+Error response from daemon: authentication required - incorrect username or password
+```
+
+O run imediatamente anterior (`49862024147`) aprovou os cinco jobs com a mesma
+configuração, e o repositório/organização **não tem segredo de registro
+Docker**. Quatro reprocessamentos seguidos falharam no mesmo ponto: é
+indisponibilidade do Docker Hub, não defeito do projeto. As mesmas suítes foram
+executadas localmente e aprovadas (seção acima). Nova tentativa de reprocessar
+os jobs pendentes fica em aberto.
+
 ## O que ainda falta
 
 - Testes de autenticação, sessão, revogação e RBAC por módulo.
