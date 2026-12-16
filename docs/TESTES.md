@@ -55,7 +55,8 @@ Executado e aprovado:
 - `lib-rate-limit` 25 OK (regra pura: janela, bloqueio progressivo com teto,
   normalização de IP, NAT, IP forjado, erro de banco não libera).
 - `test:integracao:rate-limit` 14 OK (persistência real no PostgreSQL).
-- `test:integracao:autenticacao` 24 OK (Playwright, Chromium).
+- `test:integracao:autenticacao` 25 OK (Playwright, Chromium), estável em três
+  execuções seguidas.
 
 Playwright está instalado **como devDependency, apenas para testes**: `npm
 test` não carrega navegador. Continua não existindo percentual de cobertura de
@@ -72,6 +73,12 @@ Provado por execução real no 5434 antes e depois da correção:
 3. `redefinir-senha-admin` com `--confirmar-banco=<nome>`: `primeiro_acesso`
    volta a `true`, sessões anteriores apagadas, vínculos preservados, registro
    `RECUPERACAO_SENHA` gravado, nenhuma senha em `audit_logs`.
+4. Último administrador: desativar a própria conta, rebaixar o perfil, remover
+   as permissões de gestão e dois `DELETE` simultâneos do vínculo GESTAO
+   devolvem **409** e o vínculo permanece; com outro administrador ativo a
+   remoção é permitida (**200**).
+5. IP não forjável: com o servidor sem proxy declarado, o `x-forwarded-for`
+   enviado pelo cliente é descartado e nenhum balde é criado com o IP forjado.
 
 ## Integração contínua
 

@@ -67,6 +67,29 @@ A Server Action só aceita o valor carimbado; sem ele, o balde é `desconhecido`
    passar pelo proxy teria o cabeçalho ignorado (fail-closed) — correto, mas
    significa que ele não é distinguível dos demais.
 
+### IP do cliente: quem não pode ser forjado
+
+O Next preenche `x-forwarded-for` com o endereço do socket **apenas quando o
+cliente não envia esse cabeçalho** (`??=` em `next/dist/server/base-server.js`).
+Um cliente que manda o próprio `x-forwarded-for` escolheria o próprio IP e o
+rate limit por IP seria decorativo.
+
+Por isso a aplicação sobe por `server.mjs` (`npm start` e o servidor de
+integração), a única camada que vê o socket:
+
+- **sem `TRUSTED_PROXIES`**, ou conexão que não vem do proxy declarado: o
+  cabeçalho do cliente é descartado e substituído pelo endereço da conexão;
+  `x-real-ip` e `x-ip-resolvido` são sempre removidos do cliente;
+- **conexão vinda do proxy declarado**: a cadeia encaminhada é mantida e o
+  endereço do socket é **anexado ao final**, para que `ipDoCliente` descarte
+  esse salto em vez de tratá-lo como cliente.
+
+`next start` direto não faz isso — é requisito operacional usar `npm start`.
+
+**Sem IP confiável não existe balde de IP.** O rate limit continua valendo
+pelos baldes de conta, mas 40 falhas de qualquer origem não podem bloquear o
+login de todo mundo (negação de serviço trivial).
+
 ### Administrador inicial e último administrador
 
 - **Provisionamento** (`npm run bootstrap:admin`): senha digitada oculta, com
