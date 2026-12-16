@@ -30,7 +30,8 @@
     "migracao:desenvolvimento": "node scripts/migracao/migrar.mjs --ambiente=desenvolvimento",
     "test:integracao:negativos": "node scripts/testes/integracao/protecaoMigracao.test.mjs",
     "test:integracao:diagnostico": "node scripts/testes/integracao/diagnosticoMigracoes.test.mjs",
-    "test:navegador": "node scripts/viss-pacientes-importacao.mjs && node scripts/viss-ccz-ficha-fiscalizacao.mjs"
+    "test:navegador": "node scripts/viss-pacientes-importacao.mjs && node scripts/viss-ccz-ficha-fiscalizacao.mjs",
+    "bootstrap:admin": "node scripts/bootstrap-admin.mjs"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.9.1",
