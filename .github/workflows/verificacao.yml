@@ -64,6 +64,17 @@ jobs:
       - name: Artefatos sensíveis versionados
         run: node scripts/verificarArtefatosSensiveis.mjs
 
+      # O build importa prisma.js, que exige um JWT_SECRET com 32+ caracteres.
+      # O segredo é gerado aqui (nunca fixo no repositório) e não é impresso.
+      - name: Gerar segredo para o build
+        run: |
+          cat > "$RUNNER_TEMP/segredo.cjs" <<'SCRIPT'
+          const fs = require('fs');
+          const s = require('crypto').randomBytes(32).toString('hex');
+          fs.writeFileSync('.env', 'JWT_SECRET=' + JSON.stringify(s) + '\n' + 'DATABASE_URL=' + JSON.stringify('postgresql://integrasaude_test:integrasaude_test@127.0.0.1:5434/integrasaude_test') + '\n');
+          SCRIPT
+          node "$RUNNER_TEMP/segredo.cjs"
+
       - name: Build de produção
         run: npm run build
 
