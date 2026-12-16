@@ -88,3 +88,10 @@ start.log
 # Prints e imagens de teste de layout na raiz do projeto
 /*.png
 /*.jpg
+
+# Backups de dados nunca são versionados (histórico do Git é preservado; o
+# arquivo sai do índice com `git rm --cached`, não do histórico).
+backup-*.csv
+backup-*.sql
+backup-*.json
+backup-*.xlsx
