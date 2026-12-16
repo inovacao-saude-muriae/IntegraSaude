@@ -94,7 +94,6 @@ jobs:
       # Credenciais fictícias. O job roda em máquina efêmera do GitHub.
       DATABASE_URL: postgresql://integrasaude_test:integrasaude_test@127.0.0.1:5434/integrasaude_test
       DIRECT_URL: postgresql://integrasaude_test:integrasaude_test@127.0.0.1:5434/integrasaude_test
-      JWT_SECRET: segredo-de-teste-com-mais-de-32-caracteres-nao-usar-em-producao
       TZ: Etc/UTC
 
     steps:
@@ -116,6 +115,22 @@ jobs:
       # fictícias do serviço postgres deste job.
       - name: Preparar arquivo de ambiente de testes
         run: cp .env.test.example .env.test
+
+      # Segredo de teste gerado AQUI, a cada execução: 64 caracteres hex de
+      # `crypto.randomBytes`. Não é fixo no repositório — o detector de
+      # segredos não tem o que acusar, e o valor não se repete entre execuções.
+      # O valor vai para o arquivo de ambiente; o passo não imprime nada.
+      - name: Gerar segredo de teste
+        # Script em arquivo (não em -e) para não brigar com o escape do YAML.
+        run: |
+          cat > "$RUNNER_TEMP/segredo.cjs" <<'SCRIPT'
+          const fs = require('fs');
+          const s = require('crypto').randomBytes(32).toString('hex');
+          const linhas = fs.readFileSync('.env.test', 'utf8').split(/\r?\n/);
+          const saida = linhas.map((l) => (l.startsWith('JWT_SECRET=') ? 'JWT_SECRET=' + JSON.stringify(s) : l));
+          fs.writeFileSync('.env.test', saida.join('\n'));
+          SCRIPT
+          node "$RUNNER_TEMP/segredo.cjs"
 
       # A guarda de migração confere o container e o mapeamento de portas.
       # No CI não há container Docker do projeto: a variável abaixo dispensa

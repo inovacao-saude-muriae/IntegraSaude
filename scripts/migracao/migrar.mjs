@@ -124,16 +124,29 @@ async function principal() {
   // 6. Diagnóstico: compara os arquivos locais com o histórico registrado.
   //    A versão anterior só lia `finished_at IS NULL` (migrações com FALHA) e
   //    por isso reportava "nada a aplicar" mesmo com arquivos por aplicar.
+  //
+  //    Banco SEM histórico (a tabela `_prisma_migrations` ainda não existe) é
+  //    o caso legítimo do banco vazio — o de integração contínua, por exemplo.
+  //    Ele não é erro: significa que TODAS as migrações locais estão pendentes.
+  //    Só um banco que tem a tabela e responde com outro erro é bloqueado.
   const { Client } = await import("pg");
   const cliente = new Client({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 5000 });
   let diagnostico;
   try {
     await cliente.connect();
-    const r = await cliente.query(
-      "select migration_name, checksum, started_at, finished_at, rolled_back_at, logs from _prisma_migrations",
-    );
+    const existe = await cliente.query("select to_regclass('public._prisma_migrations') as tabela");
+    const historico = existe.rows[0]?.tabela
+      ? (
+          await cliente.query(
+            "select migration_name, checksum, started_at, finished_at, rolled_back_at, logs from _prisma_migrations",
+          )
+        ).rows
+      : [];
+    if (!existe.rows[0]?.tabela) {
+      console.log("  • Banco sem histórico de migrações: todas as migrações locais serão aplicadas");
+    }
     const { locais, semArquivo } = lerMigracoesLocais();
-    diagnostico = diagnosticar({ locais, semArquivo, historico: r.rows });
+    diagnostico = diagnosticar({ locais, semArquivo, historico });
   } catch (erro) {
     falhar(`\n⛔ Não foi possível diagnosticar as migrações: ${erro.message}\n`);
     return;

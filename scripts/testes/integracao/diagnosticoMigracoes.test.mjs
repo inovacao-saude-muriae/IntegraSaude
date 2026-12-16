@@ -211,6 +211,37 @@ console.log("\n13. Descrição legível");
   check("distingue pendentes de falhas", texto.includes("Pendentes") && texto.includes("Com falha"));
 }
 
+// ═══════════════════════════════════════════════════════════════════════════
+// REGRESSÃO — BANCO VAZIO (instalação nova)
+// ─────────────────────────────────────────────────────────────────────────
+// Defeito real: o job de integração contínua falhou com
+//   ⛔ Não foi possível diagnosticar as migrações:
+//      relation "_prisma_migrations" does not exist
+// porque o diagnóstico consultava a tabela sem conferir se ela existe.
+// Banco vazio é o caso LEGÍTIMO de instalação nova: todas as migrações
+// locais estão pendentes e a aplicação deve ser liberada.
+// ═══════════════════════════════════════════════════════════════════════════
+
+console.log("\nBanco vazio (instalação nova)");
+{
+  // `locais` (Map) e `semArquivo` já vêm do escopo do arquivo.
+  const total = locais.size;
+
+  // Histórico vazio é o que o banco sem `_prisma_migrations` produz.
+  const d = diagnosticar({ locais, semArquivo, historico: [] });
+
+  check("banco vazio: todas as locais ficam pendentes", d.pendentes.length === total, `(${d.pendentes.length} de ${total})`);
+  check("banco vazio: nenhuma é considerada aplicada", d.aplicadas.length === 0);
+  check("banco vazio: nenhuma falha", d.falhas.length === 0);
+  check("banco vazio: nenhum divergente", d.divergentes.length === 0);
+  check("banco vazio: nenhum ausente", d.ausentes.length === 0);
+  check("banco vazio: aplicação é liberada", podeAplicar(d) === true);
+  check("banco vazio: a contagem não é zero", total > 0);
+
+  const texto = descreverDiagnostico(d);
+  check("banco vazio: a descrição menciona pendentes", /pendente/i.test(texto));
+}
+
 console.log(`\n${ok} OK / ${falhou} FALHA`);
 if (falhou) {
   console.log(`Falhas: ${falhas.join(" | ")}`);

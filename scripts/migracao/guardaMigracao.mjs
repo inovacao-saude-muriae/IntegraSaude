@@ -50,6 +50,12 @@ export const PORTA_TESTE = "5434";
 export const PORTA_INTERNA_TESTE = "5432";
 /** Porta do container de HOMOLOGAÇÃO — nunca alvo de migração. */
 export const PORTA_HOMOLOGACAO = "5435";
+/**
+ * Porta do banco DESCARTÁVEL de validação: container criado para uma única
+ * verificação e removido em seguida. Existe para provar que as migrações
+ * aplicam num banco VAZIO — sem usar a 5434 (testes) nem a 5433 (dev).
+ */
+export const PORTA_DESCARTAVEL = "5448";
 
 /**
  * Ambientes de migração conhecidos.
@@ -71,6 +77,19 @@ export const AMBIENTES = {
     portaInterna: PORTA_INTERNA_TESTE,
     permanente: false,
     arquivoEnv: ".env.test",
+  },
+  descartavel: {
+    nome: "descartavel",
+    host: "127.0.0.1",
+    porta: PORTA_DESCARTAVEL,
+    banco: "integrasaude_descartavel",
+    usuarioMigracao: "integrasaude_test",
+    fuso: "Etc/UTC",
+    container: "integrasaude-descartavel",
+    imagem: "postgres:18",
+    portaInterna: PORTA_INTERNA_TESTE,
+    permanente: false,
+    arquivoEnv: ".env.descartavel",
   },
   desenvolvimento: {
     nome: "desenvolvimento",
