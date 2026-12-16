@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { jwtVerify } from "jose";
 import { exigenciaDeModulo } from "@/lib/mapaRotasModulos";
 import { contextoDeModulos, sessaoViva } from "@/lib/contextoProxy";
+import { ipDoCliente, proxiesConfiaveis } from "@/lib/rateLimitRegra";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // PROXY — PROTEÇÃO DE ENTRADA
@@ -61,17 +62,60 @@ function irParaLogin(request, pathname, extra = {}) {
   return NextResponse.redirect(loginUrl);
 }
 
+/**
+ * Carimba o IP já resolvido num cabeçalho que o cliente NÃO controla.
+ *
+ * A Server Action não recebe o endereço do socket, e `x-real-ip`/
+ * `x-forwarded-for` chegam como o cliente quiser. Quem resolve o IP de
+ * verdade é este ponto único (com a lista de proxies confiáveis), e o login
+ * passa a ler `x-ip-resolvido` — que é sempre reescrito aqui, nunca herdado.
+ */
+function comIpResolvido(request, response) {
+  // Sem TRUSTED_PROXIES configurado, NÃO existe IP confiável: o proxy não
+  // recebe o endereço do socket e todo cabeçalho de IP vem do cliente. Nesse
+  // caso o balde é "desconhecido" (fail-closed) — a proteção por conta e por
+  // IP+conta continua valendo, e ninguém escapa inventando um IP.
+  //
+  // Com TRUSTED_PROXIES declarado, o operador AFIRMA que toda entrada passa
+  // pelo proxy e que o proxy reescreve o cabeçalho de IP — é a única fonte
+  // possível, já que o proxy não recebe o endereço do socket. Declarar o
+  // proxy errado é o que quebra a proteção; por isso o requisito está
+  // documentado em docs/SEGURANCA.md e no .env.example.
+  const confiaveis = proxiesConfiaveis();
+  const ip = confiaveis.length
+    ? ipDoCliente({
+        cabecalhos: {
+          "x-forwarded-for": request.headers.get("x-forwarded-for") || undefined,
+          "x-real-ip": request.headers.get("x-real-ip") || undefined,
+        },
+        ipDaConexao: confiaveis[0],
+        proxiesConfiaveis: confiaveis,
+      })
+    : null;
+  const headers = new Headers(request.headers);
+  // Sobrescreve o PRÓPRIO x-forwarded-for: é o cabeçalho que o Next repassa às
+  // Server Actions. Assim o valor que o cliente mandou é descartado e a action
+  // lê o IP resolvido aqui. `x-real-ip` também é reescrito pelo mesmo motivo.
+  if (ip) {
+    headers.set("x-forwarded-for", ip);
+    headers.set("x-real-ip", ip);
+  }
+  headers.set("x-ip-resolvido", ip || "desconhecido");
+  return NextResponse.next({ request: { headers } });
+}
+
 export async function proxy(request) {
   const token = request.cookies.get("session_token")?.value;
   const { pathname } = request.nextUrl;
 
   // ── 1. Públicas: seguem sem intervenção ────────────────────────────────
-  if (ehPublica(pathname)) return NextResponse.next();
+  // (o IP resolvido é carimbado mesmo assim: o login é uma rota pública)
+  if (ehPublica(pathname)) return comIpResolvido(request, request);
 
   // A API não é autorizada pelo proxy: cada rota decide com as próprias
   // guardas (requirePermissao). O bloqueio do primeiro acesso na API é feito
   // por essas guardas (ver lib/auth), não aqui.
-  if (pathname.startsWith("/api")) return NextResponse.next();
+  if (pathname.startsWith("/api")) return comIpResolvido(request, request);
 
   // ── 2. Sem token → login (páginas) / 401 (API) ─────────────────────────
   // (O matcher não exclui /api; a liberação é feita aqui para que o proxy não

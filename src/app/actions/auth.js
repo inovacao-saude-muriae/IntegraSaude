@@ -7,129 +7,63 @@ import { SignJWT } from "jose";
 import { registrarAuditoria } from "@/lib/audit";
 import { normalizarLogin } from "@/lib/loginUsuario";
 import {
+  normalizarIp,
+  verificarBloqueio,
+  registrarFalha,
+  limparAposSucesso,
+  limparExpirados,
+  mensagemBloqueio,
+} from "@/lib/rateLimitLogin";
+import {
   carregarSessao,
   opcoesCookieSessao,
   SESSION_COOKIE,
   SESSION_DURATION_MS,
 } from "@/lib/auth";
 
-// Sistema de rate limiting in-memory
-const loginAttempts = new Map();
-
-// Limpa tentativas antigas a cada 5 minutos
-setInterval(() => {
-  const now = Date.now();
-  const fiveMinutesAgo = now - 5 * 60 * 1000;
-  
-  for (const [key, data] of loginAttempts.entries()) {
-    if (data.firstAttempt < fiveMinutesAgo && !data.blocked) {
-      loginAttempts.delete(key);
-    }
-    if (data.blocked && data.blockUntil < now) {
-      loginAttempts.delete(key);
-    }
-  }
-}, 5 * 60 * 1000);
-
-async function getClientIP() {
-  const headersList = await headers();
-  const forwarded = headersList.get("x-forwarded-for");
-  const realIP = headersList.get("x-real-ip");
-  
-  if (forwarded) return forwarded.split(",")[0].trim();
-  if (realIP) return realIP;
-  return "127.0.0.1";
-}
-
-function checkRateLimit(ip) {
-  const now = Date.now();
-  const oneMinute = 60 * 1000;
-  
-  const data = loginAttempts.get(ip) || {
-    count: 0,
-    firstAttempt: now,
-    blocked: false,
-    blockUntil: 0,
-    failedAttempts: 0,
-  };
-  
-  // Verifica bloqueio
-  if (data.blocked && data.blockUntil > now) {
-    const minutesRemaining = Math.ceil((data.blockUntil - now) / 60000);
-    return {
-      allowed: false,
-      reason: `Muitas tentativas falhas. Tente novamente em ${minutesRemaining} minuto${minutesRemaining > 1 ? 's' : ''}.`,
-    };
-  } else if (data.blocked && data.blockUntil <= now) {
-    loginAttempts.delete(ip);
-    return { allowed: true };
-  }
-  
-  // Verifica janela de tempo
-  if (now - data.firstAttempt > oneMinute) {
-    data.count = 0;
-    data.firstAttempt = now;
-  }
-  
-  // Limite: 5 tentativas por minuto
-  if (data.count >= 5) {
-    const secondsRemaining = Math.ceil((data.firstAttempt + oneMinute - now) / 1000);
-    return {
-      allowed: false,
-      reason: `Muitas tentativas. Aguarde ${secondsRemaining} segundo${secondsRemaining > 1 ? 's' : ''} antes de tentar novamente.`,
-    };
-  }
-  
-  return { allowed: true };
-}
-
-function recordAttempt(ip, success) {
-  const now = Date.now();
-  
-  if (success) {
-    loginAttempts.delete(ip);
-    return;
-  }
-  
-  const data = loginAttempts.get(ip) || {
-    count: 0,
-    firstAttempt: now,
-    blocked: false,
-    blockUntil: 0,
-    failedAttempts: 0,
-  };
-  
-  data.count += 1;
-  data.failedAttempts = (data.failedAttempts || 0) + 1;
-  
-  // Bloqueia após 10 tentativas consecutivas (30 minutos)
-  if (data.failedAttempts >= 10) {
-    data.blocked = true;
-    data.blockUntil = now + 30 * 60 * 1000;
-  }
-  
-  loginAttempts.set(ip, data);
-}
+// Rate limit PERSISTENTE (src/lib/rateLimitLogin.js). Antes era um Map na
+// memória do processo: zerava a cada reinício e não valia entre instâncias.
+// Agora o contador vive no PostgreSQL e a decisão é a mesma para todas elas.
 
 export async function loginAction(formData) {
-  const ip = await getClientIP();
-  
-  // Verifica rate limit
-  const rateCheck = checkRateLimit(ip);
-  if (!rateCheck.allowed) {
-    return { error: rateCheck.reason };
+
+  // O IP vem de `x-forwarded-for`, que o PROXY SOBRESCREVE com o endereço
+  // resolvido (com a lista de proxies confiáveis) em toda requisição.
+  //
+  // Por que não confiar no valor do cliente: o Next só preenche este cabeçalho
+  // a partir do socket quando ele NÃO veio (base-server.js), então quem manda
+  // o cabeçalho escolhe o próprio IP. O proxy é a única fonte confiável; se
+  // ele não rodou (ex.: requisição direta), o valor é tratado como não
+  // confiável e cai no balde comum.
+  const cabecalhos = await headers();
+  // Só o valor que o PROXY carimbou é aceito. Se ele não estiver presente
+  // (requisição que não passou pelo proxy), o balde é "desconhecido" —
+  // fail-closed: nunca usar o cabeçalho cru do cliente.
+  const ip = normalizarIp(cabecalhos.get("x-ip-resolvido")) || "desconhecido";
+
+  const loginInput = formData.get("cpf")?.trim(); // Pode ser CPF ou username
+  const senha = formData.get("senha");
+
+  if (!loginInput) {
+    return { error: "Informe seu CPF ou nome de usuário." };
   }
-  
+
+  if (!senha) {
+    return { error: "Informe a sua senha de acesso." };
+  }
+
+  // A chave do balde usa o login normalizado. Vale para usuário existente e
+  // inexistente: a resposta de bloqueio não revela quem existe.
+  const loginBalde = normalizarLogin(loginInput);
+
   try {
-    const loginInput = formData.get("cpf")?.trim(); // Pode ser CPF ou username
-    const senha = formData.get("senha");
-
-    if (!loginInput) {
-      return { error: "Informe seu CPF ou nome de usuário." };
-    }
-
-    if (!senha) {
-      return { error: "Informe a sua senha de acesso." };
+    // Bloqueio ativo? Erro de banco aqui sobe e recusa o login (fail-closed).
+    for (const tipo of ["IP", "CONTA", "IP_CONTA"]) {
+      const dados = { ip, login: loginBalde };
+      const { bloqueado, restanteMs } = await verificarBloqueio(tipo, dados);
+      if (bloqueado) {
+        return { error: mensagemBloqueio(restanteMs) };
+      }
     }
 
     // 1. Busca o usuário pelo identificador de autenticação (`users.login`).
@@ -141,19 +75,22 @@ export async function loginAction(formData) {
     });
 
     if (!user || !user.ativo) {
-      recordAttempt(ip, false);
+      await registrarFalhaEmTodosOsBaldes({ ip, login: loginBalde });
       return { error: "Usuário não encontrado ou inativo no sistema." };
     }
 
     // 2. Valida o hash da senha
     const senhaValida = await bcrypt.compare(senha, user.senhaHash);
     if (!senhaValida) {
-      recordAttempt(ip, false);
+      await registrarFalhaEmTodosOsBaldes({ ip, login: loginBalde });
       return { error: "Senha incorreta. Tente novamente." };
     }
 
-    // Login bem-sucedido - limpa rate limit
-    recordAttempt(ip, true);
+    // Login bem-sucedido: zera os baldes da conta (o de IP continua contando
+    // a varredura). Nunca impede o login por causa da limpeza.
+    await limparAposSucesso({ ip, login: loginBalde }).catch(() => {});
+    // Limpeza automática dos registros expirados, aproveitando a escrita.
+    await limparExpirados().catch(() => {});
 
     // 3. Gera JWT assinado com informações do usuário
     const secret = new TextEncoder().encode(process.env.JWT_SECRET);
@@ -212,8 +149,19 @@ export async function loginAction(formData) {
     return { success: true, modulos: vinculos.map((v) => v.modulo) };
   } catch (error) {
     console.error("Erro na ação de login:", error);
-    recordAttempt(ip, false);
+    await registrarFalhaEmTodosOsBaldes({ ip, login: loginBalde }).catch(() => {});
     return { error: "Erro interno ao tentar realizar login." };
+  }
+}
+
+/**
+ * Registra a falha nos três baldes (IP, conta e IP+conta).
+ * Uma falha de banco aqui NÃO pode virar "login liberado": o erro sobe e o
+ * chamador recusa a autenticação.
+ */
+async function registrarFalhaEmTodosOsBaldes(dados) {
+  for (const tipo of ["IP", "CONTA", "IP_CONTA"]) {
+    await registrarFalha(tipo, dados);
   }
 }
 

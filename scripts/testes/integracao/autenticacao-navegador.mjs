@@ -48,6 +48,12 @@ async function limpar() {
   await db.query("delete from user_sessions where user_id = any($1)", [logins]);
   await db.query("delete from user_acessos where user_cpf = any($1)", [logins]);
   await db.query("delete from users where id = any($1)", [logins]);
+  // Baldes do rate limit persistente: esta suíte faz 20+ logins de propósito
+  // (cada cenário é um acesso legítimo ou negado). Sem zerar, o balde de
+  // CONTA (10 falhas/15 min) barraria os cenários seguintes.
+  await db.query(
+    "delete from tentativas_login where chave like 'conta:%' or chave like 'ip:10.9.%' or chave like 'ipconta:10.9.%' or chave like '%|teste.admin' or chave like '%|teste.comum'",
+  );
 }
 
 /**
@@ -88,6 +94,19 @@ async function entrar(page, login, senha) {
     )
     .catch(() => {});
   return page.evaluate(() => location.pathname);
+}
+
+/**
+ * Zera os baldes de rate limit das contas da suíte antes de um login
+ * legítimo. Os cenários desta suíte são acessos de usuário real em sequência;
+ * o balde de CONTA (10 falhas/15 min) acumularia entre eles e barraria um
+ * login correto, o que não é o que se quer provar aqui.
+ */
+async function zerarBaldes(login) {
+  await db.query(
+    "delete from tentativas_login where chave = $1 or chave like $2 or chave like $3",
+    [`conta:${login}`, `ipconta:%|${login}`, "ip:10.9.%"],
+  );
 }
 
 /** Mensagem de erro exibida no login, se houver. */
@@ -181,6 +200,7 @@ async function principal() {
     console.log("\n5. Usuário desativado");
     await contexto.clearCookies();
     await contexto.setExtraHTTPHeaders({ "x-forwarded-for": novoIp() });
+    await zerarBaldes(COMUM.login);
     caminho = await entrar(page, COMUM.login, COMUM.senha);
     check("usuário comum autentica", !caminho.startsWith("/login"), caminho);
 
@@ -196,6 +216,7 @@ async function principal() {
     console.log("\n6. Alteração de permissões durante a sessão");
     await contexto.clearCookies();
     await contexto.setExtraHTTPHeaders({ "x-forwarded-for": novoIp() });
+    await zerarBaldes(COMUM.login);
     await entrar(page, COMUM.login, COMUM.senha);
     await page.goto(`${BASE}/ccz`, { waitUntil: "domcontentloaded" });
     check("acesso ao CCZ com vínculo", !page.url().includes("/login"), page.url());
@@ -257,7 +278,10 @@ async function principal() {
     console.log("\n9. Redefinição de senha e sessões anteriores");
     // Uma segunda sessão do mesmo usuário (outro contexto = outro dispositivo).
     const outroContexto = await browser.newContext();
+    // Outro dispositivo também tem IP próprio (senão cai no mesmo balde).
+    await outroContexto.setExtraHTTPHeaders({ "x-forwarded-for": novoIp() });
     const outraPagina = await outroContexto.newPage();
+    await zerarBaldes(ADMIN.login);
     await entrar(outraPagina, ADMIN.login, NOVA_SENHA);
     const cookieOutro = (await outroContexto.cookies()).find((c) => c.name === "session_token");
     const sessoesAntes = await db.query(

@@ -1423,3 +1423,32 @@ model RotaInsumo {
   @@index([rotaId], map: "idx_rota_insumo_rota")
   @@map("rota_insumos")
 }
+
+/// ── Controle persistente de tentativas de login ────────────────────────────
+/// Substitui o `Map` em memória de `src/app/actions/auth.js`. Um registro por
+/// "balde" (chave), contado e bloqueado por UPSERT atômico — funciona com mais
+/// de uma instância e sobrevive a reinício. Nunca guarda senha, token ou hash.
+enum TipoBaldeTentativa {
+  IP
+  CONTA
+  IP_CONTA
+}
+
+model TentativaLogin {
+  id           String            @id @default(uuid()) @db.Uuid
+  /// "ip:<ip>" | "conta:<login>" | "ipconta:<ip>|<login>"
+  chave        String            @db.VarChar(160)
+  tipo         TipoBaldeTentativa
+  ip           String?           @db.VarChar(45)
+  login        String?           @db.VarChar(120)
+  tentativas   Int               @default(0)
+  janelaInicio DateTime          @map("janela_inicio") @db.Timestamptz(6)
+  bloqueadoAte DateTime?         @map("bloqueado_ate") @db.Timestamptz(6)
+  criadoEm     DateTime          @default(now()) @map("criado_em") @db.Timestamptz(6)
+  atualizadoEm DateTime          @updatedAt @map("atualizado_em") @db.Timestamptz(6)
+
+  @@unique([chave], map: "uq_tentativas_login_chave")
+  @@index([bloqueadoAte], map: "idx_tentativas_login_bloqueio")
+  @@index([atualizadoEm], map: "idx_tentativas_login_atualizado")
+  @@map("tentativas_login")
+}

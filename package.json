@@ -15,7 +15,7 @@
     "db:admin": "node scripts/provisionar-admin-inicial.mjs --gravar",
     "db:migrate": "echo \"Use npm run migracao:teste (ou migracao:desenvolvimento). Migração direta é recusada.\" && exit 1",
     "db:generate": "prisma generate",
-    "test": "node scripts/testes/lib-excel.mjs && node scripts/testes/lib-datas.mjs && node scripts/testes/lib-env.mjs && node scripts/testes/limites-importacao.mjs",
+    "test": "node scripts/testes/lib-excel.mjs && node scripts/testes/lib-datas.mjs && node scripts/testes/lib-env.mjs && node scripts/testes/lib-rate-limit.mjs && node scripts/testes/limites-importacao.mjs",
     "check": "node scripts/verificar.mjs",
     "check:completo": "node scripts/verificar.mjs --completo",
     "test:integracao:verificar": "node --env-file=.env.test scripts/testes/integracao/verificarAmbiente.mjs",
@@ -32,7 +32,8 @@
     "test:integracao:diagnostico": "node scripts/testes/integracao/diagnosticoMigracoes.test.mjs",
     "test:navegador": "node scripts/viss-pacientes-importacao.mjs && node scripts/viss-ccz-ficha-fiscalizacao.mjs",
     "bootstrap:admin": "node scripts/bootstrap-admin.mjs",
-    "test:integracao:autenticacao": "node --env-file=.env.test scripts/testes/integracao/autenticacao-navegador.mjs"
+    "test:integracao:autenticacao": "node --env-file=.env.test scripts/testes/integracao/autenticacao-navegador.mjs",
+    "test:integracao:rate-limit": "INTEGRASAUDE_SEM_CONTAINER=1 node --env-file=.env.test scripts/testes/integracao/rateLimitPersistente.test.mjs"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.9.1",

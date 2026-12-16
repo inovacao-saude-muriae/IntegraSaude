@@ -43,6 +43,10 @@ const etapas = [
     comando: ["node", "scripts/testes/lib-env.mjs"],
   },
   {
+    nome: "Regra de rate limit de login (lib-rate-limit)",
+    comando: ["node", "scripts/testes/lib-rate-limit.mjs"],
+  },
+  {
     nome: "Limites de importação",
     comando: ["node", "scripts/testes/limites-importacao.mjs"],
   },

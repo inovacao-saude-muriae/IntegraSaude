@@ -15,9 +15,57 @@ apenas preparação.
 - Reset de senha só a pedido, pelo fluxo oficial ou por
   `scripts/redefinir-senha-admin.mjs` com senha por STDIN.
 
-**A verificar/implementar**: revogação efetiva, proteção de cookie, rejeição de
-segredo inseguro em produção, rate limit, IP confiável (hoje não há tratamento
-centralizado de `X-Forwarded-For`).
+**Implementado**: revogação efetiva (`user_sessions` + `sessaoViva` no proxy),
+proteção de cookie, rejeição de segredo inseguro em produção (`src/lib/env.js`),
+**rate limit persistente** e **IP confiável centralizado** (ver abaixo).
+
+### Rate limit de autenticação (persistente)
+
+O contador vive no PostgreSQL (`tentativas_login`), não na memória do processo:
+
+- **Sobrevive ao reinício** e vale para **várias instâncias** — todas leem e
+  escrevem a mesma linha.
+- A gravação é um `INSERT ... ON CONFLICT (chave) DO UPDATE` **atômico**:
+  tentativas simultâneas não perdem falha nem liberam o limite.
+- **Três baldes**: `IP` (40/5 min, para NAT institucional), `CONTA` (10/15 min,
+  pega botnet) e `IP_CONTA` (5/10 min, pega ataque lento e focado).
+- **Bloqueio progressivo e temporário**: dobra a cada reincidência, com teto de
+  1 hora. Nunca há bloqueio permanente de conta.
+- A mensagem de bloqueio é **idêntica** para conta existente e inexistente.
+- Nenhuma senha, token ou credencial é gravada ou auditada — a tabela só tem a
+  chave do balde, o contador e a janela.
+- **Limpeza automática**: registros com mais de 24 h são apagados a cada login
+  bem-sucedido (`limparExpirados`).
+- Erro de banco **recusa o login** (fail-closed), nunca libera.
+- Um login bem-sucedido zera os baldes de CONTA e IP_CONTA, mas **não** o de IP:
+  um acerto não apaga o rastro de varredura.
+
+### IP confiável e proxy reverso
+
+O IP usado no rate limit vem de `x-forwarded-for`, **sobrescrito pelo proxy**
+(`src/proxy.js`) com o resultado de `ipDoCliente` (`src/lib/rateLimitRegra.js`).
+A Server Action só aceita o valor carimbado; sem ele, o balde é `desconhecido`.
+
+`TRUSTED_PROXIES` (lista de IPs separada por vírgula) é a **única** fonte de IP:
+
+- **Vazio** (padrão): nenhum cabeçalho de IP é aceito. Todos os logins caem no
+  balde `desconhecido` — a proteção por conta e por IP+conta continua valendo,
+  mas não há isolamento por IP. É o modo seguro para acesso direto, sem proxy.
+- **Preenchido**: o operador afirma que toda entrada passa pelo proxy e que ele
+  reescreve o cabeçalho. Só o **último salto fora da lista** é considerado, então
+  um IP forjado à esquerda não engana.
+
+#### Requisitos para a futura VPS
+
+1. O Nginx/Caddy é o **único** ponto exposto; o Next escuta em `127.0.0.1`.
+2. O proxy **sobrescreve** o cabeçalho, nunca repassa o do cliente:
+   `proxy_set_header X-Forwarded-For $remote_addr;` (Nginx).
+3. `TRUSTED_PROXIES` recebe o IP do proxy (ex.: `127.0.0.1`). Declarar o proxy
+   errado é o que quebra a proteção.
+4. `X-Real-IP` não é usado como fonte primária; o valor confiável é o carimbado.
+5. Nunca aceitar conexão direta na porta do Next: um cliente que chega sem
+   passar pelo proxy teria o cabeçalho ignorado (fail-closed) — correto, mas
+   significa que ele não é distinguível dos demais.
 
 ## Autorização
 
