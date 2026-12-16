@@ -101,3 +101,34 @@ conexão, dumps e scripts sem ganho de segurança.
 
 **Consequência**: separação real de ambientes acontece por container, porta e
 credencial — não por renomeação.
+
+---
+
+## D-008 — Limites de importação na borda, não em cada modal
+
+**Data**: 2026-12-16 · **Contexto**: `lerPlanilha` carregava o arquivo inteiro
+sem conferir formato, tamanho, linhas ou tempo; onze modais chamam esse helper.
+`xlsx` 0.18.5 não tem correção disponível no npm.
+
+**Decisão**: as barreiras ficam dentro de `lerPlanilha`, no módulo
+`limitesImportacao.js`. Um único ponto protege todos os consumidores, e mudar um
+número vale para o sistema inteiro. `validar: false` existe só para o teste do
+núcleo, que monta buffers em memória.
+
+**Consequência**: nenhum modal precisou ser alterado; nenhuma importação ficou
+sem limite.
+
+---
+
+## D-009 — CI dispensa a inspeção do container por variável explícita
+
+**Data**: 2026-12-16 · **Contexto**: a guarda de migração confere o container
+Docker do projeto, que não existe no GitHub Actions (lá o PostgreSQL é um
+serviço do job).
+
+**Decisão**: `INTEGRASAUDE_SEM_CONTAINER=1` dispensa **apenas** essa checagem.
+URLs e identidade SQL continuam obrigatórias. Localmente a variável não existe,
+então o container é sempre conferido.
+
+**Consequência**: o mesmo procedimento de migração roda no CI sem perder as
+proteções que importam.

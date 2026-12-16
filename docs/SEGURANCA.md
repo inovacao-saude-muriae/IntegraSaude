@@ -39,9 +39,25 @@ Importação por planilha é a entrada externa mais exposta do sistema.
 - Validar campo a campo antes de gravar; falha não pode deixar gravação parcial
   (usar transação).
 
+### Limites implementados (2026-12-16)
+
+`src/lib/excel/limitesImportacao.js`, aplicado dentro de `lerPlanilha` — ou
+seja, a **toda** importação, sem alteração em cada modal:
+
+| Limite | Valor | Onde é conferido |
+|---|---|---|
+| Extensões | `xlsx`, `xls`, `csv` | antes de ler |
+| Tamanho | 20 MB | antes de ler |
+| Arquivo vazio | recusado | antes de ler |
+| Linhas de dados | 50.000 | depois de ler |
+| Tempo de leitura | 30 s | durante a leitura |
+
+Erro de validação é `ErroImportacao`, com mensagem em português que diz o
+limite e o que fazer. 30 verificações em `scripts/testes/limites-importacao.mjs`.
+
 **Pendente**: `xlsx` 0.18.5 tem vulnerabilidade alta sem correção disponível no
-npm. A mitigação exige substituição da biblioteca — etapa própria, com
-autorização.
+npm. A mitigação de borda está feita; a substituição da biblioteca depende de
+aprovação técnica.
 
 ## Dependências
 

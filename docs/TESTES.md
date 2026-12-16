@@ -16,6 +16,7 @@
 | `npm run test:integracao:esporotricose` | esporotricose e relatórios | sim |
 | `npm run test:integracao:negativos` | guarda de migração (não abre banco) | não |
 | `npm run test:integracao:diagnostico` | classificação de migrações (não abre banco) | não |
+| `node scripts/testes/limites-importacao.mjs` | limites de arquivo em importações | não |
 
 `npm run check` encerra com código 1 em qualquer falha — é a barreira que
 impede commit de árvore quebrada.
@@ -53,10 +54,19 @@ Executado e aprovado:
 Não existe percentual de cobertura de código: Vitest e Playwright não estão
 instalados. Não invente esse número.
 
+## Integração contínua
+
+`.github/workflows/verificacao.yml` — **preparado, nunca executado** (sem acesso
+ao GitHub Actions a partir desta máquina). Quatro jobs: verificações rápidas,
+integração com `postgres:18-alpine` efêmero, detecção de segredos (gitleaks) e
+auditoria de dependências informativa. Nenhum deploy.
+
 ## O que ainda falta
 
 - Testes de autenticação, sessão, revogação e RBAC por módulo.
 - Testes dos demais módulos (Regulação, Junta, Farmácia Judicial, Processos).
-- Integração contínua com banco descartável.
-- Verificação de segredos no conteúdo (o `verificarArtefatosSensiveis.mjs`
-  confere nomes de arquivo, não o conteúdo).
+- Executar o workflow de CI pela primeira vez e corrigir o que falhar.
+- Verificação de segredos no **conteúdo** dos arquivos versionados
+  (`verificarArtefatosSensiveis.mjs` confere nome; o gitleaks, quando rodar,
+  cobre o histórico).
+- Testes de UI: dependem de Playwright, que não está instalado.
