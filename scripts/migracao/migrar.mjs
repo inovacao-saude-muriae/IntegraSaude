@@ -36,6 +36,12 @@ import {
   exigirMigracaoAutorizada,
   lerArquivoEnv,
 } from "./guardaMigracao.mjs";
+import {
+  descreverDiagnostico,
+  diagnosticar,
+  lerMigracoesLocais,
+  podeAplicar,
+} from "./diagnosticoMigracoes.mjs";
 
 const seco = process.argv.includes("--seco") || process.argv.includes("--dry-run");
 
@@ -115,33 +121,41 @@ async function principal() {
     console.log("  • Sem container declarado para este ambiente");
   }
 
-  // 6. Pendências.
+  // 6. Diagnóstico: compara os arquivos locais com o histórico registrado.
+  //    A versão anterior só lia `finished_at IS NULL` (migrações com FALHA) e
+  //    por isso reportava "nada a aplicar" mesmo com arquivos por aplicar.
   const { Client } = await import("pg");
   const cliente = new Client({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 5000 });
-  let pendentes = [];
+  let diagnostico;
   try {
     await cliente.connect();
     const r = await cliente.query(
-      "select migration_name from _prisma_migrations where finished_at is null and rolled_back_at is null order by started_at",
+      "select migration_name, checksum, started_at, finished_at, rolled_back_at, logs from _prisma_migrations",
     );
-    pendentes = r.rows.map((x) => x.migration_name);
-    const aplicadas = await cliente.query(
-      "select count(*)::int as n from _prisma_migrations where finished_at is not null and rolled_back_at is null",
-    );
-    console.log(`  • Migrações aplicadas: ${aplicadas.rows[0].n}`);
+    const { locais, semArquivo } = lerMigracoesLocais();
+    diagnostico = diagnosticar({ locais, semArquivo, historico: r.rows });
   } catch (erro) {
-    falhar(`\n⛔ Não foi possível ler _prisma_migrations: ${erro.message}\n`);
+    falhar(`\n⛔ Não foi possível diagnosticar as migrações: ${erro.message}\n`);
     return;
   } finally {
     await cliente.end().catch(() => {});
   }
 
-  if (!pendentes.length) {
+  console.log(descreverDiagnostico(diagnostico));
+
+  if (!podeAplicar(diagnostico)) {
+    falhar(
+      "\n⛔ Diagnóstico bloqueado: há falha, checksum divergente ou arquivo ausente.\n" +
+        "   Nenhuma migração foi aplicada. Resolva a divergência antes de continuar.\n",
+    );
+    return;
+  }
+
+  const aAplicar = [...diagnostico.revertidas, ...diagnostico.pendentes];
+  if (!aAplicar.length) {
     console.log("\n  ✔ Nenhuma migração pendente. Nada a aplicar.\n");
     return;
   }
-  console.log(`  • Pendentes (${pendentes.length}):`);
-  for (const nome of pendentes) console.log(`      - ${nome}`);
 
   if (seco) {
     console.log("\n  • Modo de diagnóstico (--seco): nenhuma migração foi aplicada.\n");
