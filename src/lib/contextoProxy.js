@@ -19,6 +19,29 @@ import { prisma } from "@/lib/prisma";
 import { MODULOS } from "@/lib/permissoesCatalogo";
 
 /**
+ * Sessão ainda válida no banco para este token?
+ *
+ * O JWT só prova que o token foi emitido por nós; ele NÃO prova que a sessão
+ * continua existindo. Logout, troca de senha, redefinição de senha e
+ * desativação apagam a linha de `user_sessions` — e é esta consulta que faz a
+ * revogação valer já na requisição seguinte. Sem ela, um cookie copiado antes
+ * do logout continuaria abrindo páginas até o JWT expirar.
+ *
+ * @param {string} token JWT exatamente como veio no cookie
+ * @returns {Promise<boolean>}
+ */
+export async function sessaoViva(token) {
+  if (!token) return false;
+  const sessao = await prisma.session.findUnique({
+    where: { token },
+    select: { expiresAt: true, userId: true },
+  });
+  if (!sessao) return false;
+  if (!sessao.expiresAt || new Date(sessao.expiresAt) <= new Date()) return false;
+  return true;
+}
+
+/**
  * @param {string} userId identificador interno (`users.id`)
  * @returns {Promise<{ativo: boolean, modulos: string[], primeiroAcesso: boolean}>}
  */

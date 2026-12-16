@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { jwtVerify } from "jose";
 import { exigenciaDeModulo } from "@/lib/mapaRotasModulos";
-import { contextoDeModulos } from "@/lib/contextoProxy";
+import { contextoDeModulos, sessaoViva } from "@/lib/contextoProxy";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // PROXY — PROTEÇÃO DE ENTRADA
@@ -85,6 +85,28 @@ export async function proxy(request) {
     ({ payload } = await jwtVerify(token, secret));
   } catch (error) {
     console.error("[Proxy] Erro ao verificar token:", error.message);
+    const response = irParaLogin(request, pathname, { error: "session_expired" });
+    response.cookies.delete("session_token");
+    return response;
+  }
+
+  // ── 3b. A sessão ainda existe no banco? ────────────────────────────────
+  // O JWT prova a emissão, não a validade: logout, troca de senha,
+  // redefinição e desativação apagam a linha de `user_sessions`. Sem esta
+  // consulta, o cookie copiado antes do logout continuaria abrindo páginas
+  // até o JWT expirar. Mesma fonte de `carregarSessao` (lib/auth).
+  let viva;
+  try {
+    viva = await sessaoViva(token);
+  } catch (error) {
+    // Banco fora do ar: não libera por otimismo (fail-closed).
+    console.error("[Proxy] Erro ao conferir a sessão:", error.message);
+    return new NextResponse(
+      "Não foi possível verificar a sua sessão agora. Tente novamente em instantes.",
+      { status: 503, headers: { "content-type": "text/plain; charset=utf-8" } },
+    );
+  }
+  if (!viva) {
     const response = irParaLogin(request, pathname, { error: "session_expired" });
     response.cookies.delete("session_token");
     return response;
