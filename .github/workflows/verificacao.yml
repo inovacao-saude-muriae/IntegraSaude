@@ -236,6 +236,12 @@ jobs:
 
       # Sobe o servidor, roda as suítes que falam HTTP e derruba o servidor no
       # fim — mesmo que uma suíte falhe (trap).
+      # A suíte de autenticação usa o navegador real (Playwright/Chromium):
+      # o login só existe como Server Action chamada pelo cliente, então não
+      # há como exercitá-lo por HTTP puro.
+      - name: Instalar Chromium do Playwright
+        run: npx playwright install --with-deps chromium
+
       - name: Suítes com servidor HTTP
         run: |
           npm run test:integracao:servidor &
@@ -245,6 +251,7 @@ jobs:
             if curl -sf -o /dev/null http://localhost:3100/login; then break; fi
             sleep 2
           done
+          npm run test:integracao:autenticacao
           npm run test:integracao:tutores
           npm run test:integracao:animais
           npm run test:integracao:integridade
