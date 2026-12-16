@@ -82,7 +82,7 @@ const arquivo = montar([
   ["", ""],
   ["7654321", "UBS JARDIM"],
 ]);
-const { cabecalho, linhas } = await lerPlanilha(arquivo);
+const { cabecalho, linhas } = await lerPlanilha(arquivo, { validar: false });
 igual("cabeçalho é a primeira linha", cabecalho, ["CNES", "Nome da Unidade"]);
 igual("linha de dados é preservada (inclusive vazia entre preenchidas)", linhas.length, 3);
 
@@ -103,15 +103,15 @@ igual("primeira coluna ausente", primeiraColunaAusente(mapaSemColuna, ["nome"]),
 igual("nenhuma ausente", primeiraColunaAusente(mapa, ["cnes", "nome"]), null);
 
 // Planilha vazia
-const vazia = await lerPlanilha(montar([]));
+const vazia = await lerPlanilha(montar([]), { validar: false });
 igual("planilha vazia", [vazia.cabecalho, vazia.linhas], [[], []]);
 
 // cellDates: data real do Excel é convertida pelo próprio SheetJS.
 // Com `raw: false` o resultado é o TEXTO formatado (ex.: "10/03/1985"), que é o
 // que a importação de Pacientes consome hoje.
 const comData = montar([["CPF", "Nascimento"], ["123", new Date(Date.UTC(1985, 2, 10))]]);
-const comTexto = await lerPlanilha(comData, { cellDates: true, dateNF: "dd/mm/yyyy" });
-const bruto = await lerPlanilha(comData, { raw: true });
+const comTexto = await lerPlanilha(comData, { validar: false,  cellDates: true, dateNF: "dd/mm/yyyy" });
+const bruto = await lerPlanilha(comData, { validar: false,  raw: true });
 marcar(
   "raw: true devolve o serial da data (sem formatar)",
   Number(bruto.linhas[0][1]) === 31116,
@@ -125,7 +125,7 @@ igual(
 
 // CSV
 const csv = new TextEncoder().encode("CNES,Nome\n123,UBS A\n");
-const doCsv = await lerPlanilha(csv.buffer);
+const doCsv = await lerPlanilha(csv.buffer, { validar: false });
 igual("CSV é lido", [doCsv.cabecalho, doCsv.linhas.length], [["CNES", "Nome"], 1]);
 
 console.log(`\n${ok} OK / ${falhas} FALHA\n`);

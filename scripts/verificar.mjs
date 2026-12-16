@@ -39,6 +39,10 @@ const etapas = [
     comando: ["node", "scripts/testes/lib-excel.mjs"],
   },
   {
+    nome: "Limites de importação",
+    comando: ["node", "scripts/testes/limites-importacao.mjs"],
+  },
+  {
     nome: "Diagnóstico de migrações",
     comando: ["node", "scripts/testes/integracao/diagnosticoMigracoes.test.mjs"],
   },

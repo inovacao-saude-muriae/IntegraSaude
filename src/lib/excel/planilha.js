@@ -9,6 +9,11 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import * as XLSX from "xlsx";
+import {
+  comTempoLimite,
+  validarArquivo,
+  validarQuantidadeLinhas,
+} from "./limitesImportacao.js";
 
 /** Texto sem acento, minúsculo e sem pontuação — a chave de comparação. */
 export function chaveCabecalho(valor) {
@@ -57,21 +62,32 @@ export const OPCOES_LEITURA = Object.freeze({ raw: false, blankrows: false });
  */
 export async function lerPlanilha(arquivo, opcoes = {}) {
   const { cellDates = false, dateNF, blankrows = false, raw = false, defval } = opcoes;
+
+  // Barreira de entrada: formato, tamanho e vazio. Vale para TODA importação,
+  // porque todas passam por aqui. Um arquivo recusado nem chega a ser lido.
+  // `validar: false` só existe para o próprio teste do núcleo, que monta
+  // buffers em memória sem nome nem tamanho de arquivo real.
+  if (opcoes.validar !== false) validarArquivo(arquivo);
+
   let buffer;
   if (arquivo instanceof ArrayBuffer) buffer = arquivo;
   else if (ArrayBuffer.isView(arquivo)) buffer = arquivo.buffer;
   else if (typeof arquivo.arrayBuffer === "function") buffer = await arquivo.arrayBuffer();
   else buffer = arquivo;
 
-  const livro = XLSX.read(buffer, { type: "array", cellDates });
+  const livro = await comTempoLimite(() => XLSX.read(buffer, { type: "array", cellDates }));
   const folha = livro.Sheets[livro.SheetNames[0]];
   const config = { header: 1, blankrows, raw };
   if (dateNF) config.dateNF = dateNF;
   if (defval !== undefined) config.defval = defval;
 
-  const todas = XLSX.utils.sheet_to_json(folha, config);
+  const todas = await comTempoLimite(() => XLSX.utils.sheet_to_json(folha, config));
   if (!todas.length) return { cabecalho: [], linhas: [] };
   const [cabecalho, ...linhas] = todas;
+
+  // Barreira de volume: depois de ler, o número de linhas é conhecido.
+  if (opcoes.validar !== false) validarQuantidadeLinhas(linhas.length);
+
   return { cabecalho, linhas };
 }
 
