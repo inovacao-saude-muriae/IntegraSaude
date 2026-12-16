@@ -1,6 +1,12 @@
 /**
- * Valida se todas as variáveis de ambiente obrigatórias estão definidas
- * @throws {Error} Se alguma variável obrigatória estiver faltando
+ * Valida se todas as variáveis de ambiente obrigatórias estão definidas.
+ *
+ * Em produção o processo FALHA (fail-closed) quando o JWT_SECRET está ausente,
+ * é um placeholder conhecido, é curto demais ou não tem entropia suficiente —
+ * um segredo fraco permite forjar cookies de sessão. Em desenvolvimento e em
+ * teste apenas avisa, para não quebrar a máquina de quem está trabalhando.
+ *
+ * @throws {Error} Se alguma variável obrigatória estiver faltando ou o segredo for inseguro em produção
  */
 export function validateEnv() {
   const required = [
@@ -23,13 +29,16 @@ export function validateEnv() {
     );
   }
 
-  // Validar JWT_SECRET tem tamanho mínimo
-  if (process.env.JWT_SECRET && process.env.JWT_SECRET.length < 32) {
-    console.warn(
-      `⚠️  JWT_SECRET é muito curto (mínimo recomendado: 32 caracteres)\n` +
-      `   Gere um secret forte com:\n` +
-      `   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"\n`
-    );
+  // Segredo JWT: em produção, qualquer fragilidade bloqueia a subida.
+  const problemaSegredo = problemaNoSegredo(process.env.JWT_SECRET);
+  if (problemaSegredo) {
+    const mensagem =
+      `❌ JWT_SECRET inseguro: ${problemaSegredo}\n\n` +
+      `💡 Gere um segredo exclusivo com:\n` +
+      `   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"\n` +
+      `   e guarde o valor apenas no .env do servidor (nunca no repositório).\n`;
+    if (isProduction()) throw new Error(mensagem);
+    console.warn(`⚠️  ${mensagem}`);
   }
 
   // Validar DATABASE_URL tem formato correto
@@ -43,6 +52,58 @@ export function validateEnv() {
   if (process.env.NODE_ENV === 'development') {
     console.log('✅ Variáveis de ambiente validadas com sucesso!');
   }
+}
+
+/** Comprimento mínimo do segredo JWT. */
+export const TAMANHO_MINIMO_SEGREDO = 32;
+
+/**
+ * Valores públicos que nunca podem servir como segredo — aparecem em exemplos,
+ * documentação e tutoriais. Comparados em minúsculas, sem os prefixos usuais.
+ */
+export const SEGREDOS_PUBLICOS = Object.freeze([
+  'troque-por-um-segredo-aleatorio-com-pelo-menos-32-caracteres',
+  'gere-um-segredo-exclusivo-dos-testes-com-48-bytes',
+  'seu-segredo',
+  'seu_segredo',
+  'sua-chave-secreta',
+  'your-secret',
+  'your_secret',
+  'changeme',
+  'change-me',
+  'secret',
+  'segredo',
+  'jwt-secret',
+  'jwt_secret',
+  'exemplo',
+  'example',
+  'teste',
+  'test',
+  'dev',
+  'development',
+]);
+
+/**
+ * Diz o que há de errado com o segredo, ou `null` se ele é aceitável.
+ * Função pura: recebe o valor, não lê `process.env`.
+ * @param {string|undefined} segredo
+ * @returns {string|null}
+ */
+export function problemaNoSegredo(segredo) {
+  const valor = typeof segredo === 'string' ? segredo.trim() : '';
+  if (!valor) return 'não está definido.';
+  if (valor.length < TAMANHO_MINIMO_SEGREDO) {
+    return `tem ${valor.length} caracteres (mínimo ${TAMANHO_MINIMO_SEGREDO}).`;
+  }
+  const normalizado = valor.toLowerCase();
+  if (SEGREDOS_PUBLICOS.includes(normalizado)) {
+    return 'é um valor de exemplo público, conhecido por qualquer pessoa.';
+  }
+  // Um único caractere repetido, ou uma sequência trivial, não tem entropia.
+  if (new Set(valor).size < 8) {
+    return 'usa menos de 8 caracteres distintos (sem entropia suficiente).';
+  }
+  return null;
 }
 
 /**

@@ -39,6 +39,10 @@ const etapas = [
     comando: ["node", "scripts/testes/lib-excel.mjs"],
   },
   {
+    nome: "Segurança do JWT_SECRET (lib-env)",
+    comando: ["node", "scripts/testes/lib-env.mjs"],
+  },
+  {
     nome: "Limites de importação",
     comando: ["node", "scripts/testes/limites-importacao.mjs"],
   },
