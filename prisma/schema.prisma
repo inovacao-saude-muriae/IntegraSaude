@@ -11,28 +11,30 @@ model User {
   // `id` é o identificador INTERNO do usuário (chave primária e alvo das FKs).
   // Para contas pessoais vale o CPF; para a conta técnica vale o login
   // institucional. Nunca é exibido como CPF.
-  id                   String                @id @db.VarChar(50)
+  id                   String                 @id @db.VarChar(50)
   // CPF pessoal. Obrigatório para contas PESSOA (garantido por CHECK no banco),
   // NULL para a conta TECNICA — que não possui CPF e não é vinculada à Pessoa.
-  cpf                  String?               @unique @db.VarChar(11)
+  cpf                  String?                @unique @db.VarChar(11)
   // Identificador de autenticação: CPF (contas pessoais) ou login
   // institucional `nome.sobrenome` (conta técnica). Único.
-  login                String                @unique @db.VarChar(50)
+  login                String                 @unique @db.VarChar(50)
   // PESSOA = usuário pessoal/profissional; TECNICA = administrador do sistema.
   // Definido apenas pelo provisionamento; nunca editável pela interface.
-  tipoConta            TipoConta             @default(PESSOA) @map("tipo_conta")
-  username             String?               @unique @db.VarChar(50)
-  nome                 String                @db.VarChar(150)
-  senhaHash            String                @map("senha_hash") @db.VarChar(255)
-  cargo                String?               @db.VarChar(100)
-  ativo                Boolean               @default(true)
-  primeiroAcesso       Boolean               @default(true) @map("primeiro_acesso")
-  ultimoAcesso         DateTime?             @map("ultimo_acesso") @db.Timestamptz(6)
-  createdAt            DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt            DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+  tipoConta            TipoConta              @default(PESSOA) @map("tipo_conta")
+  username             String?                @unique @db.VarChar(50)
+  nome                 String                 @db.VarChar(150)
+  senhaHash            String                 @map("senha_hash") @db.VarChar(255)
+  cargo                String?                @db.VarChar(100)
+  ativo                Boolean                @default(true)
+  primeiroAcesso       Boolean                @default(true) @map("primeiro_acesso")
+  ultimoAcesso         DateTime?              @map("ultimo_acesso") @db.Timestamptz(6)
+  createdAt            DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
   acessos              UserAcesso[]
   sessions             Session[]
-  pessoasUnificadas    Pessoa[]              @relation("PessoaUnificadaPor")
+  mfa                  MfaCredencial?
+  mfaRecuperacao       MfaCodigoRecuperacao[]
+  pessoasUnificadas    Pessoa[]               @relation("PessoaUnificadaPor")
   auditoriaUnificacaos AuditoriaUnificacao[]
 
   @@map("users")
@@ -1432,23 +1434,98 @@ enum TipoBaldeTentativa {
   IP
   CONTA
   IP_CONTA
+  /// Desafio de segundo fator (código TOTP). Balde por CONTA, nunca por IP:
+  /// o bloqueio não pode ser provocado por terceiros que erram a senha de
+  /// outra pessoa.
+  MFA
 }
 
 model TentativaLogin {
-  id           String            @id @default(uuid()) @db.Uuid
+  id           String             @id @default(uuid()) @db.Uuid
   /// "ip:<ip>" | "conta:<login>" | "ipconta:<ip>|<login>"
-  chave        String            @db.VarChar(160)
+  chave        String             @db.VarChar(160)
   tipo         TipoBaldeTentativa
-  ip           String?           @db.VarChar(45)
-  login        String?           @db.VarChar(120)
-  tentativas   Int               @default(0)
-  janelaInicio DateTime          @map("janela_inicio") @db.Timestamptz(6)
-  bloqueadoAte DateTime?         @map("bloqueado_ate") @db.Timestamptz(6)
-  criadoEm     DateTime          @default(now()) @map("criado_em") @db.Timestamptz(6)
-  atualizadoEm DateTime          @updatedAt @map("atualizado_em") @db.Timestamptz(6)
+  ip           String?            @db.VarChar(45)
+  login        String?            @db.VarChar(120)
+  tentativas   Int                @default(0)
+  janelaInicio DateTime           @map("janela_inicio") @db.Timestamptz(6)
+  bloqueadoAte DateTime?          @map("bloqueado_ate") @db.Timestamptz(6)
+  criadoEm     DateTime           @default(now()) @map("criado_em") @db.Timestamptz(6)
+  atualizadoEm DateTime           @updatedAt @map("atualizado_em") @db.Timestamptz(6)
 
   @@unique([chave], map: "uq_tentativas_login_chave")
   @@index([bloqueadoAte], map: "idx_tentativas_login_bloqueio")
   @@index([atualizadoEm], map: "idx_tentativas_login_atualizado")
   @@map("tentativas_login")
+}
+
+/// ═══════════════════════════════════════════════════════════════════════════
+/// AUTENTICAÇÃO MULTIFATOR (TOTP, RFC 6238)
+/// ═══════════════════════════════════════════════════════════════════════════
+
+/// Segundo fator de uma conta. Uma linha por usuário.
+///
+/// O segredo NUNCA é gravado em claro: `segredo_cifrado` guarda
+/// `v1.<iv>.<tag>.<cifrado>` (AES-256-GCM com `MFA_CHAVE_CIFRA`, chave
+/// independente do JWT e diferente em cada ambiente). `chave_versao` permite
+/// rotação da chave sem perder os cadastros.
+///
+/// Estados:
+///   * sem linha                      → MFA não cadastrado
+///   * `confirmado_em` NULL           → cadastro em andamento (segredo já
+///                                      existe, mas nenhum código foi provado);
+///                                      NÃO conta como MFA ativo
+///   * `confirmado_em` preenchido     → MFA ativo
+///   * `ativo` = false                → MFA desligado pelo próprio usuário ou
+///                                      pelo terminal (segredo apagado)
+model MfaCredencial {
+  userId         String    @id @map("user_id") @db.VarChar(50)
+  /// `v1.<iv>.<tag>.<cifrado>` — nunca o segredo em claro.
+  segredoCifrado String    @map("segredo_cifrado") @db.Text
+  /// Versão da chave usada na cifra (rotação).
+  chaveVersao    String    @default("v1") @map("chave_versao") @db.VarChar(10)
+  /// Último passo TOTP aceito. Anti-replay: código de passo igual ou anterior
+  /// é recusado, inclusive em duas requisições simultâneas.
+  ultimoPasso    BigInt?   @map("ultimo_passo")
+  confirmadoEm   DateTime? @map("confirmado_em") @db.Timestamptz(6)
+  ativo          Boolean   @default(false)
+  tentativas     Int       @default(0)
+  bloqueadoAte   DateTime? @map("bloqueado_ate") @db.Timestamptz(6)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade, map: "fk_mfa_credencial_user")
+
+  @@map("mfa_credenciais")
+}
+
+/// Código de recuperação de uso único.
+///
+/// Guardado apenas como HASH (SHA-256 sobre `user_id | codigo`), nunca em
+/// claro. `usado_em` marca o consumo; a lista inteira é trocada quando o MFA
+/// é reconfigurado ou redefinido pelo terminal.
+model MfaCodigoRecuperacao {
+  id         Int       @id @default(autoincrement())
+  userId     String    @map("user_id") @db.VarChar(50)
+  codigoHash String    @map("codigo_hash") @db.VarChar(64)
+  usadoEm    DateTime? @map("usado_em") @db.Timestamptz(6)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade, map: "fk_mfa_recuperacao_user")
+
+  @@unique([userId, codigoHash])
+  @@index([userId])
+  @@map("mfa_codigos_recuperacao")
+}
+
+/// Desafio de segundo fator já consumido (uso único do cookie de 5 minutos).
+/// A chave primária é o `jti` do token: duas requisições simultâneas com o
+/// mesmo cookie disputam a mesma linha e só uma vence.
+model MfaDesafioUsado {
+  jti      String   @id @db.VarChar(64)
+  userId   String   @map("user_id") @db.VarChar(50)
+  criadoEm DateTime @default(now()) @map("criado_em") @db.Timestamptz(6)
+
+  @@index([criadoEm])
+  @@map("mfa_desafios_usados")
 }
