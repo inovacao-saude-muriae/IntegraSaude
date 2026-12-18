@@ -1186,6 +1186,25 @@
   border-radius: 999px;
   padding: 2px 8px;
 }
+/* Situação do segundo fator na listagem (só estado; nunca o segredo). */
+.statusMfaAtivo {
+  font-size: var(--fs-rotulo);
+  font-weight: 600;
+  color: #1a7a4c;
+  background: #e3f5ec;
+  border: 1px solid #b9e3cd;
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+.statusMfaInativo {
+  font-size: var(--fs-rotulo);
+  font-weight: 600;
+  color: #6b7f8c;
+  background: #f1f5f7;
+  border: 1px solid #d7e0e5;
+  border-radius: 999px;
+  padding: 2px 8px;
+}
 .cpfCell {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;

@@ -899,6 +899,24 @@ export default function GerenciarUsuarios() {
                             {user.primeiroAcesso && user.ativo && (
                               <span className={styles.statusPendente}>Senha inicial</span>
                             )}
+                            {/* Segundo fator: só a SITUAÇÃO. O segredo nunca sai
+                                do banco — nem para o administrador. */}
+                            {user.ativo && (
+                              <span
+                                className={
+                                  user.mfa?.ativo && user.mfa?.confirmadoEm
+                                    ? styles.statusMfaAtivo
+                                    : styles.statusMfaInativo
+                                }
+                                title={
+                                  user.mfa?.ativo && user.mfa?.confirmadoEm
+                                    ? "Verificação em duas etapas ativa"
+                                    : "Verificação em duas etapas não configurada"
+                                }
+                              >
+                                {user.mfa?.ativo && user.mfa?.confirmadoEm ? "2FA ativo" : "Sem 2FA"}
+                              </span>
+                            )}
                           </div>
                         </td>
                         <td data-rotulo="Ações">
