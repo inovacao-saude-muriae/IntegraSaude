@@ -240,7 +240,10 @@ async function main() {
        values (nextval('user_acessos_id_seq'), $1, $2, $3, 'OPERADOR', true, $4::text[], now())`,
       [id, MODULO_CCZ, perfil, permissoes],
     );
-    const jwt = await new SignJWT({ userId: id, nome })
+    // Conta técnica: o segundo fator é exigido antes de qualquer operação.
+    // A suíte não exercita MFA — a sessão nasce marcada como verificada e a
+    // credencial correspondente é registrada (a exigência também lê o banco).
+    const jwt = await new SignJWT({ userId: id, nome, mfaVerificado: true })
       .setProtectedHeader({ alg: "HS256" })
       .setIssuedAt()
       .setExpirationTime("1h")
@@ -249,6 +252,14 @@ async function main() {
       `insert into user_sessions (id, user_id, token, expires_at, created_at)
        values (gen_random_uuid()::text, $1, $2, now() + interval '1 hour', now())`,
       [id, jwt],
+    );
+    const { cifrarSegredo } = await import("../../../src/lib/mfaCifra.js");
+    const { gerarSegredo } = await import("../../../src/lib/mfaRegra.js");
+    await db.query(
+      `insert into mfa_credenciais (user_id, segredo_cifrado, chave_versao, confirmado_em, ativo, tentativas, created_at, updated_at)
+       values ($1, $2, 'v1', now(), true, 0, now(), now())
+       on conflict (user_id) do update set segredo_cifrado = excluded.segredo_cifrado, ativo = true, confirmado_em = now()`,
+      [id, cifrarSegredo(gerarSegredo())],
     );
     return jwt;
   }

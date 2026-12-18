@@ -116,11 +116,20 @@ async function chamar(token, nome, args) {
     }
   }
   if (resposta) return resposta;
-  try {
-    return JSON.parse(texto);
-  } catch {
-    return { success: false, error: `resposta não-JSON (${r.status})`, bruto: texto.slice(0, 200) };
+  // Uma action que devolve objeto simples vem como JSON puro; corpo vazio ou
+  // `{}` significa que a action não chegou a ser executada.
+  if (texto.trim() && texto.trim() !== "{}") {
+    try {
+      return JSON.parse(texto);
+    } catch {
+      /* cai no erro abaixo */
+    }
   }
+  return {
+    success: false,
+    error: `resposta não-JSON (${r.status})`,
+    bruto: texto.slice(0, 200),
+  };
 }
 
 // Exclusão de tutor: a única via exposta ao sistema é a rota
@@ -168,6 +177,8 @@ async function main() {
       await db.query("delete from ccz_tutores where pessoa_cpf = $1", [cpf]);
       await db.query("delete from pessoa_endereco where pessoa_cpf = $1", [cpf]);
       await db.query("delete from user_sessions where user_id = $1", [cpf]);
+      await db.query("delete from mfa_codigos_recuperacao where user_id = $1", [cpf]);
+      await db.query("delete from mfa_credenciais where user_id = $1", [cpf]);
       await db.query("delete from user_acessos where user_cpf = $1", [cpf]);
       await db.query("delete from users where id = $1", [cpf]);
       await db.query("delete from pessoa where cpf = $1", [cpf]);
@@ -189,7 +200,11 @@ async function main() {
        values (nextval('user_acessos_id_seq'), $1, $2, $3, 'OPERADOR', true, $4::text[], now())`,
       [id, MODULO_CCZ, perfil, permissoes],
     );
-    const jwt = await new SignJWT({ userId: id, nome })
+    // A conta é técnica: o sistema exige o segundo fator antes de qualquer
+    // operação. O teste não exercita MFA — emite a sessão já marcada como
+    // verificada, que é o estado de uma sessão criada após o cadastro, e
+    // registra a credencial correspondente (a exigência lê o banco também).
+    const jwt = await new SignJWT({ userId: id, nome, mfaVerificado: true })
       .setProtectedHeader({ alg: "HS256" })
       .setIssuedAt()
       .setExpirationTime("1h")
@@ -198,6 +213,14 @@ async function main() {
       `insert into user_sessions (id, user_id, token, expires_at, created_at)
        values (gen_random_uuid()::text, $1, $2, now() + interval '1 hour', now())`,
       [id, jwt],
+    );
+    const { cifrarSegredo } = await import("../../../src/lib/mfaCifra.js");
+    const { gerarSegredo } = await import("../../../src/lib/mfaRegra.js");
+    await db.query(
+      `insert into mfa_credenciais (user_id, segredo_cifrado, chave_versao, confirmado_em, ativo, tentativas, created_at, updated_at)
+       values ($1, $2, 'v1', now(), true, 0, now(), now())
+       on conflict (user_id) do update set segredo_cifrado = excluded.segredo_cifrado, ativo = true, confirmado_em = now()`,
+      [id, cifrarSegredo(gerarSegredo())],
     );
     return jwt;
   }

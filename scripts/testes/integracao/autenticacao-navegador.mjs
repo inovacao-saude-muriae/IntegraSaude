@@ -20,6 +20,8 @@ import { exigirContainerDeTeste } from "./conferirContainerTeste.mjs";
 const BASE = process.env.BASE_URL || "http://localhost:3100";
 
 // Contas fictícias desta suíte. Nenhuma existe em banco permanente.
+import { autenticarSegundoFator, cadastrarSegundoFator } from "./lib-mfa-navegador.mjs";
+
 const ADMIN = { login: "teste.admin", nome: "Teste Administrador", senha: "Inicial@Teste#1" };
 const COMUM = { login: "teste.comum", nome: "Teste Comum", senha: "Comum@Teste#1" };
 const NOVA_SENHA = "Trocada@Teste#2";
@@ -45,6 +47,11 @@ await db.connect();
 /** Remove tudo o que esta suíte cria (ordem respeitando as FKs). */
 async function limpar() {
   const logins = [ADMIN.login, COMUM.login];
+  // Credencial de segundo fator criada pelo cenário 3 (a conta é técnica e o
+  // sistema exige o cadastro antes de liberar qualquer acesso).
+  await db.query("delete from mfa_desafios_usados where user_id = any($1)", [logins]).catch(() => {});
+  await db.query("delete from mfa_codigos_recuperacao where user_id = any($1)", [logins]).catch(() => {});
+  await db.query("delete from mfa_credenciais where user_id = any($1)", [logins]).catch(() => {});
   await db.query("delete from user_sessions where user_id = any($1)", [logins]);
   await db.query("delete from user_acessos where user_cpf = any($1)", [logins]);
   await db.query("delete from users where id = any($1)", [logins]);
@@ -60,16 +67,18 @@ async function limpar() {
  * Cria a conta direto no banco, com hash bcrypt e vínculo de módulo.
  * (O hash é gerado pelo próprio Prisma/bcryptjs do projeto.)
  */
-async function criarConta({ login, nome, senha, primeiroAcesso, modulos }) {
+async function criarConta({ login, nome, senha, primeiroAcesso, modulos, tipoConta = "TECNICA" }) {
   const bcrypt = (await import("bcryptjs")).default;
   const hash = await bcrypt.hash(senha, 10);
+  // A conta PESSOA exige CPF (CHECK users_cpf_por_tipo); a TECNICA exige cpf NULL.
+  const cpfFixture = tipoConta === "PESSOA" ? "11144477735" : null;
   await db.query(
-    `insert into users (id, login, username, nome, tipo_conta, cargo, ativo, primeiro_acesso,
+    `insert into users (id, login, username, nome, tipo_conta, cpf, cargo, ativo, primeiro_acesso,
                         senha_hash, created_at, updated_at)
-     values ($1,$1,$1,$2,'TECNICA','Teste',true,$3,$4,now(),now())
+     values ($1,$1,$1,$2,$5,$6,'Teste',true,$3,$4,now(),now())
      on conflict (id) do update set ativo = true, senha_hash = excluded.senha_hash,
        primeiro_acesso = excluded.primeiro_acesso, updated_at = now()`,
-    [login, nome, primeiroAcesso, hash],
+    [login, nome, primeiroAcesso, hash, tipoConta, cpfFixture],
   );
   for (const modulo of modulos) {
     await db.query(
@@ -131,7 +140,9 @@ async function principal() {
 
   // Admin com troca de senha PENDENTE (primeiro acesso) e um usuário comum.
   await criarConta({ ...ADMIN, primeiroAcesso: true, modulos: ["GESTAO", "CCZ"] });
-  await criarConta({ ...COMUM, primeiroAcesso: false, modulos: ["CCZ"] });
+  // Usuário comum é PESSOA: conta TECNICA é obrigada ao segundo fator e a
+  // suíte testaria outra coisa.
+  await criarConta({ ...COMUM, primeiroAcesso: false, modulos: ["CCZ"], tipoConta: "PESSOA" });
 
   const browser = await chromium.launch();
   const contexto = await browser.newContext({ viewport: { width: 1366, height: 800 } });
@@ -152,6 +163,7 @@ async function principal() {
 
     // ── 2. Login VÁLIDO com troca de senha pendente ──────────────────────
     console.log("\n2. Primeiro acesso: troca obrigatória de senha");
+    await zerarBaldes(ADMIN.login);
     await contexto.setExtraHTTPHeaders({ "x-forwarded-for": novoIp() });
     caminho = await entrar(page, ADMIN.login, ADMIN.senha);
     check("login válido autentica", !caminho.startsWith("/login"), caminho);
@@ -176,9 +188,20 @@ async function principal() {
     check("troca de senha concluída no banco", trocou.rows[0]?.primeiro_acesso === false);
 
     // ── 3. Acesso a página protegida após a troca ────────────────────────
+    // A conta de teste é técnica: depois de trocar a senha o sistema exige o
+    // CADASTRO do segundo fator (não há acesso operacional antes de concluí-lo).
     console.log("\n3. Acesso a página protegida");
     await page.goto(`${BASE}/ccz`, { waitUntil: "domcontentloaded" });
-    check("CCZ acessível após a troca", !page.url().includes("/login"), page.url());
+    check(
+      "sem segundo fator, o acesso é bloqueado",
+      page.url().includes("/login") || page.url().includes("/configurar-mfa"),
+      page.url(),
+    );
+    // Conclui o cadastro obrigatório para o restante da suíte (logout etc.).
+    const ok = await cadastrarSegundoFator(page, BASE);
+    check("cadastro do segundo fator concluído", ok, page.url());
+    await page.goto(`${BASE}/ccz`, { waitUntil: "domcontentloaded" });
+    check("CCZ acessível após o segundo fator", !page.url().includes("/login"), page.url());
 
     // ── 4. Logout real e reutilização do cookie revogado ─────────────────
     console.log("\n4. Logout e sessão revogada");
@@ -267,6 +290,8 @@ async function principal() {
     await contexto.clearCookies();
     await contexto.setExtraHTTPHeaders({ "x-forwarded-for": novoIp() });
     await entrar(page, ADMIN.login, NOVA_SENHA);
+    // A conta é técnica: a sessão nova exige o segundo fator antes de operar.
+    await autenticarSegundoFator(page, BASE, ADMIN.login);
     await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
     check("admin entra após a troca de senha", !page.url().includes("/login"), page.url());
 
@@ -295,6 +320,8 @@ async function principal() {
     const outraPagina = await outroContexto.newPage();
     await zerarBaldes(ADMIN.login);
     await entrar(outraPagina, ADMIN.login, NOVA_SENHA);
+    // A conta é técnica: sem o segundo fator não há sessão operacional.
+    await autenticarSegundoFator(outraPagina, BASE, ADMIN.login);
     const cookieOutro = (await outroContexto.cookies()).find((c) => c.name === "session_token");
     const sessoesAntes = await db.query(
       "select count(*)::int n from user_sessions where user_id = $1",

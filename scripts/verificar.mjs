@@ -43,6 +43,10 @@ const etapas = [
     comando: ["node", "scripts/testes/lib-env.mjs"],
   },
   {
+    nome: "Regras de MFA/TOTP (lib-mfa)",
+    comando: ["node", "scripts/testes/lib-mfa.mjs"],
+  },
+  {
     nome: "Regra de rate limit de login (lib-rate-limit)",
     comando: ["node", "scripts/testes/lib-rate-limit.mjs"],
   },
