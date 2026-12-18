@@ -1,0 +1,218 @@
+/* Tela de configuração do segundo fator — mesma linguagem visual de
+   /trocar-senha: fundo azul-petróleo com brilho radial e cartão branco.
+   Reaproveita as variáveis de tipografia do projeto. */
+
+.container {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(ellipse at 100% 80%, #154758, transparent 65%),
+    #0a2639;
+  padding: 2rem 1rem;
+}
+
+.card {
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  padding: 2.5rem;
+  width: 100%;
+  max-width: 520px;
+}
+
+.logoWrap {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 1.5rem;
+}
+
+.logo {
+  height: auto;
+  width: 300px;
+}
+
+.title {
+  font-size: var(--fs-titulo-pagina, 1.5rem);
+  font-weight: 700;
+  color: #0a2639;
+  text-align: center;
+  margin-bottom: 1rem;
+}
+
+.text {
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: #3d5666;
+  margin-bottom: 0.9rem;
+}
+
+.qr {
+  display: block;
+  margin: 1.25rem auto 0.75rem;
+  width: 240px;
+  height: 240px;
+  border: 1px solid #e2e8ec;
+  border-radius: 8px;
+  padding: 8px;
+  background: #fff;
+}
+
+.emissor {
+  text-align: center;
+  font-size: 0.8rem;
+  color: #6b7f8c;
+  margin-bottom: 1rem;
+}
+
+.manual {
+  border: 1px solid #e2e8ec;
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1.25rem;
+  font-size: 0.85rem;
+  color: #3d5666;
+}
+
+.manual summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.chaveLabel {
+  margin: 0.75rem 0 0.25rem;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #6b7f8c;
+}
+
+.chave {
+  display: block;
+  font-family: var(--fonte-mono, ui-monospace, monospace);
+  font-size: 0.95rem;
+  letter-spacing: 0.08em;
+  background: #f4f7f9;
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+  word-break: break-all;
+  color: #0a2639;
+}
+
+.linkBtn {
+  background: none;
+  border: 0;
+  padding: 0;
+  margin-top: 0.5rem;
+  color: #0f7d8c;
+  font-size: 0.85rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.aviso {
+  margin-top: 0.75rem;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: #8a6d1f;
+  background: #fdf6e3;
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #0a2639;
+}
+
+.input {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  font-size: 1.25rem;
+  letter-spacing: 0.35em;
+  text-align: center;
+  border: 1px solid #cbd5db;
+  border-radius: 8px;
+  color: #0a2639;
+  background: #fff;
+}
+
+.input:focus {
+  outline: 2px solid #0f7d8c;
+  outline-offset: 1px;
+  border-color: #0f7d8c;
+}
+
+.submitBtn {
+  width: 100%;
+  margin-top: 0.75rem;
+  padding: 0.8rem 1rem;
+  border: 0;
+  border-radius: 8px;
+  background: #0f7d8c;
+  color: #fff;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.submitBtn:hover:not(:disabled) {
+  background: #0c6b78;
+}
+
+.submitBtn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.error {
+  background: #fdecea;
+  color: #a3231b;
+  border: 1px solid #f5c2bd;
+  border-radius: 8px;
+  padding: 0.6rem 0.85rem;
+  font-size: 0.85rem;
+  margin-bottom: 0.75rem;
+}
+
+.codigos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem 1rem;
+  list-style: none;
+  padding: 0.9rem 1rem;
+  margin: 0.75rem 0;
+  border: 1px dashed #cbd5db;
+  border-radius: 8px;
+  background: #f9fbfc;
+}
+
+.codigos code {
+  font-family: var(--fonte-mono, ui-monospace, monospace);
+  font-size: 0.95rem;
+  letter-spacing: 0.06em;
+  color: #0a2639;
+}
+
+@media (max-width: 480px) {
+  .card {
+    padding: 1.75rem 1.25rem;
+  }
+
+  .codigos {
+    grid-template-columns: 1fr;
+  }
+
+  .logo {
+    width: 240px;
+  }
+}

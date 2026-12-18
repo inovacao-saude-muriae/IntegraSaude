@@ -7,6 +7,8 @@ import { cookies, headers } from "next/headers";
 import { SignJWT } from "jose";
 import { registrarAuditoria } from "@/lib/audit";
 import { normalizarLogin } from "@/lib/loginUsuario";
+import { situacaoMfa } from "@/lib/mfa";
+import { abrirDesafioMfa } from "@/app/actions/mfa";
 import {
   normalizarIp,
   verificarBloqueio,
@@ -91,6 +93,27 @@ export async function loginAction(formData) {
     if (!senhaValida) {
       await registrarFalhaEmTodosOsBaldes({ ip, login: loginBalde });
       return { error: "Senha incorreta. Tente novamente." };
+    }
+
+    // ── SEGUNDO FATOR ──────────────────────────────────────────────────────
+    // Senha correta NÃO cria sessão quando a conta tem MFA ativo: emite o
+    // desafio (cookie de 5 min) e a tela pede o código. A sessão só nasce em
+    // `confirmarMfaAction`, depois de um código válido. Deixar a sessão para
+    // depois é o que impede a senha sozinha de valer como autenticação.
+    const mfa = await situacaoMfa(user.id);
+    if (mfa.ativo) {
+      await limparAposSucesso({ ip, login: loginBalde }).catch(() => {});
+      await abrirDesafioMfa(user);
+      await registrarAuditoria({
+        user,
+        acao: "LOGIN",
+        modulo: "AUTH",
+        entidade: "Sessão",
+        entidadeId: user.id,
+        descricao: "Senha conferida; aguardando segundo fator",
+        ip,
+      });
+      return { success: false, mfaDesafio: true };
     }
 
     // Login bem-sucedido: zera os baldes da conta (o de IP continua contando

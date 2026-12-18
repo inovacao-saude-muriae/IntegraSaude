@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { jwtVerify } from "jose";
 import { exigenciaDeModulo } from "@/lib/mapaRotasModulos";
 import { contextoDeModulos, sessaoViva } from "@/lib/contextoProxy";
+import { mfaPendentePara } from "@/lib/mfa";
 import { ipDoCliente, proxiesConfiaveis } from "@/lib/rateLimitRegra";
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -45,6 +46,14 @@ const ROTAS_PUBLICAS = ["/login", "/acesso-negado"];
 function ehRotaDeTrocaDeSenha(pathname) {
   const limpo = String(pathname || "").split("?")[0].split("#")[0];
   return limpo === "/trocar-senha" || limpo.startsWith("/trocar-senha/");
+}
+
+// Mesma ideia para o segundo fator pendente: a ÚNICA página liberada é a
+// configuração do MFA. Duplicada de lib/auth (ROTAS_MFA) pelo mesmo motivo —
+// o proxy não importa lib/auth — e coberta por teste que compara as listas.
+function ehRotaDeMfa(pathname) {
+  const limpo = String(pathname || "").split("?")[0].split("#")[0];
+  return limpo === "/configurar-mfa" || limpo.startsWith("/configurar-mfa/");
 }
 
 function ehPublica(pathname) {
@@ -188,6 +197,20 @@ export async function proxy(request) {
       return NextResponse.next({ request: { headers } });
     }
     const url = new URL("/trocar-senha", request.url);
+    return NextResponse.redirect(url);
+  }
+
+  // ── 5b. SEGUNDO FATOR PENDENTE: só a configuração do MFA é liberada ────
+  // Regra única, como a do primeiro acesso: vale para qualquer URL digitada à
+  // mão. Quem é obrigado a ter MFA (conta administrativa inicial e quem tem
+  // privilégio administrativo efetivo) não navega para nada antes de
+  // confirmar um código. As OPERAÇÕES também são bloqueadas, em `auth.js`
+  // (`MFA_PENDENTE`), porque chamar a API direto não pode contornar isto.
+  if (await mfaPendentePara(contexto.usuario)) {
+    if (ehRotaDeMfa(pathname)) {
+      return NextResponse.next({ request: { headers } });
+    }
+    const url = new URL("/configurar-mfa", request.url);
     return NextResponse.redirect(url);
   }
 

@@ -9,6 +9,7 @@ import {
   usuarioTemPermissao,
   usuarioPodeImportar,
 } from "@/lib/permissions";
+import { mfaPendentePara } from "@/lib/mfa";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // SESSÃO — VALIDAÇÃO CENTRALIZADA (fonte única)
@@ -79,6 +80,20 @@ export async function carregarSessao() {
 /** Rotas que continuam acessíveis com a troca de senha pendente. */
 export const ROTAS_PRIMEIRO_ACESSO = ["/trocar-senha"];
 
+/**
+ * Rotas que continuam acessíveis com o segundo fator pendente.
+ *
+ * Só a própria configuração do MFA (e a troca de senha, que vem antes). Nada
+ * operacional: sem estas rotas liberadas o usuário obrigado cairia em laço de
+ * redirecionamento, e com mais que elas ele usaria o sistema sem MFA.
+ */
+export const ROTAS_MFA = ["/configurar-mfa", "/conta/mfa"];
+
+export function ehRotaDeMfa(pathname) {
+  const limpo = String(pathname || "").split("?")[0].split("#")[0];
+  return ROTAS_MFA.some((r) => limpo === r || limpo.startsWith(`${r}/`));
+}
+
 export function ehRotaDeTrocaDeSenha(pathname) {
   const limpo = String(pathname || "").split("?")[0].split("#")[0];
   return ROTAS_PRIMEIRO_ACESSO.some(
@@ -129,6 +144,18 @@ async function carregarUsuarioSessao() {
         "É necessário alterar a senha inicial antes de usar o sistema.",
       ),
       { status: 403, codigo: "PRIMEIRO_ACESSO" },
+    );
+  }
+  // Segundo fator pendente para quem é obrigado a tê-lo: nenhuma OPERAÇÃO
+  // passa. Sem esta trava, um administrador promovido sem MFA (ou com o
+  // cadastro pela metade) usaria os novos privilégios por chamada direta à
+  // API, sem passar pela tela de configuração.
+  if (await mfaPendentePara(ctx.user)) {
+    throw Object.assign(
+      new Error(
+        "É necessário configurar a verificação em duas etapas antes de usar o sistema.",
+      ),
+      { status: 403, codigo: "MFA_PENDENTE" },
     );
   }
   return ctx.user;

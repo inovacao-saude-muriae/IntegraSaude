@@ -46,15 +46,23 @@ export async function sessaoViva(token) {
  * @returns {Promise<{ativo: boolean, modulos: string[], primeiroAcesso: boolean}>}
  */
 export async function contextoDeModulos(userId) {
-  if (!userId) return { ativo: false, modulos: [], primeiroAcesso: false };
+  if (!userId) return { ativo: false, modulos: [], primeiroAcesso: false, usuario: null };
 
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { ativo: true, primeiroAcesso: true },
+    select: {
+      id: true,
+      ativo: true,
+      primeiroAcesso: true,
+      // Para a regra do segundo fator: a conta inicial é TECNICA e quem tem
+      // privilégio administrativo efetivo vem de `acessos`.
+      tipoConta: true,
+      acessos: true,
+    },
   });
   // Conta desativada perde tudo na hora, mesmo com token ainda válido.
   if (!user || user.ativo !== true) {
-    return { ativo: false, modulos: [], primeiroAcesso: false };
+    return { ativo: false, modulos: [], primeiroAcesso: false, usuario: null };
   }
 
   // Troca de senha pendente: o proxy manda para /trocar-senha em vez de
@@ -77,5 +85,5 @@ export async function contextoDeModulos(userId) {
     modulos.add(v.modulo);
   }
 
-  return { ativo: true, modulos: [...modulos], primeiroAcesso };
+  return { ativo: true, modulos: [...modulos], primeiroAcesso, usuario: user };
 }

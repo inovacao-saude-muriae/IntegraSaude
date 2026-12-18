@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import bcrypt from "bcryptjs";
+import crypto from "node:crypto";
 import { SignJWT } from "jose";
 import { prisma } from "@/lib/prisma";
 import { registrarAuditoria } from "@/lib/audit";
+import { mfaPendentePara, situacaoMfa } from "@/lib/mfa";
 import {
   carregarSessao,
   opcoesCookieSessao,
@@ -98,6 +100,9 @@ export async function POST(request) {
     const expiresAt = new Date(Date.now() + SESSION_DURATION_MS);
 
     const novoToken = await new SignJWT({
+      // `jti` aleatório: sem ele dois tokens emitidos no mesmo segundo para o
+      // mesmo usuário colidem em `session_token` (unique).
+      jti: crypto.randomUUID(),
       userId: user.id,
       nome: user.nome,
       cargo: user.cargo,
@@ -135,6 +140,31 @@ export async function POST(request) {
 
     // Atualiza o cookie com o novo token
     cookieStore.set(SESSION_COOKIE, novoToken, opcoesCookieSessao(expiresAt));
+
+    // ── A TROCA DE SENHA NÃO CONTORNA O SEGUNDO FATOR ───────────────────
+    // Quem tem MFA ativo e chegou aqui com sessão anterior à exigência (ou
+    // promovido a administrador depois de entrar) NÃO recebe acesso: o cookie
+    // é removido e o proxy leva a /configurar-mfa na requisição seguinte.
+    // Quem já cumpriu o segundo fator nesta sessão continua normalmente.
+    if (await mfaPendentePara(user)) {
+      // A sessão CONTINUA (é a única sessão do usuário: as demais foram
+      // revogadas na troca). Apagar o cookie aqui trancaria a própria pessoa
+      // para fora: a tela de configuração exige sessão válida, e a sessão nova
+      // nasce com `mfa_verificado` falso — o proxy a leva ao cadastro e só
+      // libera o sistema depois do código. Quem tem cadastro vai direto para a
+      // etapa do código.
+      const cadastroPendente = !(await situacaoMfa(user.id)).ativo;
+      return NextResponse.json(
+        {
+          message: cadastroPendente
+            ? "Senha alterada. Falta cadastrar a verificação em duas etapas."
+            : "Senha alterada. Informe o código da verificação em duas etapas.",
+          mfaPendente: true,
+          mfaCadastro: cadastroPendente,
+        },
+        { status: 200 },
+      );
+    }
 
     await registrarAuditoria({
       user,

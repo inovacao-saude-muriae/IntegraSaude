@@ -93,6 +93,18 @@ export default function TrocarSenhaPage() {
         return;
       }
 
+      if (res.ok && data?.mfaPendente) {
+        // Senha certa, mas falta a verificação em duas etapas: a troca de
+        // senha NÃO contorna o MFA. A sessão segue viva (é a única da pessoa)
+        // e o proxy a conduz ao cadastro ou à etapa do código.
+        setSucesso(true);
+        setTimeout(() => {
+          router.replace(data.mfaCadastro ? '/configurar-mfa' : '/login?error=mfa_required');
+          router.refresh();
+        }, 2000);
+        return;
+      }
+
       if (res.ok) {
         setSucesso(true);
         // Senha gravada: o proxy já libera o sistema (users.primeiro_acesso =

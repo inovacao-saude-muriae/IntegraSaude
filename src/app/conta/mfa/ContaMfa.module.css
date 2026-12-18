@@ -1,0 +1,275 @@
+/* Segurança da conta — cartão centralizado, mesma linguagem das telas de
+   autenticação (fundo azul-petróleo, cartão branco). Não substitui nenhum
+   componente: reaproveita as variáveis de tipografia do projeto. */
+
+.page {
+  min-height: calc(100vh - 64px);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 2rem 1rem 3rem;
+  background: #f4f7f9;
+}
+
+.card {
+  background: #fff;
+  border: 1px solid #e2e8ec;
+  border-radius: 12px;
+  box-shadow: 0 8px 30px rgba(10, 38, 57, 0.08);
+  padding: 2rem;
+  width: 100%;
+  max-width: 560px;
+}
+
+.logoWrap {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 1.25rem;
+}
+
+.logo {
+  height: auto;
+  width: 260px;
+}
+
+.title {
+  font-size: var(--fs-titulo-pagina, 1.35rem);
+  font-weight: 700;
+  color: #0a2639;
+  text-align: center;
+  margin-bottom: 1.25rem;
+}
+
+.subtitulo {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #0a2639;
+  margin: 1.5rem 0 0.5rem;
+}
+
+.text {
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: #3d5666;
+  margin-bottom: 0.9rem;
+}
+
+.statusLinha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border: 1px solid #e2e8ec;
+  border-radius: 8px;
+  padding: 0.85rem 1rem;
+  background: #f9fbfc;
+}
+
+.statusLabel {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #0a2639;
+}
+
+.badgeAtivo,
+.badgeInativo {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-radius: 999px;
+  padding: 0.25rem 0.7rem;
+}
+
+.badgeAtivo {
+  background: #e3f5ec;
+  color: #1a7a4c;
+}
+
+.badgeInativo {
+  background: #fdecea;
+  color: #a3231b;
+}
+
+.qr {
+  display: block;
+  margin: 1rem auto 0.5rem;
+  width: 240px;
+  height: 240px;
+  border: 1px solid #e2e8ec;
+  border-radius: 8px;
+  padding: 8px;
+}
+
+.emissor {
+  text-align: center;
+  font-size: 0.8rem;
+  color: #6b7f8c;
+  margin-bottom: 1rem;
+}
+
+.manual {
+  border: 1px solid #e2e8ec;
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1.25rem;
+  font-size: 0.85rem;
+  color: #3d5666;
+}
+
+.manual summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.chave {
+  display: block;
+  margin-top: 0.6rem;
+  font-family: var(--fonte-mono, ui-monospace, monospace);
+  font-size: 0.95rem;
+  letter-spacing: 0.08em;
+  background: #f4f7f9;
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+  word-break: break-all;
+  color: #0a2639;
+}
+
+.linkBtn {
+  background: none;
+  border: 0;
+  padding: 0;
+  margin-top: 0.5rem;
+  color: #0f7d8c;
+  font-size: 0.85rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.aviso {
+  margin-top: 0.75rem;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: #8a6d1f;
+  background: #fdf6e3;
+  border-radius: 6px;
+  padding: 0.55rem 0.8rem;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #0a2639;
+  margin-top: 0.5rem;
+}
+
+.input {
+  width: 100%;
+  padding: 0.7rem 0.9rem;
+  font-size: 1rem;
+  border: 1px solid #cbd5db;
+  border-radius: 8px;
+  color: #0a2639;
+  background: #fff;
+}
+
+.input:focus {
+  outline: 2px solid #0f7d8c;
+  outline-offset: 1px;
+  border-color: #0f7d8c;
+}
+
+.btnPrincipal {
+  width: 100%;
+  margin-top: 0.9rem;
+  padding: 0.8rem 1rem;
+  border: 0;
+  border-radius: 8px;
+  background: #0f7d8c;
+  color: #fff;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btnPrincipal:hover:not(:disabled) {
+  background: #0c6b78;
+}
+
+.btnSecundario {
+  width: 100%;
+  margin-top: 0.9rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid #c0392b;
+  border-radius: 8px;
+  background: #fff;
+  color: #c0392b;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btnSecundario:hover:not(:disabled) {
+  background: #fdecea;
+}
+
+.btnPrincipal:disabled,
+.btnSecundario:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.error {
+  background: #fdecea;
+  color: #a3231b;
+  border: 1px solid #f5c2bd;
+  border-radius: 8px;
+  padding: 0.6rem 0.85rem;
+  font-size: 0.85rem;
+  margin-bottom: 0.75rem;
+}
+
+.success {
+  background: #e3f5ec;
+  color: #1a7a4c;
+  border: 1px solid #b9e3cd;
+  border-radius: 8px;
+  padding: 0.6rem 0.85rem;
+  font-size: 0.85rem;
+  margin-bottom: 0.75rem;
+}
+
+.codigos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem 1rem;
+  list-style: none;
+  padding: 0.9rem 1rem;
+  margin: 0.75rem 0;
+  border: 1px dashed #cbd5db;
+  border-radius: 8px;
+  background: #f9fbfc;
+}
+
+.codigos code {
+  font-family: var(--fonte-mono, ui-monospace, monospace);
+  font-size: 0.95rem;
+  letter-spacing: 0.06em;
+  color: #0a2639;
+}
+
+@media (max-width: 480px) {
+  .card {
+    padding: 1.5rem 1.1rem;
+  }
+
+  .codigos {
+    grid-template-columns: 1fr;
+  }
+}

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { loginAction } from '@/app/actions/auth';
+import { confirmarMfaAction, cancelarDesafioMfaAction } from '@/app/actions/mfa';
 import PasswordInput from '@/components/PasswordInput';
 import styles from './LoginPage.module.css';
 
@@ -11,6 +12,10 @@ export default function LoginPage() {
   const router = useRouter();
   const [msg, setMsg] = useState('');
   const [loading, setLoading] = useState(false);
+  // Segunda etapa: a senha foi conferida e a conta tem MFA. A sessão ainda
+  // não existe — só nasce depois de um código válido.
+  const [etapaMfa, setEtapaMfa] = useState(false);
+  const [usarRecuperacao, setUsarRecuperacao] = useState(false);
 
   // Destino PADRÃO de todo login: a página Início, para todos os perfis —
   // quem tem um módulo só e quem tem vários. Os módulos continuam acessíveis
@@ -27,6 +32,11 @@ export default function LoginPage() {
     setLoading(true);
     const formData = new FormData(e.target);
     const res = await loginAction(formData);
+    if (res?.mfaDesafio) {
+      setEtapaMfa(true);
+      setLoading(false);
+      return;
+    }
     if (res?.success) {
       const cpf = formData.get('cpf')?.replace(/\D/g, '');
       if (typeof window !== 'undefined' && cpf) localStorage.setItem('user_cpf', cpf);
@@ -37,6 +47,33 @@ export default function LoginPage() {
       setMsg(res?.error || 'CPF ou senha incorretos.');
       setLoading(false);
     }
+  };
+
+  // Segunda etapa: código do aplicativo autenticador ou código de recuperação.
+  const handleMfa = async (e) => {
+    e.preventDefault();
+    setMsg('');
+    setLoading(true);
+    const formData = new FormData(e.target);
+    const res = await confirmarMfaAction(formData);
+    if (res?.success) {
+      router.refresh();
+      router.replace(DESTINO_PADRAO);
+      return;
+    }
+    if (res?.expirado) {
+      setEtapaMfa(false);
+      setUsarRecuperacao(false);
+    }
+    setMsg(res?.error || 'Código inválido.');
+    setLoading(false);
+  };
+
+  const cancelarDesafio = async () => {
+    await cancelarDesafioMfaAction();
+    setEtapaMfa(false);
+    setUsarRecuperacao(false);
+    setMsg('');
   };
 
   return (
@@ -82,8 +119,86 @@ export default function LoginPage() {
             />
           </div>
 
-          <p className={styles.subtitle}>Entre com suas credenciais</p>
+          <p className={styles.subtitle}>
+            {etapaMfa ? 'Confirme o código do aplicativo autenticador' : 'Entre com suas credenciais'}
+          </p>
 
+          {etapaMfa ? (
+            <form onSubmit={handleMfa} className={styles.form} noValidate>
+              {msg && (
+                <div className={styles.error} role="alert">{msg}</div>
+              )}
+
+              {usarRecuperacao ? (
+                <div className={styles.field}>
+                  <label htmlFor="recuperacao" className={styles.label}>Código de recuperação</label>
+                  <div className={styles.inputWrap}>
+                    <span className={styles.inputIcon} aria-hidden="true">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3"/>
+                      </svg>
+                    </span>
+                    <input
+                      id="recuperacao"
+                      type="text"
+                      name="recuperacao"
+                      required
+                      placeholder="XXXXX-XXXXX"
+                      className={styles.input}
+                      autoComplete="one-time-code"
+                      autoFocus
+                    />
+                  </div>
+                </div>
+              ) : (
+                <div className={styles.field}>
+                  <label htmlFor="codigo" className={styles.label}>Código de 6 dígitos</label>
+                  <div className={styles.inputWrap}>
+                    <span className={styles.inputIcon} aria-hidden="true">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <rect x="5" y="2" width="14" height="20" rx="2"/>
+                        <path d="M12 18h.01"/>
+                      </svg>
+                    </span>
+                    <input
+                      id="codigo"
+                      type="text"
+                      name="codigo"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      maxLength={6}
+                      required
+                      placeholder="000000"
+                      className={styles.input}
+                      autoComplete="one-time-code"
+                      autoFocus
+                    />
+                  </div>
+                </div>
+              )}
+
+              <button type="submit" disabled={loading} className={styles.submitBtn}>
+                {loading ? 'Verificando…' : 'Confirmar código'}
+              </button>
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 12, fontSize: 13 }}>
+                <button
+                  type="button"
+                  onClick={() => { setUsarRecuperacao((v) => !v); setMsg(''); }}
+                  style={{ background: 'none', border: 0, color: 'inherit', textDecoration: 'underline', cursor: 'pointer', padding: 0 }}
+                >
+                  {usarRecuperacao ? 'Usar código do aplicativo' : 'Usar código de recuperação'}
+                </button>
+                <button
+                  type="button"
+                  onClick={cancelarDesafio}
+                  style={{ background: 'none', border: 0, color: 'inherit', textDecoration: 'underline', cursor: 'pointer', padding: 0 }}
+                >
+                  Voltar
+                </button>
+              </div>
+            </form>
+          ) : (
           <form onSubmit={handleSubmit} className={styles.form} noValidate>
 
             {msg && (
@@ -147,6 +262,7 @@ export default function LoginPage() {
             </button>
 
           </form>
+          )}
         </div>
       </section>
 
