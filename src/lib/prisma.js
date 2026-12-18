@@ -1,7 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { Pool } from "pg";
-import { validateEnv } from "./env";
+import { validateEnv } from "./env.js";
 
 // Validar variáveis de ambiente na inicialização
 validateEnv();

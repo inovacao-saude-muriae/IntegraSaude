@@ -1,7 +1,7 @@
 // Helper de auditoria. USO SOMENTE NO SERVIDOR (importa next/headers e Prisma).
 // Best-effort: nunca lança erro e nunca deve alterar o resultado da ação auditada.
-import { cookies, headers } from "next/headers";
-import { prisma } from "@/lib/prisma";
+import { cookies, headers } from "next/headers.js";
+import { prisma } from "./prisma.js";
 
 export const AUDIT_ACOES = [
   "CRIAR",

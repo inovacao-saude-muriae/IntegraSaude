@@ -99,6 +99,11 @@ async function principal() {
       PORT: String(porta),
       JWT_SECRET: process.env.JWT_SECRET,
       INTEGRASAUDE_AMBIENTE_TESTE: "1",
+      // Sem estas duas o servidor sobe sem conseguir cifrar/decifrar o
+      // segredo TOTP (o cadastro de MFA falha fechado) e o emissor sai
+      // errado no aplicativo autenticador.
+      MFA_CHAVE_CIFRA: process.env.MFA_CHAVE_CIFRA,
+      INTEGRASAUDE_AMBIENTE: process.env.INTEGRASAUDE_AMBIENTE || "TEST",
     },
   });
   filho.on("exit", (codigo) => {
