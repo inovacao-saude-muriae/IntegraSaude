@@ -24,6 +24,11 @@ export const LIMITES = Object.freeze({
   CONTA: { maxTentativas: 10, janelaMs: 15 * 60 * 1000, bloqueioMs: 15 * 60 * 1000 },
   // Ataque lento e focado. O mais apertado.
   IP_CONTA: { maxTentativas: 5, janelaMs: 10 * 60 * 1000, bloqueioMs: 10 * 60 * 1000 },
+  // Desafio de segundo fator (código TOTP). Chaveado pela CONTA: quem já tem
+  // a senha não pode ganhar tentativas ilimitadas de adivinhar o código, e
+  // ninguém de fora consegue bloquear o MFA de outra pessoa (o balde não usa
+  // IP). Cinco erros bloqueiam o desafio por 15 minutos.
+  MFA: { maxTentativas: 5, janelaMs: 10 * 60 * 1000, bloqueioMs: 15 * 60 * 1000 },
 });
 
 /**
@@ -150,6 +155,9 @@ export function ipDoCliente({ cabecalhos, ipDaConexao, proxiesConfiaveis }) {
 /** Chave do balde. O login é normalizado antes de entrar na chave. */
 export function chaveDoBalde(tipo, { ip, login }) {
   if (tipo === "IP") return `ip:${ip}`;
+  // MFA: balde próprio, por CONTA. Separado de `conta:` para que erros de
+  // senha não bloqueiem o código e vice-versa.
+  if (tipo === "MFA") return `mfa:${login}`;
   if (tipo === "CONTA") return `conta:${login}`;
   return `ipconta:${ip}|${login}`;
 }
