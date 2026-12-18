@@ -53,8 +53,10 @@ export const carregarContextoAcesso = cache(async () => {
 });
 
 // Variante por identificador interno (`users.id`). Memoizada por render.
-export const carregarAcessosPorCpf = cache(async (cpf) => {
-  return prisma.userAcesso.findMany({ where: { userCpf: cpf } });
+// `client` permite ler DENTRO de uma transação (ex.: revalidar o executor sob
+// a trava de gestão); fora dele usa o cliente global.
+export const carregarAcessosPorCpf = cache(async (cpf, client = prisma) => {
+  return client.userAcesso.findMany({ where: { userCpf: cpf } });
 });
 
 // ── 3. Normalização interna do argumento userOuCpf ─────────────────────────
@@ -63,20 +65,21 @@ export const carregarAcessosPorCpf = cache(async (cpf) => {
 // vínculos. `users.role` foi removido do banco: o contexto é só o conjunto de
 // vínculos (user_acessos).
 
-async function resolverContexto(userOuCpf) {
+async function resolverContexto(userOuCpf, client) {
   if (userOuCpf == null) return null;
 
   // String do identificador → carrega os vínculos do banco.
   if (typeof userOuCpf === "string") {
-    const acessos = await carregarAcessosPorCpf(userOuCpf);
+    const acessos = await carregarAcessosPorCpf(userOuCpf, client);
     return { acessos: acessos || [] };
   }
 
-  // Objeto user: usa os vínculos embutidos; senão carrega pelo identificador.
-  let acessos = userOuCpf.acessos;
+  // Objeto user: com `client` (leitura dentro de transação) os vínculos
+  // embutidos NÃO valem — eles vêm da sessão e podem estar desatualizados.
+  let acessos = client ? null : userOuCpf.acessos;
   if (!Array.isArray(acessos)) {
     const chave = userOuCpf.id || userOuCpf.cpf;
-    acessos = chave ? await carregarAcessosPorCpf(chave) : [];
+    acessos = chave ? await carregarAcessosPorCpf(chave, client) : [];
   }
   return { acessos: acessos || [] };
 }
@@ -360,8 +363,8 @@ export async function usuarioTemPermissaoAlvo(userOuCpf, modulo, alvo, servico) 
  * permissões efetivas (já resolvidas, sem depender do cliente recalcular).
  * Vínculos inativos ou incoerentes ficam fora.
  */
-export async function obterContextoEfetivo(userOuCpf) {
-  const ctx = await resolverContexto(userOuCpf);
+export async function obterContextoEfetivo(userOuCpf, { client } = {}) {
+  const ctx = await resolverContexto(userOuCpf, client);
   const porModulo = {};
 
   for (const vinculo of ctx?.acessos || []) {

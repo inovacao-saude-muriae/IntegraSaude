@@ -3,7 +3,7 @@ import bcrypt from "bcryptjs";
 import { registrarAuditoria } from "@/lib/audit";
 import { prisma } from "@/lib/prisma";
 import { requirePermissaoGestao } from "@/lib/auth";
-import { GestorGuardError, validarAlteracaoGestor } from "@/lib/gestorGuard";
+import { emTransacaoGestao, GestorGuardError, validarAlteracaoGestor } from "@/lib/gestorGuard";
 import { MODULOS, PERMISSOES } from "@/lib/permissoesCatalogo";
 import { gerarSenhaTemporaria } from "@/lib/senhaTemporaria";
 
@@ -58,7 +58,7 @@ export async function PUT(request) {
     const senhaTemporaria = gerarSenhaTemporaria();
     const senhaHash = await bcrypt.hash(senhaTemporaria, 10);
 
-    const resultado = await prisma.$transaction(async (tx) => {
+    const resultado = await emTransacaoGestao(prisma, async (tx) => {
       // Mesma guarda das outras operações administrativas (trava os vínculos
       // da Gestão Geral e valida o alvo sob a trava).
       const alvo = await validarAlteracaoGestor(tx, {

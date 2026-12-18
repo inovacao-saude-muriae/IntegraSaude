@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { registrarAuditoria } from '@/lib/audit';
 import { prisma } from '@/lib/prisma';
 import { requirePermissaoGestao } from '@/lib/auth';
-import { GestorGuardError, validarAlteracaoGestor } from '@/lib/gestorGuard';
+import { emTransacaoGestao, GestorGuardError, validarAlteracaoGestor } from '@/lib/gestorGuard';
 
 export async function PUT(request) {
   try {
@@ -18,7 +18,7 @@ export async function PUT(request) {
 
     // Guarda (não deixar o sistema sem administrador de acessos) + desativação +
     // limpeza de sessões na MESMA transação.
-    const usuarioExistente = await prisma.$transaction(async (tx) => {
+    const usuarioExistente = await emTransacaoGestao(prisma, async (tx) => {
       const alvo = await validarAlteracaoGestor(tx, {
         executorCpf: gestor.id, // `users.id` é o identificador canônico; `cpf` é nulo em contas sem CPF
         alvoCpf: cpf,

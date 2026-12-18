@@ -14,6 +14,12 @@ export async function GET() {
         ativo: true,
         createdAt: true,
         ultimoAcesso: true,
+        tipoConta: true,
+        // Situação do segundo fator: SÓ o estado, nunca o segredo. A relação
+        // traz apenas se está confirmado/ativo e quantos códigos restam.
+        mfa: { select: { ativo: true, confirmadoEm: true, bloqueadoAte: true } },
+        acessos: { select: { modulo: true, ativo: true, perfil: true, permissoes: true, removidas: true } },
+        _count: { select: { mfaRecuperacao: true } },
       },
       orderBy: [
         { ativo: 'desc' },

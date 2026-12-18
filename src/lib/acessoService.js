@@ -8,8 +8,8 @@ import {
   permissoesPadrao,
   validarConfiguracao,
 } from "@/lib/permissoesCatalogo";
-import { obterContextoEfetivo } from "@/lib/permissions";
-import { validarRestouAdministrador } from "@/lib/gestorGuard";
+import { _puras, obterContextoEfetivo } from "@/lib/permissions";
+import { emTransacaoGestao, validarRestouAdministrador } from "@/lib/gestorGuard";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // SERVIÇO DE ACESSO — grava e lê a configuração de um usuário por módulo
@@ -202,7 +202,13 @@ export function exigirPoderDeConcessao(efetivoDoExecutor, entrada) {
  *
  * Devolve { vinculos: [...] } com o estado persistido (relido do banco).
  */
-export async function salvarAcessosUsuario({ cpf, vinculos, executor, motivo }) {
+export async function salvarAcessosUsuario({
+  cpf,
+  vinculos,
+  executor,
+  motivo,
+  removerModulo,
+}) {
   const cpfLimpo = String(cpf || "").trim();
   if (!cpfLimpo || cpfLimpo.length > 50) {
     throw new AcessoErro("Identificador de usuário inválido.", 400);
@@ -228,7 +234,7 @@ export async function salvarAcessosUsuario({ cpf, vinculos, executor, motivo }) 
     for (const id of a.servicos || []) atual.add(String(id));
     jaVinculadosPorModulo.set(a.modulo, atual);
   }
-  const desejados = [];
+  let desejados = [];
   for (const bruto of vinculos || []) {
     const moduloDoBruto = String(bruto?.modulo || "");
     const catalogo = await servicosDoCatalogo(moduloDoBruto);
@@ -314,8 +320,40 @@ export async function salvarAcessosUsuario({ cpf, vinculos, executor, motivo }) 
   // vínculos removidos — declarado fora da transação, que só grava).
   const manter = new Set(desejados.map((v) => v.modulo));
 
-  // 5. Gravação.
-  await prisma.$transaction(async (tx) => {
+  // 5. Gravação. A transação inteira é serializada com toda operação que
+  // possa tirar privilégio administrativo (`emTransacaoGestao`) e é refeita
+  // uma vez se a escrita colidir com uma transação concorrente — assim a
+  // segunda operação decide sobre o estado já gravado.
+  await emTransacaoGestao(prisma, async (tx) => {
+    // Atalho da tela ("sem acesso"): a lista de vínculos é derivada DENTRO da
+    // transação, sob a trava. Lida fora dela, uma segunda requisição
+    // simultânea via o vínculo do outro administrador ainda ativo e as duas
+    // remoções passavam.
+    // O executor é revalidado SOB A TRAVA: a autorização lida antes (fora da
+    // transação) pode ter sido revogada por uma operação concorrente — dois
+    // administradores removendo o acesso um do outro precisam decidir com o
+    // estado do banco, não com o que estava na sessão ao abrir a requisição.
+    const efetivoAgora = await obterContextoEfetivo({ id: executor.id }, { client: tx });
+    if (!_puras.temPermissaoPura(efetivoAgora, "GESTAO", "usuarios", "editar")) {
+      throw new AcessoErro("Você não tem mais permissão para administrar acessos.", 403);
+    }
+
+    if (removerModulo) {
+      const vigentes = await tx.userAcesso.findMany({
+        where: { userCpf: cpfLimpo, modulo: { not: removerModulo } },
+        select: {
+          modulo: true,
+          perfil: true,
+          escopo: true,
+          servicos: true,
+          permissoes: true,
+          removidas: true,
+          ativo: true,
+        },
+      });
+      desejados = vigentes.map((v) => ({ ...v, nivel: v.perfil }));
+    }
+
     // ANTES de gravar: a operação deixaria o sistema sem ninguém capaz de
     // administrar acessos? Vale para alterar perfil, remover permissão e
     // apagar o vínculo GESTAO — não só para desativar a conta. A guarda trava
@@ -333,10 +371,20 @@ export async function salvarAcessosUsuario({ cpf, vinculos, executor, motivo }) 
       alvoCpf: cpfLimpo,
       estadoResultante: resultantesGestao,
     });
+    // O estado é relido DENTRO da transação e sob a trava: a lista usada para
+    // decidir o que apagar e o que atualizar não pode vir de fora, senão uma
+    // requisição simultânea decide sobre vínculos que a outra já removeu
+    // (P2025 / recriação indevida).
+    const anterioresAgora = await tx.userAcesso.findMany({
+      where: { userCpf: cpfLimpo },
+      select: { id: true, modulo: true, ativo: true },
+    });
+    const mapaAgora = new Map(anterioresAgora.map((a) => [a.modulo, a]));
+
     // Remove vínculos de módulos que saíram da configuração. A chave única é
     // (user_cpf, modulo) — por isso apaga pela chave primária, que não depende
     // dos outros campos.
-    for (const antigo of anteriores) {
+    for (const antigo of anterioresAgora) {
       if (!manter.has(antigo.modulo)) {
         await tx.userAcesso.delete({ where: { id: antigo.id } });
       }
@@ -344,7 +392,7 @@ export async function salvarAcessosUsuario({ cpf, vinculos, executor, motivo }) 
 
     for (const v of desejados) {
       const dado = montarVinculo(v);
-      const existente = mapaAnterior.get(v.modulo);
+      const existente = mapaAgora.get(v.modulo);
       if (existente) {
         await tx.userAcesso.update({
           where: { id: existente.id },

@@ -97,31 +97,15 @@ export async function DELETE(request, context) {
       return NextResponse.json({ error: "Informe o módulo." }, { status: 400 });
     }
 
-    const atuais = await prisma.userAcesso.findMany({
-      where: { userCpf: String(cpf).trim() },
-      select: { modulo: true },
-    });
-    const restantes = atuais.map((a) => a.modulo).filter((m) => m !== modulo);
-
-    // Reaproveita a gravação completa: ela remove o que não veio.
-    const existentes = await prisma.userAcesso.findMany({
-      where: { userCpf: String(cpf).trim(), modulo: { in: restantes } },
-      select: {
-        modulo: true,
-        perfil: true,
-        escopo: true,
-        servicos: true,
-        permissoes: true,
-        removidas: true,
-        ativo: true,
-      },
-    });
-
+    // A leitura do estado e a gravação acontecem na MESMA transação
+    // serializada: ler aqui fora e gravar depois fazia a segunda requisição
+    // simultânea partir de um estado velho (via o vínculo do outro ainda
+    // ativo) e as duas remoções passarem.
     const resultado = await salvarAcessosUsuario({
       cpf,
-      vinculos: existentes,
       executor,
       motivo: `Remoção do vínculo com ${modulo}`,
+      removerModulo: modulo,
     });
 
     return NextResponse.json({ success: true, ...resultado });
