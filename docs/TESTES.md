@@ -19,9 +19,36 @@
 | `node scripts/testes/limites-importacao.mjs` | limites de arquivo em importações | não |
 | `npm run test:integracao:autenticacao` | suíte de autenticação no navegador real (Playwright): login, primeiro acesso, logout, sessão revogada, vínculo retirado, redefinição de senha | sim |
 | `npm run test:integracao:rate-limit` | rate limit persistente: repetidas, simultâneas, reinício, multi-instância, desbloqueio, NAT, IP forjado, banco fora, limpeza | sim |
+| `npm run test:mfa` | regras puras do segundo fator (lib-mfa) | não |
+| `node --env-file=.env.test scripts/testes/integracao/mfa.test.mjs` | suíte do MFA ponta a ponta: login em duas etapas, replay, recuperação, concorrência, disputa entre administradores, auditoria | sim |
 
 `npm run check` encerra com código 1 em qualquer falha — é a barreira que
 impede commit de árvore quebrada.
+
+## Verificação em duas etapas — suíte `mfa.test.mjs`
+
+37 verificações, todas no banco de teste (`127.0.0.1:5434`), com Playwright
+para os caminhos de navegador.
+
+- **Login em duas etapas**: senha correta **não** cria sessão; o código cria.
+- **Anti-replay**: o mesmo código é recusado na segunda tentativa, inclusive
+  com duas requisições simultâneas (uma só é aceita).
+- **Sessão sem segundo fator** (`mfa_verificado = false`): página operacional
+  vai para `/configurar-mfa`, API responde **403** e a operação disparada pela
+  própria página não é executada.
+- **Disputa entre administradores** (bloco 10): duas sessões independentes,
+  requisições disparadas no mesmo instante com `node:http`. Resultado medido:
+
+  | | valor |
+  |---|---|
+  | administradores efetivos antes | `mfa.admin`, `mfa.par1`, `mfa.par2` |
+  | respostas HTTP | **403 / 403** |
+  | administradores efetivos depois | `mfa.par1`, `mfa.par2` |
+
+  A suíte exige que **não** sejam `200/200`, que a recusa seja de regra de
+  negócio (403/409, nunca 500) e que sobre pelo menos um administrador.
+- **Auditoria**: os eventos de MFA registram login/ip e **nunca** o código ou o
+  segredo.
 
 ## Regras
 

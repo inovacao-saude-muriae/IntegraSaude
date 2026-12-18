@@ -184,6 +184,57 @@ Ver `docs/BANCO_DE_DADOS.md` e `docs/BACKUP_E_RECUPERACAO.md`.
   `127.0.0.1`.
 - A aplicação não deve usar superusuário: `scripts/banco/separarUsuarios.sql`.
 
+## Verificação em duas etapas (TOTP)
+
+- **Bibliotecas**: `otplib` (TOTP, RFC 6238) e `qrcode` (QR gerado localmente,
+  sem serviço externo). Ambas MIT.
+- **Segredo por usuário**, cifrado com AES-256-GCM em `mfa_credenciais`; a chave
+  (`MFA_CHAVE_CIFRA`) é independente do `JWT_SECRET` e própria de cada ambiente.
+  Sem a chave, a operação falha (fail-closed) — nunca cai para texto claro.
+- **Emissor** `IntegraSaúde (AMBIENTE)`: DEV, TEST, HOMOLOG e PROD produzem
+  URIs distintas, para que um segredo de teste não seja aceito em produção.
+- **Janela** de ±1 passo de 30 s e **anti-replay** por `ultimo_passo` com
+  `UPDATE` condicional: o mesmo código não vale duas vezes, nem em requisições
+  simultâneas.
+- **Senha correta não cria sessão** quando há segundo fator: o login emite um
+  cookie de desafio (`mfa_desafio`, 5 min, uso único por `jti`) e a sessão só
+  nasce em `confirmarMfaAction`, com `mfaVerificado: true` no JWT.
+- **Nenhum acesso operacional antes de concluir**: o proxy bloqueia a navegação
+  e `carregarUsuarioSessao` lança `403 MFA_PENDENTE` em toda operação (APIs e
+  Server Actions). Uma sessão emitida **antes** da exigência
+  (`mfa_verificado = false`) é recusada pelos três caminhos — coberto pela
+  suíte de integração.
+- **Obrigatório** para conta `TECNICA` e para quem administra acessos;
+  **opcional** para os demais, que podem ativar em Conta → Segurança.
+- **Códigos de recuperação**: 10, exibidos uma única vez, guardados só como
+  hash SHA-256 e de uso único.
+- **Administrador nunca vê o segredo de outro**: a listagem de usuários expõe
+  apenas `2FA ativo` / `Sem 2FA`. O reset administrativo
+  (`scripts/redefinir-mfa-admin.mjs`) apaga a credencial e audita
+  `RECUPERACAO_MFA`.
+- **Troca de senha não contorna o segundo fator**: a sessão continua (é a única
+  da pessoa) e o proxy a conduz ao cadastro ou à etapa do código.
+- **Tentativas**: balde `MFA` do rate limit persistente, por CONTA — ninguém
+  bloqueia o segundo fator de outra pessoa a partir de outro IP.
+
+## Proteção do último administrador
+
+Operações que podem retirar privilégio administrativo (remoção de vínculo,
+desativação de usuário, redefinição de senha, troca de perfis) passam por
+`emTransacaoGestao` (`src/lib/gestorGuard.js`):
+
+- **Trava consultiva global** `pg_advisory_xact_lock(hashtext('acessos:gestao'))`
+  como primeiro comando da transação. `FOR UPDATE` de linha não serve: duas
+  transações que travam linhas diferentes não esperam uma pela outra.
+- **Estado relido dentro da transação, sob a trava** — nunca a lista calculada
+  fora dela.
+- **Executor revalidado sob a trava**: a permissão lida na sessão pode ter sido
+  revogada por uma operação concorrente. Se o executor já não tem
+  `usuarios:editar` em GESTAO, a operação responde **403**.
+- **Contagem de administradores unificada**: vínculo ativo **e** conta ativa,
+  com perfil que concede `usuarios:editar`. A guarda avalia o estado
+  **resultante**; sem administrador efetivo, responde **409**.
+
 ## Auditoria
 
 Operações relevantes passam por `src/lib/audit.js`. A auditoria é best-effort e
