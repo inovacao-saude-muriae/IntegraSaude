@@ -395,7 +395,15 @@ git push origin main
 ## 11. Encerramento (2026-12-21)
 
 Lote E **encerrado**. Todos os critérios de §5 foram cumpridos e a publicação
-foi feita por fast-forward. Não iniciar o Lote F sem autorização.
+foi feita por fast-forward (`d3b249b..fa3094d`). Não iniciar o Lote F sem
+autorização.
+
+**CI:** run **50877637661** (commit `fa3094d`) — **success**, os cinco jobs
+concluídos: Verificações rápidas, Integração (banco descartável), Integração
+(servidor HTTP), Detecção de segredos e Auditoria de dependências. O run 9
+(`bae03d3`) falhou só no job HTTP porque `.env.test.example` não traz
+`MFA_CHAVE_CIFRA`; o passo "Gerar segredo de teste" passou a gerá-la por
+execução (correção em `fa3094d`).
 
 ## 12. Próximas etapas, na ordem correta (histórico)
 

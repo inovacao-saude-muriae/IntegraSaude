@@ -142,6 +142,25 @@ indisponibilidade do Docker Hub, não defeito do projeto. As mesmas suítes fora
 executadas localmente e aprovadas (seção acima). Nova tentativa de reprocessar
 os jobs pendentes fica em aberto.
 
+## Integração contínua — run 10 (commit `fa3094d`, 2026-12-21)
+
+GitHub Actions, workflow "Verificação", run **50877637661**: **success**, os
+cinco jobs concluídos com sucesso.
+
+| Job | Resultado |
+|---|---|
+| Verificações rápidas (ESLint, prisma validate, unitários, migrações, build) | success |
+| Integração (banco descartável) | success |
+| Integração (servidor HTTP: autenticação, tutores, animais, integridade, esporotricose) | success |
+| Detecção de segredos (gitleaks) | success |
+| Auditoria de dependências (npm audit, informativo) | success |
+
+A execução anterior (run 9, `bae03d3`) falhou apenas no job de servidor HTTP:
+`.env.test.example` não define `MFA_CHAVE_CIFRA` e o cadastro do segundo fator
+falha fechado. O passo "Gerar segredo de teste" do job passou a gerar a chave
+(32 bytes em base64, por execução, nunca impressa) — correção em
+`fa3094d`.
+
 ## Encerramento do Lote E (2026-12-21)
 
 | Verificação | Resultado |
