@@ -175,3 +175,38 @@ novo, volume criado e o resultado das conferências (52 tabelas / 64 migrações
 10. **Preservado**: `orion_db` (parado, `exited 0`), volume `orion_orion_data`,
     os dois dumps e o volume `integrasaude_test_data`; `ccz-homolog` e o
     container de testes não foram tocados.
+
+
+## Conclusão (21/12/2026 — segunda etapa)
+
+1. **Identidade confirmada**: `integrasaude_dev`, porta 5433, PostgreSQL 18.7,
+   usuário de migração `integrasaude_migracao`; container `integrasaude-dev`
+   publicado em `127.0.0.1:5433`.
+2. **Backup imediatamente antes das migrações**:
+   `integrasaude_dev-pre-migracoes-20261221_170246.dump`
+   (SHA-256 `4c436c7a…0c125d3`), restaurado com sucesso em container
+   descartável (64 migrações conferidas).
+3. **Migrações aplicadas pelo comando protegido** `npm run migracao:dev`:
+   `20261215140000_denuncias_animal_opcional_corretiva`,
+   `20261216190000_rate_limit_persistente`, `20261216200000_mfa_totp`,
+   `20261216201000_mfa_desafio_usado`.
+4. **68 migrações concluídas**, nenhuma com falha (3 linhas de tentativa
+   antigas já revertidas permanecem no histórico, sem efeito).
+5. **Preservação**: 56 tabelas, 1.345 registros, 25 pessoas e 42 animais
+   mantidos; constraints c/f/p = 127 (as 6 novas vêm das migrações).
+6. **Validação com `integrasaude_app`**: login, troca de senha obrigatória,
+   cadastro e uso do MFA (`IntegraSaúde · DEV`), gerenciamento de acessos
+   (`/gerenciamento/usuarios`) e leitura/gravação (insert/delete em
+   `tentativas_login`) — todos OK. Para isso foram concedidos ao app os
+   privilégios nas tabelas criadas pelas migrações novas.
+7. **Privilégios do app**: `rolsuper = f`, `rolcreatedb = f`,
+   `rolcreaterole = f`, sem `CREATE` no schema; `create table` e `drop table`
+   recusados.
+8. **DBeaver (dados da conexão, sem senha)**: host `127.0.0.1`, porta `5433`,
+   banco `integrasaude_dev`, usuário de leitura/escrita `integrasaude_app`
+   (ou `integrasaude_migracao` para DDL), driver PostgreSQL, SSL desabilitado
+   (loopback), schema `public`. A senha está no `.env.local` (fora do Git).
+9. **Nota operacional**: o `.env.local` passou a conter `MFA_CHAVE_CIFRA`
+   (32 bytes base64, exclusiva do ambiente) — sem ela o cadastro de MFA falha
+   fechado. O arquivo `.env.migracao.desenvolvimento` (ignorado pelo Git) foi
+   criado com o usuário de migração.

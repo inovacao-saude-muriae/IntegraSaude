@@ -135,7 +135,7 @@ export const AMBIENTES = {
     banco: "integrasaude_dev",
     usuarioMigracao: "integrasaude_migracao",
     fuso: null, // não conferido: o dev não tem fuso fixo
-    container: "orion_db",
+    container: "integrasaude-dev",
     imagem: POSTGRES_IMAGEM,
     portaInterna: PORTA_INTERNA_TESTE,
     permanente: true,

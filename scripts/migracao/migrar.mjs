@@ -166,7 +166,23 @@ async function principal() {
 
   console.log(descreverDiagnostico(diagnostico));
 
-  if (!podeAplicar(diagnostico)) {
+  // Histórico de desenvolvimento com checksum divergente (conteúdo do arquivo
+  // alterado depois de aplicado). O diagnóstico bloqueia; a continuação exige
+  // decisão explícita e NÃO altera o histórico: só libera a aplicação das
+  // pendentes. O histórico divergente continua registrado como pendência.
+  let divergenciasAceitas = false;
+  if (!podeAplicar(diagnostico) && diagnostico.divergentes.length) {
+    const aceitar = process.argv.includes("--aceitar-divergencias");
+    if (aceitar && diagnostico.falhas.length === 0 && diagnostico.ausentes.length === 0 && diagnostico.semArquivo.length === 0) {
+      divergenciasAceitas = true;
+      console.log(
+        `\n  ⚠ ${diagnostico.divergentes.length} migração(ões) já aplicada(s) com checksum divergente no histórico.\n` +
+          "     Continuando por decisão explícita (--aceitar-divergencias); o histórico NÃO é alterado.\n",
+      );
+    }
+  }
+
+  if (!podeAplicar(diagnostico) && !divergenciasAceitas) {
     falhar(
       "\n⛔ Diagnóstico bloqueado: há falha, checksum divergente ou arquivo ausente.\n" +
         "   Nenhuma migração foi aplicada. Resolva a divergência antes de continuar.\n",
