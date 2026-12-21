@@ -318,7 +318,7 @@ export async function salvarAcessosUsuario({
 
   // Módulos que continuam existindo depois da gravação (para a auditoria de
   // vínculos removidos — declarado fora da transação, que só grava).
-  const manter = new Set(desejados.map((v) => v.modulo));
+  let manter = new Set(desejados.map((v) => v.modulo));
 
   // 5. Gravação. A transação inteira é serializada com toda operação que
   // possa tirar privilégio administrativo (`emTransacaoGestao`) e é refeita
@@ -353,6 +353,10 @@ export async function salvarAcessosUsuario({
       });
       desejados = vigentes.map((v) => ({ ...v, nivel: v.perfil }));
     }
+    // `manter` foi calculado fora da transação, com a lista ANTERIOR à
+    // derivação acima: no caminho `removerModulo` isso apagava vínculo que
+    // deveria permanecer e tentava atualizar o que tinha acabado de sair.
+    manter = new Set(desejados.map((v) => v.modulo));
 
     // ANTES de gravar: a operação deixaria o sistema sem ninguém capaz de
     // administrar acessos? Vale para alterar perfil, remover permissão e

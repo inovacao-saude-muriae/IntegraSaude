@@ -97,10 +97,33 @@ async function resolverContexto(userOuCpf, client) {
 // Perfis que recebem o pacote padrão quando o vínculo não tem permissões
 // gravadas. Importado do catálogo (fonte única) — nunca duplicado aqui.
 function vinculosAtivos(ctx, modulo) {
-  if (!ctx?.acessos) return [];
-  return ctx.acessos.filter(
-    (a) => a.modulo === modulo && a.ativo !== false,
-  );
+  // Aceita as DUAS formas de contexto (fonte única, sem segunda lógica):
+  //   • `{ acessos: [...] }`  — vínculos crus (sessão, testes);
+  //   • `{ modulos: {...} }`  — resultado de `obterContextoEfetivo`, que já
+  //     resolveu perfil/escopo/permissões por módulo. Traduzir aqui evita que
+  //     a mesma pergunta tenha respostas diferentes conforme o contexto.
+  if (Array.isArray(ctx?.acessos)) {
+    return ctx.acessos.filter(
+      (a) => a.modulo === modulo && a.ativo !== false,
+    );
+  }
+  const porModulo = ctx?.modulos?.[modulo];
+  if (!porModulo) return [];
+  return [
+    {
+      modulo,
+      perfis: porModulo.perfis || [],
+      perfil: (porModulo.perfis || [])[0] || null,
+      escopo: porModulo.escopo,
+      servicos: porModulo.servicos || [],
+      // As permissões já vêm efetivas: vão como concedidas e sem remoções,
+      // senão o pacote do perfil voltaria a entrar na conta.
+      permissoes: porModulo.permissoes || [],
+      removidas: [],
+      ativo: true,
+      resolvido: true,
+    },
+  ];
 }
 
 /**
@@ -117,6 +140,9 @@ function permissoesDoVinculo(vinculo) {
   if (!perfil) return [];
   const concedidas = Array.isArray(vinculo.permissoes) ? vinculo.permissoes : [];
   const retiradas = Array.isArray(vinculo.removidas) ? vinculo.removidas : [];
+  // Contexto já resolvido por `obterContextoEfetivo`: as permissões são as
+  // efetivas, sem recomputar pacote do perfil.
+  if (vinculo.resolvido) return concedidas;
   // Sem NENHUMA permissão gravada → pacote padrão do perfil (perfil em branco
   // não pode significar "nenhum acesso": isso bloquearia o Administrador).
   if (concedidas.length === 0 && retiradas.length === 0) {
