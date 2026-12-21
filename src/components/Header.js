@@ -5,8 +5,9 @@ import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { logoutAction } from "@/app/actions/auth";
 import styles from "./Header.module.css";
+import IdentificacaoAmbiente from "./IdentificacaoAmbiente";
 
-export default function Header({ onToggleSidebar, sidebarWidth }) {
+export default function Header({ onToggleSidebar, sidebarWidth, identificacaoAmbiente = null }) {
   const router = useRouter();
   const pathname = usePathname();
   const [userData, setUserData] = useState({
@@ -126,6 +127,9 @@ export default function Header({ onToggleSidebar, sidebarWidth }) {
           {getPageTitle()}
         </span>
       </nav>
+
+      {/* IDENTIFICAÇÃO DO AMBIENTE (resolvida no servidor; nada em PROD) */}
+      <IdentificacaoAmbiente identificacao={identificacaoAmbiente} />
 
       {/* INFORMAÇÕES DO USUÁRIO LOGADO */}
       <div className={styles.userInfo} role="status" aria-label="Informações do usuário">

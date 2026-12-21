@@ -6,7 +6,7 @@ import Sidebar from "@/components/Sidebar";
 import Header from "@/components/Header";
 import { ConfirmProvider } from "@/components/ConfirmDialog";
 
-export default function ClientLayout({ children }) {
+export default function ClientLayout({ children, identificacaoAmbiente = null }) {
   const pathname = usePathname();
   const isLoginPage = pathname === "/login";
   // Troca de senha obrigatória (primeiro acesso): o sistema está bloqueado e
@@ -35,6 +35,7 @@ export default function ClientLayout({ children }) {
       <div style={{ display: "flex", flexDirection: "column", minHeight: "100vh", width: "100%" }}>
         {/* Header fixo no topo com z-index alto */}
         <Header
+          identificacaoAmbiente={identificacaoAmbiente}
           onToggleSidebar={toggleSidebar}
           sidebarWidth={sidebarCompacto ? "var(--sidebar-collapsed-width, 76px)" : "var(--sidebar-width, 300px)"}
         />

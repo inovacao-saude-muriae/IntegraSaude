@@ -1,7 +1,8 @@
 # ═══════════════════════════════════════════════════════════════════════════
 # IntegraSaúde — integração contínua (validação, NÃO implantação)
 # ─────────────────────────────────────────────────────────────────────────
-# Roda em cada push e pull request para a branch principal.
+# Roda em cada push em `main` e em cada Pull Request destinado a `develop`,
+# `homolog` ou `main` (fluxo feat/* → develop → homolog → main).
 #
 # Não publica nada, não faz deploy e não usa banco permanente: o PostgreSQL
 # do job é um serviço descartável, criado e destruído a cada execução, com
@@ -17,7 +18,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches: [develop, homolog, main]
   workflow_dispatch:
 
 # Uma execução nova cancela a anterior da mesma referência.

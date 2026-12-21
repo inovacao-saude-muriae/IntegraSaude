@@ -1,0 +1,42 @@
+/* Selo de identificação do ambiente no cabeçalho. Cores próprias do selo,
+   sem alterar o restante do cabeçalho. */
+.selo {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 0.55rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+.azul {
+  background: #dbeafe;
+  border-color: #93c5fd;
+  color: #1d4ed8;
+}
+
+.vermelho {
+  background: #fee2e2;
+  border-color: #fca5a5;
+  color: #b91c1c;
+}
+
+.amarelo {
+  background: #fef3c7;
+  border-color: #fcd34d;
+  color: #92400e;
+}
+
+@media (max-width: 480px) {
+  .selo {
+    font-size: 0.6rem;
+    padding: 0 0.4rem;
+    height: 20px;
+  }
+}
