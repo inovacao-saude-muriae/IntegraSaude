@@ -15,7 +15,7 @@
     "db:admin": "node scripts/provisionar-admin-inicial.mjs --gravar",
     "db:migrate": "echo \"Use npm run migracao:teste (ou migracao:desenvolvimento). Migração direta é recusada.\" && exit 1",
     "db:generate": "prisma generate",
-    "test": "node scripts/testes/lib-excel.mjs && node scripts/testes/lib-datas.mjs && node scripts/testes/lib-env.mjs && node scripts/testes/lib-rate-limit.mjs && node scripts/testes/limites-importacao.mjs",
+    "test": "node scripts/testes/lib-excel.mjs && node scripts/testes/lib-datas.mjs && node scripts/testes/lib-env.mjs && node scripts/testes/lib-rate-limit.mjs && node scripts/testes/limites-importacao.mjs && node scripts/testes/lib-permissions.mjs",
     "check": "node scripts/verificar.mjs",
     "check:completo": "node scripts/verificar.mjs --completo",
     "test:integracao:verificar": "node --env-file=.env.test scripts/testes/integracao/verificarAmbiente.mjs",

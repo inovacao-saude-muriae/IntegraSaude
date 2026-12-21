@@ -47,6 +47,10 @@ const etapas = [
     comando: ["node", "scripts/testes/lib-mfa.mjs"],
   },
   {
+    nome: "Contexto de autorização (lib-permissions)",
+    comando: ["node", "scripts/testes/lib-permissions.mjs"],
+  },
+  {
     nome: "Regra de rate limit de login (lib-rate-limit)",
     comando: ["node", "scripts/testes/lib-rate-limit.mjs"],
   },
