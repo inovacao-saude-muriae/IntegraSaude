@@ -67,18 +67,30 @@ todo o histórico, e é uma decisão separada — nunca uma reescrita automátic
 
 ## Proteção de branches
 
-Verificado em 21/12/2026 no repositório `inovacao-saude-muriae/IntegraSaude`:
+Configurada em 21/12/2026 pela API, nas três branches (`main`, `homolog`,
+`develop`):
 
-- Repositório **público**; a API do plano não informou o nome do plano.
-- `GET /branches/main/protection` → **404 "Branch not protected"**;
-  `GET /rulesets` → lista vazia. Ou seja: **nenhuma proteção está ativa** e as
-  regras de proteção de branches do GitHub não estão disponíveis para este
-  repositório pelo plano atual (exigem repositório privado ou plano pago).
-- Enquanto isso, o fluxo depende de disciplina de processo: PR sempre, CI
-  verde antes do merge, nenhum push direto em `main`.
-- Quando o plano permitir, configurar em `main`, `homolog` e `develop`:
-  exigir Pull Request com 1 aprovação, exigir o check **Verificação** verde,
-  bloquear force push e impedir push direto.
+- **Pull Request obrigatório**, com 1 aprovação e descarte de aprovações
+  antigas quando há push novo;
+- **CI aprovado obrigatório** — os 5 checks do workflow "Verificação":
+  `Verificações rápidas`, `Integração (servidor HTTP)`, `Detecção de segredos`,
+  `Integração (banco descartável)`, `Auditoria de dependências`;
+- **force push bloqueado** (`allow_force_pushes: false`);
+- **exclusão bloqueada** (`allow_deletions: false`);
+- **branch atualizada exigida** (`strict: true`) e conversas resolvidas;
+- `enforce_admins: false` — o proprietário pode administrar a exceção.
+
+Correção do registro anterior: **não era limitação de plano**. A primeira
+consulta deu 404 "Branch not protected" porque a branch ainda não tinha
+proteção (a API devolve 404 nesse caso), não por falta de permissão nem por
+limitação do GitHub — repositórios públicos oferecem proteção de branches no
+plano gratuito. O token tem escopo `repo` e o usuário é administrador do
+repositório (`permissions.admin = true`).
+
+Se for preciso ajustar pela interface: **Settings → Branches → Branch
+protection rules → Add classic branch protection rule** (ou
+**Settings → Rules → Rulesets** para regras em lote), informando o padrão
+`main`, `homolog` e `develop`.
 
 ## Identificação visual do ambiente
 
