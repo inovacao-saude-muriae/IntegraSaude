@@ -1,6 +1,6 @@
 services:
   integrasaude:
-    image: postgres:16
+    image: postgres:18
     container_name: integrasaude_db
     restart: always
     environment:
@@ -8,13 +8,14 @@ services:
       # versionado. Um valor padrão aqui voltaria a publicar a credencial.
       POSTGRES_USER: ${POSTGRES_USER:?defina POSTGRES_USER no .env}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
-      POSTGRES_DB: ${POSTGRES_DB:-integrasaude}
+      POSTGRES_DB: ${POSTGRES_DB:-integrasaude_dev}
     ports:
       # Só o loopback: o banco não é alcançável pela rede local. O mesmo
       # padrão já é usado em docker-compose.test.yml (127.0.0.1:5434).
       - "127.0.0.1:5433:5432"
     volumes:
-      - integrasaude_data:/var/lib/postgresql/data
+      # PostgreSQL 18 guarda o PGDATA em /var/lib/postgresql/18/docker.
+      - integrasaude_data:/var/lib/postgresql
 
 volumes:
   integrasaude_data:

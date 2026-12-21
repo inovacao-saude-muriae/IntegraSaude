@@ -36,6 +36,8 @@ yarn-error.log*
 !.env.example
 !.env.test.example
 !.env.migracao.desenvolvimento.example
+!.env.homolog.example
+!.env.production.example
 
 # vercel
 .vercel
