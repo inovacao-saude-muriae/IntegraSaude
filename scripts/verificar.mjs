@@ -55,6 +55,10 @@ const etapas = [
     comando: ["node", "scripts/testes/lib-rate-limit.mjs"],
   },
   {
+    nome: "Guardas de ambiente (dev/test/homolog/prod)",
+    comando: ["node", "scripts/testes/ambiente.mjs"],
+  },
+  {
     nome: "Limites de importação",
     comando: ["node", "scripts/testes/limites-importacao.mjs"],
   },
