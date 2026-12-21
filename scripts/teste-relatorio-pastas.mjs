@@ -17,7 +17,7 @@ const PFX = "TSTRG";
 const PASTA_FARMACIA = `${PFX}-FJ`;
 const PASTA_PJ = `${PFX}-PJ`;
 const PASTA_ROTA = `${PFX}-RT`;
-const BANCO = "integrasaude";
+const BANCO = "integrasaude_dev";
 
 const env = {};
 for (const l of fs.readFileSync(".env.local", "utf8").split(/\r?\n/)) {

@@ -44,10 +44,10 @@ O script irá:
 
 ```powershell
 # Definir senha
-$env:PGPASSWORD = "minhasenhalocal"
+$env:PGPASSWORD = "<senha do usuario de migracao>"
 
 # Criar backup
-pg_dump -h 100.82.145.85 -p 5433 -U admin -d integrasaude -F p -f backup.sql --no-owner --no-acl
+pg_dump -h 127.0.0.1 -p 5433 -U integrasaude_migracao -d integrasaude_dev -F p -f backup.sql --no-owner --no-acl
 
 # Limpar senha
 Remove-Item Env:\PGPASSWORD
@@ -79,10 +79,10 @@ O script irá:
 
 ```powershell
 # Definir senha
-$env:PGPASSWORD = "minhasenhalocal"
+$env:PGPASSWORD = "<senha do usuario de migracao>"
 
 # Restaurar backup
-psql -h 100.82.145.85 -p 5433 -U admin -d integrasaude -f backup.sql
+psql -h 127.0.0.1 -p 5433 -U integrasaude_migracao -d integrasaude_dev -f backup.sql
 
 # Limpar senha
 Remove-Item Env:\PGPASSWORD
@@ -173,7 +173,7 @@ $env:Path += ";C:\Program Files\PostgreSQL\16\bin"
 
 ```powershell
 # Backup comprimido diretamente
-pg_dump -h 100.82.145.85 -p 5433 -U admin -d integrasaude -F c -f backup.dump
+pg_dump -h 127.0.0.1 -p 5433 -U integrasaude_migracao -d integrasaude_dev -F c -f backup.dump
 ```
 
 ---

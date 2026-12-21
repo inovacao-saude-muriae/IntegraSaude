@@ -14,7 +14,7 @@ const GRAVAR = process.argv.includes("--gravar");
 const dir = `${process.env.TEMP}/zeragem-banco`;
 fs.mkdirSync(dir, { recursive: true });
 
-const AMBIENTE_ESPERADO = "integrasaude";
+const AMBIENTE_ESPERADO = "integrasaude_dev";
 const PROTEGIDAS = new Set(["_prisma_migrations"]);
 
 const env = (await prisma.$queryRawUnsafe(

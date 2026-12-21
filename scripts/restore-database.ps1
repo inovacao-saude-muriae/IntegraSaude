@@ -7,11 +7,12 @@ param(
 )
 
 # Configurações do banco
-$DB_HOST = "100.82.145.85"
-$DB_PORT = "5433"
-$DB_NAME = "integrasaude"
-$DB_USER = "admin"
-$DB_PASSWORD = "minhasenhalocal"
+$DB_HOST = if ($env:PGHOST) { $env:PGHOST } else { "127.0.0.1" }
+$DB_PORT = if ($env:PGPORT) { $env:PGPORT } else { "5433" }
+$DB_NAME = if ($env:PGDATABASE) { $env:PGDATABASE } else { "integrasaude_dev" }
+$DB_USER = if ($env:PGUSER) { $env:PGUSER } else { "integrasaude_migracao" }
+$DB_PASSWORD = $env:PGPASSWORD
+if (-not $DB_PASSWORD) { Write-Host "Defina PGPASSWORD no ambiente (nunca no script)." -ForegroundColor Red; exit 1 }
 
 # Verificar se o arquivo existe
 if (-not (Test-Path $BackupFile)) {

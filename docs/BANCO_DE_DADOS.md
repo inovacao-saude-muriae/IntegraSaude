@@ -7,7 +7,7 @@ proteções**. O mapa de tabelas e relações está em `MAPA_DO_BANCO.md`.
 
 | Ambiente | Container | Endereço | Banco | Uso |
 |---|---|---|---|---|
-| Desenvolvimento | `integrasaude_db` (postgres:18) | `127.0.0.1:5433` | `integrasaude_dev` | uso local |
+| Desenvolvimento | `integrasaude-dev` (postgres:18, volume `integrasaude_dev_data`) | `127.0.0.1:5433` | `integrasaude_dev` | uso local |
 | Teste | `integrasaude-postgres-test` (postgres:18) | `127.0.0.1:5434` | `integrasaude_test` | suítes de integração |
 | Homologação | VPS (sem porta pública) | interno | `integrasaude_homolog` | dados fictícios/anonimizados |
 | Produção | VPS (sem porta pública) | interno | `integrasaude_prod` | dados reais, backup externo cifrado |
@@ -17,6 +17,14 @@ definidos em um único lugar: `scripts/ambiente/ambientes.mjs`. O banco de
 desenvolvimento tem nome definitivo `integrasaude_dev` (o antigo
 `integrasaude` é recusado pela guarda). A porta 5435 continua proibida para
 migração. O procedimento completo está em `docs/AMBIENTES_E_PUBLICACAO.md`.
+
+Desenvolvimento (padronizado em 21/12/2026): container `integrasaude-dev`
+(`postgres:18`, volume novo `integrasaude_dev_data` em `/var/lib/postgresql`),
+publicado só em `127.0.0.1:5433`; usuários separados — `integrasaude_admin`
+(administração), `integrasaude_migracao` (dono do schema, DDL) e
+`integrasaude_app` (só DML, usado pela aplicação). O container anterior
+`orion_db` (`postgres:16`) e o volume `orion_orion_data` foram **preservados**
+(parado, sem remoção) como ponto de recuperação.
 
 ## Migrações — procedimento único
 

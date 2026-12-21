@@ -8,9 +8,9 @@ Estado final desejado:
 | 5434 | `integrasaude_test` | 18 | já conforme — **não tocar** |
 | 5435 | — | 16 | container `ccz-homolog` — **intocado** |
 
-> **Nada deste procedimento foi executado.** O container atual não foi
-> substituído, nenhum volume foi removido, nenhum banco foi renomeado. Cada
-> passo abaixo só roda com autorização expressa.
+> **EXECUTADO em 21/12/2026** com autorização expressa do usuário. O resumo
+> do que foi feito está em "Execução" no fim deste documento. O container
+> antigo `orion_db` e o volume `orion_orion_data` foram preservados.
 
 ## 1. Estado confirmado (somente leitura)
 
@@ -127,3 +127,51 @@ novo, volume criado e o resultado das conferências (52 tabelas / 64 migrações
 - atualizar `.env.local` e os scripts com o nome antigo;
 - remover credenciais literais dos `.ps1` e do `README-BACKUP.md`;
 - remover o volume anônimo órfão deixado pela validação (opcional).
+
+
+## Execução (21/12/2026)
+
+1. **Backup permanente**: dump copiado para `C:/Users/Jefinny/Documents/integrasaude-backups/`
+   (fora do Git) — `integrasaude_dev-20261221_164328.dump` (SHA-256
+   `05bc14c1…43afe738`) e o backup final
+   `integrasaude_dev-final-20261221_165128.dump` (SHA-256 `bc4c7398…ffd0fef`).
+2. **Gravações interrompidas**: sessões abertas encerradas no `orion_db` antes
+   do dump final; nenhum servidor de aplicação apontava para a 5433.
+3. **Container novo em porta temporária**: `integrasaude-dev18` (`postgres:18`),
+   volume exclusivo `integrasaude_dev_data` em `/var/lib/postgresql`,
+   `127.0.0.1:5449`, `TZ=America/Sao_Paulo`.
+4. **Restauração** (`pg_restore --no-owner --no-acl --exit-on-error`) no banco
+   `integrasaude_dev`, com dono `integrasaude_migracao`. Conferência contra o
+   original: 698 colunas, 139 índices, 121 constraints (10 CHECK, 59 FK,
+   52 PK), 32 sequências, 21 valores de enum, 67 linhas de
+   `_prisma_migrations` e contagem de registros das 52 tabelas — **0
+   diferenças**. (A contagem de constraints inclui as 301 *not-null*
+   constraints, que só existem no PG18; a única diferença textual é a forma
+   como o PG18 imprime a expressão do `ck_rota_demanda` — mesma regra.)
+5. **Usuários**: `integrasaude_admin` (administração/superusuário),
+   `integrasaude_migracao` (dono do schema, DDL), `integrasaude_app`
+   (SELECT/INSERT/UPDATE/DELETE e uso de sequências, sem DDL — `create table`
+   recusado). Senhas novas, não versionadas.
+6. **Troca de porta**: container temporário parado e removido, `orion_db`
+   parado (sem remoção), `integrasaude-dev` subiu no volume
+   `integrasaude_dev_data` publicado em `127.0.0.1:5433`.
+7. **Configurações**: `.env.local` → `integrasaude_app` (aplicação) e
+   `integrasaude_migracao` (`DIRECT_URL`); `scripts/backup-database.ps1`,
+   `scripts/restore-database.ps1`, `scripts/README-BACKUP.md` sem credencial
+   literal e com o banco novo; `zerar-banco-desenvolvimento.mjs` e
+   `teste-relatorio-pastas.mjs` com `integrasaude_dev`; `docs/BANCO_DE_DADOS.md`
+   atualizado.
+8. **Migrações pendentes (diagnóstico, nada aplicado)**: 4 — 
+   `20261215140000_denuncias_animal_opcional_corretiva` (devolve
+   `ccz_denuncias.animal_id` a aceitar nulo), `20261216190000_rate_limit_persistente`
+   (tabela de tentativas de login), `20261216200000_mfa_totp` (enum + tabelas de
+   MFA) e `20261216201000_mfa_desafio_usado` (tabela de desafio). Todas
+   aditivas/corretivas; nenhuma destrutiva. Nenhuma aplicada: aguardam
+   autorização (`npm run migracao:dev`).
+9. **Aplicação**: `prisma validate` OK; conexão de leitura pelo usuário
+   `integrasaude_app` em `integrasaude_dev`; `npm run dev` subiu e `/login`
+   respondeu 200. **MFA não validável ainda**: as tabelas de MFA são criadas
+   pela migração pendente do item 8.
+10. **Preservado**: `orion_db` (parado, `exited 0`), volume `orion_orion_data`,
+    os dois dumps e o volume `integrasaude_test_data`; `ccz-homolog` e o
+    container de testes não foram tocados.

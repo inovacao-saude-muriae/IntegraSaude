@@ -2,11 +2,13 @@
 # Uso: .\scripts\backup-database.ps1
 
 # Configurações do banco
-$DB_HOST = "100.82.145.85"
-$DB_PORT = "5433"
-$DB_NAME = "integrasaude"
-$DB_USER = "admin"
-$DB_PASSWORD = "minhasenhalocal"
+# Sem credencial literal: le do arquivo de ambiente (fora do Git).
+$DB_HOST = if ($env:PGHOST) { $env:PGHOST } else { "127.0.0.1" }
+$DB_PORT = if ($env:PGPORT) { $env:PGPORT } else { "5433" }
+$DB_NAME = if ($env:PGDATABASE) { $env:PGDATABASE } else { "integrasaude_dev" }
+$DB_USER = if ($env:PGUSER) { $env:PGUSER } else { "integrasaude_migracao" }
+$DB_PASSWORD = $env:PGPASSWORD
+if (-not $DB_PASSWORD) { Write-Host "Defina PGPASSWORD no ambiente (nunca no script)." -ForegroundColor Red; exit 1 }
 
 # Configurações de backup
 $BACKUP_DIR = "backups"
