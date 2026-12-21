@@ -27,8 +27,9 @@ impede commit de árvore quebrada.
 
 ## Verificação em duas etapas — suíte `mfa.test.mjs`
 
-37 verificações, todas no banco de teste (`127.0.0.1:5434`), com Playwright
-para os caminhos de navegador.
+**50 verificações, 0 falha** (resultado final do Lote E, 2026-12-21), todas no
+banco de teste (`127.0.0.1:5434`), com Playwright para os caminhos de
+navegador.
 
 - **Login em duas etapas**: senha correta **não** cria sessão; o código cria.
 - **Anti-replay**: o mesmo código é recusado na segunda tentativa, inclusive
@@ -41,12 +42,20 @@ para os caminhos de navegador.
 
   | | valor |
   |---|---|
-  | administradores efetivos antes | `mfa.admin`, `mfa.par1`, `mfa.par2` |
-  | respostas HTTP | **403 / 403** |
-  | administradores efetivos depois | `mfa.par1`, `mfa.par2` |
+  | administradores efetivos antes | `mfa.par1`, `mfa.par2` |
+  | respostas HTTP | **200 / 403** |
+  | administradores efetivos depois | `mfa.par1` |
 
   A suíte exige que **não** sejam `200/200`, que a recusa seja de regra de
-  negócio (403/409, nunca 500) e que sobre pelo menos um administrador.
+  negócio (403/409, nunca 500) e que sobre pelo menos um administrador. No
+  bloco 10b — exatamente dois administradores efetivos, sessões reais e
+  requisições no mesmo instante — a resposta medida foi **200 / 403** com
+  exatamente um administrador efetivo restante, mantendo perfil
+  `ADMINISTRADOR` e `usuarios:editar`.
+
+- **Autorização (bloco 10c)**: conta sem permissão de gestão recebe **403**
+  com sessão viva (a recusa é da autorização); permissão concedida durante a
+  sessão responde **200** e, revogada no banco, a mesma sessão volta a **403**.
 - **Auditoria**: os eventos de MFA registram login/ip e **nunca** o código ou o
   segredo.
 
@@ -132,6 +141,23 @@ Docker**. Quatro reprocessamentos seguidos falharam no mesmo ponto: é
 indisponibilidade do Docker Hub, não defeito do projeto. As mesmas suítes foram
 executadas localmente e aprovadas (seção acima). Nova tentativa de reprocessar
 os jobs pendentes fica em aberto.
+
+## Encerramento do Lote E (2026-12-21)
+
+| Verificação | Resultado |
+|---|---|
+| `mfa.test.mjs` | **50 OK · 0 FALHA** |
+| `test:integracao:autenticacao` | **27 OK / 0 FALHA** (antes e depois do build) |
+| `test:integracao:rate-limit` | **14 OK / 0 FALHA** (antes e depois do build) |
+| `npm run check` | ✔ aprovado |
+| `npm run build` | ✔ |
+| `npx eslint` nos arquivos alterados | 0 erros |
+
+Suítes aprovadas em rodadas anteriores e não repetidas no encerramento:
+`lib-excel` 28 · `lib-datas` 79 · `lib-env` 15 · `lib-rate-limit` 25 ·
+`limites-importacao` 30 · `lib-mfa` 28 · `lib-permissions` 11 ·
+`diagnosticoMigracoes` 48 · `protecaoMigracao` 18 · `pessoaTutor` 42 ·
+`animais` 96 · `esporotricose` 181 · `integridadeAnimais` 77.
 
 ## O que ainda falta
 
