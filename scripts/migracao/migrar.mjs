@@ -95,6 +95,16 @@ async function principal() {
   if (carregado.INTEGRASAUDE_ARQUIVO_ENV) {
     process.env.INTEGRASAUDE_ARQUIVO_ENV = carregado.INTEGRASAUDE_ARQUIVO_ENV;
   }
+  // Host declarado pelo servidor (homologação/produção): nunca vem do repo.
+  if (carregado.INTEGRASAUDE_HOST_AMBIENTE) {
+    process.env.INTEGRASAUDE_HOST_AMBIENTE = carregado.INTEGRASAUDE_HOST_AMBIENTE;
+  }
+  // Confirmação do banco de produção: aceita só da linha de comando
+  // (`--confirmar-banco=integrasaude_prod`), nunca do arquivo de ambiente.
+  const argConfirmar = process.argv.find((x) => x.startsWith("--confirmar-banco="));
+  if (argConfirmar) {
+    process.env.INTEGRASAUDE_CONFIRMAR_BANCO = argConfirmar.slice("--confirmar-banco=".length).trim();
+  }
 
   // 3-5. Guarda completa (URLs + identidade SQL + container).
   let guardado;

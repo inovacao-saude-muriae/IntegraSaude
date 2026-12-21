@@ -36,6 +36,15 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import {
+  AMBIENTES as AMBIENTES_CENTRAIS,
+  POSTGRES_IMAGEM,
+  POSTGRES_VERSAO,
+  resolverAmbienteDeclarado,
+} from "../ambiente/ambientes.mjs";
+
+/** Hosts da máquina local (nunca alvo de ambiente remoto). */
+export const HOSTS_LOCAIS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
 
 /** Marcador que autoriza uma migração. Só o procedimento exporta. */
 export const MARCADOR_MIGRACAO = "INTEGRASAUDE_MIGRACAO";
@@ -44,6 +53,8 @@ export const MARCADOR_TESTE = "INTEGRASAUDE_AMBIENTE_TESTE";
 
 /** Porta do banco de DESENVOLVIMENTO — jamais migrada por engano. */
 export const PORTA_DESENVOLVIMENTO = "5433";
+/** Versão do PostgreSQL adotada nos quatro ambientes (fonte: ambientes.mjs). */
+export const POSTGRES = POSTGRES_VERSAO;
 /** Porta do banco de TESTES. */
 export const PORTA_TESTE = "5434";
 /** Porta INTERNA do PostgreSQL dentro do container de testes. */
@@ -73,7 +84,7 @@ export const AMBIENTES = {
     usuarioMigracao: "integrasaude_test",
     fuso: "Etc/UTC",
     container: "integrasaude-postgres-test",
-    imagem: "postgres:18",
+    imagem: POSTGRES_IMAGEM,
     portaInterna: PORTA_INTERNA_TESTE,
     permanente: false,
     arquivoEnv: ".env.test",
@@ -86,20 +97,46 @@ export const AMBIENTES = {
     usuarioMigracao: "integrasaude_test",
     fuso: "Etc/UTC",
     container: "integrasaude-descartavel",
-    imagem: "postgres:18",
+    imagem: POSTGRES_IMAGEM,
     portaInterna: PORTA_INTERNA_TESTE,
     permanente: false,
     arquivoEnv: ".env.descartavel",
+  },
+  homolog: {
+    nome: "homolog",
+    host: null, // declarado no arquivo de ambiente do servidor
+    porta: "5432",
+    banco: AMBIENTES_CENTRAIS.homolog.banco,
+    usuarioMigracao: AMBIENTES_CENTRAIS.homolog.usuarioMigracao,
+    fuso: AMBIENTES_CENTRAIS.homolog.fuso,
+    container: null,
+    imagem: POSTGRES_IMAGEM,
+    portaInterna: PORTA_INTERNA_TESTE,
+    permanente: true,
+    arquivoEnv: AMBIENTES_CENTRAIS.homolog.arquivoEnv,
+  },
+  prod: {
+    nome: "prod",
+    host: null, // declarado no arquivo de ambiente do servidor
+    porta: "5432",
+    banco: AMBIENTES_CENTRAIS.prod.banco,
+    usuarioMigracao: AMBIENTES_CENTRAIS.prod.usuarioMigracao,
+    fuso: AMBIENTES_CENTRAIS.prod.fuso,
+    container: null,
+    imagem: POSTGRES_IMAGEM,
+    portaInterna: PORTA_INTERNA_TESTE,
+    permanente: true,
+    arquivoEnv: AMBIENTES_CENTRAIS.prod.arquivoEnv,
   },
   desenvolvimento: {
     nome: "desenvolvimento",
     host: "localhost",
     porta: PORTA_DESENVOLVIMENTO,
-    banco: "integrasaude",
+    banco: "integrasaude_dev",
     usuarioMigracao: "integrasaude_migracao",
     fuso: null, // não conferido: o dev não tem fuso fixo
     container: "orion_db",
-    imagem: "postgres:16",
+    imagem: POSTGRES_IMAGEM,
     portaInterna: PORTA_INTERNA_TESTE,
     permanente: true,
     arquivoEnv: ".env.migracao.desenvolvimento",
@@ -180,7 +217,10 @@ export function resolverAmbiente(env = process.env) {
         `   Use \`npm run migracao:teste\` (ou migracao:desenvolvimento).`,
     };
   }
-  const definicao = AMBIENTES[declarado];
+  // Nomes antigos (teste, desenvolvimento) continuam aceitos e apontam para
+  // a definição central do ambiente correspondente.
+  const alias = { teste: "teste", desenvolvimento: "desenvolvimento" };
+  const definicao = AMBIENTES[declarado] || AMBIENTES[alias[declarado]];
   if (!definicao) {
     return {
       erro:
@@ -251,11 +291,55 @@ export function validarUrls(env = process.env) {
       erro: `Banco "${a.banco}" não é o do ambiente "${definicao.nome}" (${definicao.banco}).`,
     };
   }
-  const hostsAceitos = new Set([definicao.host, "127.0.0.1", "localhost", "::1", "[::1]"]);
-  if (!hostsAceitos.has(a.host)) {
-    return {
-      erro: `Host "${a.host}" não é local nem o do ambiente "${definicao.nome}".`,
-    };
+
+  // Ambientes REMOTOS (homologação e produção): o host vem do arquivo de
+  // ambiente do servidor e a migração só acontece de dentro da VPS. Um alvo
+  // local com o ambiente remoto declarado é engano — recusa antes de conectar.
+  const alvoRemoto =
+    definicao.porta === "5432" && definicao.host !== null && !HOSTS_LOCAIS.has(String(definicao.host))
+      ? true
+      : definicao.host === null;
+  if (alvoRemoto) {
+    const hostDeclarado = String(definicao.host || env.INTEGRASAUDE_HOST_AMBIENTE || "").toLowerCase();
+    if (!hostDeclarado) {
+      return {
+        erro:
+          `O ambiente "${definicao.nome}" roda na VPS: declare o host no arquivo de ambiente\n` +
+          "   (INTEGRASAUDE_HOST_AMBIENTE) — o repositório não guarda o endereço do servidor.",
+      };
+    }
+    if (HOSTS_LOCAIS.has(a.host)) {
+      return {
+        erro:
+          `O ambiente "${definicao.nome}" é remoto, mas a URL aponta para "${a.host}" (local).\n` +
+          "   Operação recusada para não migrar o banco errado.",
+      };
+    }
+    if (a.host !== hostDeclarado) {
+      return {
+        erro: `Host "${a.host}" não é o do ambiente "${definicao.nome}" (${hostDeclarado}).`,
+      };
+    }
+  } else {
+    const hostsAceitos = new Set([definicao.host, "127.0.0.1", "localhost", "::1", "[::1]"]);
+    if (!hostsAceitos.has(a.host)) {
+      return {
+        erro: `Host "${a.host}" não é local nem o do ambiente "${definicao.nome}".`,
+      };
+    }
+  }
+
+  // Produção exige confirmação explícita do banco (a mesma barreira usada
+  // contra gravar no ambiente errado).
+  if (definicao.nome === "prod") {
+    const confirmado = String(env.INTEGRASAUDE_CONFIRMAR_BANCO ?? "").trim();
+    if (confirmado !== definicao.banco) {
+      return {
+        erro:
+          "Operação em PRODUÇÃO exige confirmação explícita do banco.\n" +
+          `   Use: INTEGRASAUDE_CONFIRMAR_BANCO=${definicao.banco}`,
+      };
+    }
   }
 
   // Separação de credenciais: migração usa o usuário de migração, nunca o da
