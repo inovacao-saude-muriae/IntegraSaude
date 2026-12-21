@@ -217,8 +217,22 @@ jobs:
           cat > "$RUNNER_TEMP/segredo.cjs" <<'SCRIPT'
           const fs = require('fs');
           const s = require('crypto').randomBytes(32).toString('hex');
+          // Chave de cifra do segundo fator: 32 bytes em base64, gerada aqui
+          // (nunca fixa no repositório), própria deste job efêmero. Sem ela o
+          // cadastro do segundo fator falha fechado e a suíte de autenticação
+          // não conclui.
+          const mfa = require('crypto').randomBytes(32).toString('base64');
           const linhas = fs.readFileSync('.env.test', 'utf8').split(/\r?\n/);
-          const saida = linhas.map((l) => (l.startsWith('JWT_SECRET=') ? 'JWT_SECRET=' + JSON.stringify(s) : l));
+          let gravouMfa = false;
+          const saida = linhas.map((l) => {
+            if (l.startsWith('JWT_SECRET=')) return 'JWT_SECRET=' + JSON.stringify(s);
+            if (l.startsWith('MFA_CHAVE_CIFRA=')) {
+              gravouMfa = true;
+              return 'MFA_CHAVE_CIFRA=' + JSON.stringify(mfa);
+            }
+            return l;
+          });
+          if (!gravouMfa) saida.push('MFA_CHAVE_CIFRA=' + JSON.stringify(mfa));
           fs.writeFileSync('.env.test', saida.join('\n'));
           SCRIPT
           node "$RUNNER_TEMP/segredo.cjs"
