@@ -7,13 +7,16 @@ proteções**. O mapa de tabelas e relações está em `MAPA_DO_BANCO.md`.
 
 | Ambiente | Container | Endereço | Banco | Uso |
 |---|---|---|---|---|
-| Desenvolvimento | `integrasaude_db` (postgres:16) | `127.0.0.1:5433` | `integrasaude` | uso local |
+| Desenvolvimento | `integrasaude_db` (postgres:18) | `127.0.0.1:5433` | `integrasaude_dev` | uso local |
 | Teste | `integrasaude-postgres-test` (postgres:18) | `127.0.0.1:5434` | `integrasaude_test` | suítes de integração |
-| Homologação | `ccz-homolog` | `127.0.0.1:5435` | — | não usar sem autorização |
+| Homologação | VPS (sem porta pública) | interno | `integrasaude_homolog` | dados fictícios/anonimizados |
+| Produção | VPS (sem porta pública) | interno | `integrasaude_prod` | dados reais, backup externo cifrado |
 
-Nenhum banco é renomeado. A nomenclatura futura (`integrasaude_dev`,
-`_test`, `_homolog`, `_prod`) está registrada em `docs/DECISOES.md` e será
-aplicada em etapa própria.
+Os quatro ambientes usam a **mesma versão do PostgreSQL (18)** e estão
+definidos em um único lugar: `scripts/ambiente/ambientes.mjs`. O banco de
+desenvolvimento tem nome definitivo `integrasaude_dev` (o antigo
+`integrasaude` é recusado pela guarda). A porta 5435 continua proibida para
+migração. O procedimento completo está em `docs/AMBIENTES_E_PUBLICACAO.md`.
 
 ## Migrações — procedimento único
 

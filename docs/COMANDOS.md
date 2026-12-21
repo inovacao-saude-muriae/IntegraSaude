@@ -15,6 +15,23 @@ banco de teste e passa pela guarda de migração.
 | `npm test` | testes que não precisam de banco |
 | `npm run test:mfa` | regras puras do segundo fator |
 
+## Ambientes (dev · test · homolog · prod)
+
+| Comando | O que faz |
+|---|---|
+| `npm run ambiente:listar` | lista os quatro ambientes e suas regras |
+| `npm run ambiente:verificar -- --ambiente=<dev\|test\|homolog\|prod>` | valida o alvo atual (somente leitura, sem conexão) |
+| `npm run ambiente:testar` | testes das guardas de ambiente (48 provas) |
+| `npm run migracao:dev` | migra `integrasaude_dev` (5433) — mesmo efeito de `migracao:desenvolvimento` |
+| `npm run migracao:teste` | migra `integrasaude_test` (5434) |
+| `npm run migracao:homolog` | migra `integrasaude_homolog` (VPS, host interno) |
+| `npm run migracao:producao -- --confirmar-banco=integrasaude_prod` | migra `integrasaude_prod` (VPS, com confirmação) |
+
+Modelos de variáveis: `.env.example` (dev), `.env.test.example` (test),
+`.env.homolog.example` (homolog), `.env.production.example` (prod) — nenhum
+com credencial. Definição central e regras: `scripts/ambiente/ambientes.mjs` e
+`docs/AMBIENTES_E_PUBLICACAO.md`.
+
 ## Banco de teste (127.0.0.1:5434)
 
 | Comando | O que faz |
