@@ -595,6 +595,50 @@ async function main() {
   const histConc = (await db.query("select count(*)::int n from regula_pedidos_historico where pedido_id = $1", [pedidoConc])).rows[0].n;
   check("nenhum histórico duplicado gerado na disputa", histConc === 0, String(histConc));
 
+  // Dois pedidos DISTINTOS disputando a MESMA cota (mesma competência e mesmo
+  // tipo de cota): a regra vigente NÃO limita o número de liberações — a cota
+  // é um teto financeiro acompanhado no Financeiro/Dashboard (valorTeto x
+  // consumo), não uma trava de gravação. As duas liberações devem concluir e
+  // as duas serem debitadas na competência.
+  const pedidoCotaA = (await chamar(tOperador, "createPedidoExame", [
+    { cpf: PACIENTE, procedureId: String(procAtivo), classification: "Eletivo" },
+  ])).data?.id;
+  const pedidoCotaB = (await chamar(tOperador, "createPedidoExame", [
+    { cpf: PACIENTE2, procedureId: String(procAtivo), classification: "Eletivo" },
+  ])).data?.id;
+  const disputa = await Promise.all([
+    chamar(tOperador, "releasePaciente", [
+      String(pedidoCotaA),
+      { quota: `${PREFIXO}COTA-DISPUTA`, releaseDate: "2026-12-12", quotaCompetenceMonth: "12", quotaCompetenceYear: "2026" },
+    ]),
+    chamar(tOperador, "releasePaciente", [
+      String(pedidoCotaB),
+      { quota: `${PREFIXO}COTA-DISPUTA`, releaseDate: "2026-12-12", quotaCompetenceMonth: "12", quotaCompetenceYear: "2026" },
+    ]),
+  ]);
+  check("liberações simultâneas de pedidos distintos na mesma cota concluem",
+    disputa[0]?.success === true && disputa[1]?.success === true,
+    JSON.stringify(disputa).slice(0, 200));
+  const cotados = (await db.query(
+    `select id, status, tipo_cota, competencia_cota, valor
+       from regula_pedidos_exames where id = any($1) order by id`,
+    [[pedidoCotaA, pedidoCotaB]],
+  )).rows;
+  check("os dois pedidos ficam Liberado na mesma cota e competência",
+    cotados.length === 2 &&
+      cotados.every((p) => p.status === "Liberado" &&
+        p.tipo_cota === `${PREFIXO}COTA-DISPUTA` && p.competencia_cota === "2026-12"),
+    JSON.stringify(cotados));
+  const somaCota = cotados.reduce((s, p) => s + Number(p.valor || 0), 0);
+  check("os dois pedidos são debitados (valor congelado) na competência",
+    somaCota > 0, JSON.stringify({ somaCota }));
+  const consultaCota = await chamar(tOperador, "getPedidosExames", []);
+  const naConsulta = (Array.isArray(consultaCota) ? consultaCota : [])
+    .filter((p) => [pedidoCotaA, pedidoCotaB].includes(Number(p.dbId)));
+  check("a consulta reflete os dois pedidos na mesma cota",
+    naConsulta.length === 2 && naConsulta.every((p) => p.quota === `${PREFIXO}COTA-DISPUTA`),
+    JSON.stringify(naConsulta.map((p) => p.quota)));
+
   // ── 11. Consulta, filtros e relatório de auditoria ─────────────────────
   console.log("\n11. Consulta, filtros e auditoria (rotas reais)");
   const rLista = await chamar(tOperador, "getPedidosExames", []);
