@@ -67,7 +67,7 @@ das suítes anteriores: servidor de integração em `localhost:3100`, banco
 `integrasaude_test` (5434), sessão JWT real e RBAC real, Server Actions
 chamadas pelo HTTP (`Next-Action`).
 
-**83 verificações: 83 OK · 0 falha** (após a correção de REG-1, REG-2 e REG-3).
+**92 verificações: 92 OK · 0 falha** (após a correção de REG-1, REG-2 e REG-3).
 
 Cenários: criação de pedido e vínculo com a Pessoa Central; disponibilidade do
 procedimento (inativo e tipo de exame inativo); segundo pedido igual sem
@@ -96,6 +96,29 @@ status real do pedido cancelado`, os checks `REG-2: ...` (AUDITOR recusado em
 criar/editar/comunicação/liberar, OPERADOR autorizado, perfil de leitura com a
 permissão específica consegue criar e não consegue liberar) e `REG-3: ...`
 (401/403/200 e ausência de detalhe interno na resposta).
+
+O bloco 8 traz ainda, para **cada uma das quatro operações corrigidas**, o par
+"autorizado executa / sem a permissão é recusado" — um usuário criado só para
+o bloco recebe as permissões específicas (`novo_pedido:criar`,
+`novo_pedido:editar`, `lista_espera:editar`, `liberados:liberar`) e outro só o
+vínculo no módulo: `REG-2 createPedidoExame: autorizado cria` /
+`... sem novo_pedido:criar é recusado`; `updatePedidoExame: autorizado edita` /
+`... sem novo_pedido:editar é recusado`; `updateCommunicationDate: autorizado
+atualiza` / `... sem lista_espera:editar é recusado`; `releasePaciente:
+autorizado libera` / `... sem liberados:liberar é recusado`. Os dois usuários e
+o pedido do bloco são removidos no fim.
+
+**Cobertura que permanece aberta na Regulação** (funcionalidades existentes
+sem teste): importação de pedidos (`analisarImportacaoPedidos`,
+`importarPedidos`), importação de financeiro e de procedimentos, planejamento
+por cidade (`getPlanejamentoCidades`, `savePlanejamentoCidade`), dashboard
+gerencial (`obterDashboardGerencial`, `obterFiltrosDashboardRegulacao`),
+`searchPessoa`/`searchPessoasAutocomplete`, `createPessoa`, `updatePessoa`,
+`createMedico`/`updateMedico`/`deleteMedico`, `createUbs`/`updateUbs`/
+`deleteUbs`, `createProcedimento`/`updateProcedimento`/`deleteProcedimento`,
+`updateBillingDate`, `saveCotaFinanceira` (edição), a rota
+`/api/regulacao/auditoria` em si (o relatório é coberto por Server Action) e os
+fluxos de tela (fila, liberados, filtros e exportação).
 
 **Diferença entre defeitos e verificações reprovadas:** os três defeitos são
 as causas registradas; as duas verificações reprovadas na primeira execução
