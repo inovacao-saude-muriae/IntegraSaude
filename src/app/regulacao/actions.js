@@ -389,7 +389,7 @@ export async function searchPessoasAutocomplete(term) {
 // 5. Salvar Novo Pedido
 export async function createPedidoExame(data) {
   try {
-    const user = await requireAcessoModulo(MODULOS.REGULACAO);
+    const user = await requirePermissao(MODULOS.REGULACAO, "novo_pedido", "criar");
 
     // Situação cadastral (fonte única): validação central refeita no backend
     // no momento de salvar, ANTES de qualquer catálogo — pessoa falecida
@@ -460,7 +460,7 @@ export async function createPedidoExame(data) {
 // lógica antiga de marcar ENVIADO/PENDENTE conforme a data.
 export async function updateCommunicationDate(idStr, dateStr, extra = {}) {
   try {
-    const user = await requireAcessoModulo(MODULOS.REGULACAO);
+    const user = await requirePermissao(MODULOS.REGULACAO, "lista_espera", "editar");
     const numericId = Number(String(idStr).replace(/\D/g, ""));
 
     const data = {
@@ -499,7 +499,7 @@ export async function updateCommunicationDate(idStr, dateStr, extra = {}) {
 // 7. Liberar Paciente
 export async function releasePaciente(idStr, releaseData) {
   try {
-    const user = await requireAcessoModulo(MODULOS.REGULACAO);
+    const user = await requirePermissao(MODULOS.REGULACAO, "liberados", "liberar");
     const numericId = Number(String(idStr).replace(/\D/g, ""));
     const pedidoAtual = await prisma.pedidoExame.findUnique({
       where: { id: numericId },
@@ -969,7 +969,7 @@ export async function updateBillingDate(idStr, dateStr) {
 // 15. Atualizar Pedido
 export async function updatePedidoExame(idStr, updateData) {
   try {
-    const user = await requireAcessoModulo(MODULOS.REGULACAO);
+    const user = await requirePermissao(MODULOS.REGULACAO, "novo_pedido", "editar");
     const numericId = Number(String(idStr).replace(/\D/g, ""));
     const isRevertingToWaiting = updateData.status === "Aguardando";
 
