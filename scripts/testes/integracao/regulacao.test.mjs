@@ -520,6 +520,101 @@ async function main() {
   const rAuditorExclui = await chamar(tAuditor, "deletePedidoExame", [String(pedido1)]);
   check("AUDITOR não exclui pedido", rAuditorExclui?.success === false);
 
+  // ── As quatro operações corrigidas em REG-2: autorizado × sem permissão ──
+  // Cada bloco exercita a MESMA operação com um usuário que tem a permissão
+  // específica (deve funcionar) e com outro que só tem o vínculo no módulo
+  // (deve ser recusado). Os dois são criados aqui e removidos no fim.
+  const AUTORIZADO = "90000001530";
+  const SEM_PERMISSAO = "90000001610";
+  const tAutorizado = await criarUsuario(AUTORIZADO, "Autorizado Regulação", {
+    perfil: "AUDITOR", // perfil de leitura: as permissões vêm do vínculo
+    permissoes: [
+      "novo_pedido:criar",
+      "novo_pedido:editar",
+      "lista_espera:editar",
+      "liberados:liberar",
+    ],
+  });
+  const tSemPermissao = await criarUsuario(SEM_PERMISSAO, "Sem Permissão Regulação", {
+    perfil: "AUDITOR",
+    permissoes: ["novo_pedido:visualizar"],
+  });
+
+  // 1) createPedidoExame — novo_pedido:criar
+  const rOkCria = await chamar(tAutorizado, "createPedidoExame", [
+    { cpf: PACIENTE, procedureId: String(procAtivo), classification: "Eletivo" },
+  ]);
+  check("REG-2 createPedidoExame: autorizado cria", rOkCria?.success === true,
+    JSON.stringify(rOkCria).slice(0, 140));
+  const rNaoCria = await chamar(tSemPermissao, "createPedidoExame", [
+    { cpf: PACIENTE, procedureId: String(procAtivo), classification: "Eletivo" },
+  ]);
+  check("REG-2 createPedidoExame: sem novo_pedido:criar é recusado",
+    rNaoCria?.success === false, JSON.stringify(rNaoCria).slice(0, 140));
+  const pedidoPerm = rOkCria?.data?.id;
+
+  // 2) updatePedidoExame — novo_pedido:editar
+  const rOkEdita = await chamar(tAutorizado, "updatePedidoExame", [
+    String(pedidoPerm), { status: "Aguardando", classification: "Urgente" },
+  ]);
+  check("REG-2 updatePedidoExame: autorizado edita", rOkEdita?.success === true,
+    JSON.stringify(rOkEdita).slice(0, 140));
+  const rNaoEdita = await chamar(tSemPermissao, "updatePedidoExame", [
+    String(pedidoPerm), { status: "Aguardando", classification: "Eletivo" },
+  ]);
+  check("REG-2 updatePedidoExame: sem novo_pedido:editar é recusado",
+    rNaoEdita?.success === false, JSON.stringify(rNaoEdita).slice(0, 140));
+
+  // 3) updateCommunicationDate — lista_espera:editar
+  const rOkComunica = await chamar(tAutorizado, "updateCommunicationDate", [
+    String(pedidoPerm), "2026-12-06", { statusComunicacao: "Avisado" },
+  ]);
+  check("REG-2 updateCommunicationDate: autorizado atualiza",
+    rOkComunica?.success === true, JSON.stringify(rOkComunica).slice(0, 140));
+  const rNaoComunica = await chamar(tSemPermissao, "updateCommunicationDate", [
+    String(pedidoPerm), "2026-12-06", { statusComunicacao: "Avisado" },
+  ]);
+  check("REG-2 updateCommunicationDate: sem lista_espera:editar é recusado",
+    rNaoComunica?.success === false, JSON.stringify(rNaoComunica).slice(0, 140));
+
+  // 4) releasePaciente — liberados:liberar
+  const rOkLibera = await chamar(tAutorizado, "releasePaciente", [
+    String(pedidoPerm), { quota: "SUS", releaseDate: "2026-12-12", quotaCompetenceMonth: "12", quotaCompetenceYear: "2026" },
+  ]);
+  check("REG-2 releasePaciente: autorizado libera", rOkLibera?.success === true,
+    JSON.stringify(rOkLibera).slice(0, 140));
+  const rNaoLibera = await chamar(tSemPermissao, "releasePaciente", [
+    String(pedidoPerm), { quota: "SUS", releaseDate: "2026-12-12", quotaCompetenceMonth: "12", quotaCompetenceYear: "2026" },
+  ]);
+  check("REG-2 releasePaciente: sem liberados:liberar é recusado",
+    rNaoLibera?.success === false, JSON.stringify(rNaoLibera).slice(0, 140));
+
+  // O pedido liberado pelo autorizado ficou de fato com o status do banco.
+  if (pedidoPerm) {
+    const linhaPerm = (await db.query(
+      "select status, tipo_cota, competencia_cota from regula_pedidos_exames where id = $1",
+      [pedidoPerm],
+    )).rows[0];
+    check("REG-2: pedido do autorizado fica Liberado na cota informada",
+      linhaPerm?.status === "Liberado" && linhaPerm?.tipo_cota === "SUS",
+      JSON.stringify(linhaPerm));
+  }
+
+  for (const cpf of [AUTORIZADO, SEM_PERMISSAO]) {
+    await db.query("delete from regula_pedidos_historico where pedido_id in (select id from regula_pedidos_exames where pessoa_cpf = $1)", [cpf]);
+    await db.query("delete from regula_pedidos_exames where pessoa_cpf = $1", [cpf]);
+    await db.query("delete from user_sessions where user_id = $1", [cpf]);
+    await db.query("delete from mfa_credenciais where user_id = $1", [cpf]);
+    await db.query("delete from user_acessos where user_cpf = $1", [cpf]);
+    await db.query("delete from users where id = $1", [cpf]);
+    await db.query("delete from audit_logs where user_cpf = $1", [cpf]);
+  }
+  if (pedidoPerm) {
+    await db.query("delete from regula_pedidos_historico where pedido_id = $1", [pedidoPerm]);
+    await db.query("delete from regula_pedidos_exames where id = $1", [pedidoPerm]);
+    await db.query("delete from audit_logs where entidade_id = $1", [String(pedidoPerm)]);
+  }
+
   // OPERADOR tem `novo_pedido:criar/editar`, `lista_espera:editar` e
   // `liberados:liberar`: as operações dele continuam funcionando.
   const rOperadorComunica = await chamar(tOperador, "updateCommunicationDate", [
