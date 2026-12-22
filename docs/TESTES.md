@@ -67,7 +67,7 @@ das suítes anteriores: servidor de integração em `localhost:3100`, banco
 `integrasaude_test` (5434), sessão JWT real e RBAC real, Server Actions
 chamadas pelo HTTP (`Next-Action`).
 
-**71 verificações: 69 OK · 2 falhas registradas (defeitos, não corrigidos).**
+**79 verificações: 79 OK · 0 falha** (após a correção de REG-1, REG-2 e REG-3).
 
 Cenários: criação de pedido e vínculo com a Pessoa Central; disponibilidade do
 procedimento (inativo e tipo de exame inativo); segundo pedido igual sem
@@ -83,18 +83,30 @@ duas liberações simultâneas do mesmo pedido (sem 500 e com estado coerente);
 consulta (`getPedidosExames`), cotas, dados auxiliares, relatório de auditoria
 (200/403/401) e rotas `/api/regulacao/*`.
 
-### Defeitos encontrados (registrados, não corrigidos)
+### Defeitos encontrados — corrigidos (viraram testes de regressão)
 
-| Código | Onde | O que acontece | Impacto |
+| Código | Onde | O que acontecia | Correção |
 |---|---|---|---|
-| **REG-1** | `getPedidosExames` (mapeamento) | pedido com status `Cancelado` no banco aparece na consulta como se estivesse no estado anterior (`Liberado`) | a tela mostra o pedido cancelado como liberado; o registro e o histórico estão corretos no banco |
-| **REG-2** | `createPedidoExame` e `releasePaciente` | guarda é `requireAcessoModulo` (qualquer vínculo ativo do módulo), não `requirePermissao(..., "novo_pedido", "criar"/"editar")` — o perfil AUDITOR (somente leitura) cria e libera pedidos | perfil de leitura ganha poder de escrita na fila e na liberação |
-| **REG-3** | rota `GET /api/regulacao/procedimentos` | sem sessão responde **500** com `{ success:false, error:"Sessão inválida ou expirada." }`, em vez de 401 | erro de autorização chega como falha de servidor (sem exposição de dados) |
+| **REG-1** | `getPedidosExames` (mapeamento) | pedido com status `Cancelado` no banco aparecia na consulta no estado anterior (`Liberado`) | mapeamento passou a devolver o `status` real do banco; a consulta, o filtro de status e o histórico ficam coerentes |
+| **REG-2** | `createPedidoExame`, `updatePedidoExame`, `updateCommunicationDate`, `releasePaciente` | guarda era `requireAcessoModulo` (qualquer vínculo ativo do módulo): o perfil AUDITOR (somente leitura) criava, liberava, editava e atualizava comunicação | cada operação exige a permissão específica do catálogo: `novo_pedido:criar`, `novo_pedido:editar`, `lista_espera:editar`, `liberados:liberar` |
+| **REG-3** | rota `GET /api/regulacao/procedimentos` | sem sessão respondia **500** com a mensagem interna em vez de 401 | 401 sem sessão, 403 sem autorização, 500 só para erro interno (mensagem genérica, sem detalhe interno) |
 
-Os três são observados pela suíte: REG-1 e REG-2 em verificações que falham
-até a correção; REG-3 em nota registrada na saída (a verificação aceita
-qualquer 4xx/5xx sem dados). Nenhuma correção foi aplicada — decisão do
-usuário.
+As três correções têm teste permanente na suíte: `REG-1: consulta devolve o
+status real do pedido cancelado`, os checks `REG-2: ...` (AUDITOR recusado em
+criar/editar/comunicação/liberar, OPERADOR autorizado, perfil de leitura com a
+permissão específica consegue criar e não consegue liberar) e `REG-3: ...`
+(401/403/200 e ausência de detalhe interno na resposta).
+
+**Diferença entre defeitos e verificações reprovadas:** os três defeitos são
+as causas registradas; as duas verificações reprovadas na primeira execução
+eram apenas os dois checks de REG-2 (`AUDITOR não cria pedido` e `AUDITOR não
+libera pedido`) — os únicos que falhavam porque o defeito estava no código.
+REG-1 já aparecia como check, mas passou a reprovar quando o cenário 4 deixou
+de reutilizar um pedido liberado (o pedido cancelado próprio passou a ser
+consultado) e REG-3 era só uma NOTA na saída, sem check próprio; agora os três
+têm check. Ou seja: 3 defeitos, 2 checks reprovados — REG-1 e REG-3 não
+estavam entre os reprovados por acidente de montagem do cenário, não por
+estarem corretos.
 
 ## Regras
 

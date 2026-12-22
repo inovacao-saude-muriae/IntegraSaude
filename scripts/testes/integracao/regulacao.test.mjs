@@ -491,23 +491,69 @@ async function main() {
   check("AUDITOR tem vínculo ativo no módulo REGULACAO",
     vinculoAuditor.length === 1 && vinculoAuditor[0].ativo === true, JSON.stringify(vinculoAuditor));
 
-  // DEFEITO REG-2 (registrado, não corrigido): `createPedidoExame` e
-  // `releasePaciente` usam `requireAcessoModulo` (qualquer vínculo ativo do
-  // módulo), e não `requirePermissao(..., "novo_pedido", "criar"/"editar")`.
-  // Resultado: o AUDITOR (que só tem leitura no pacote) cria e libera pedidos.
+  // REG-2 (corrigido): a gravação da Regulação usa as permissões ESPECÍFICAS
+  // do catálogo (`novo_pedido:criar/editar/excluir`, `lista_espera:editar`,
+  // `liberados:liberar`), não o vínculo genérico do módulo. O AUDITOR tem só
+  // leitura no pacote do perfil e é recusado em todas as gravações.
   const rAuditorCria = await chamar(tAuditor, "createPedidoExame", [
     { cpf: PACIENTE, procedureId: String(procAtivo), classification: "Eletivo" },
   ]);
-  check("DEFEITO REG-2: AUDITOR (somente leitura) não deveria criar pedido",
+  check("REG-2: AUDITOR (somente leitura) não cria pedido",
     rAuditorCria?.success === false, JSON.stringify(rAuditorCria).slice(0, 140));
   const rAuditorLibera = await chamar(tAuditor, "releasePaciente", [
     String(pedido1),
     { quota: "X", releaseDate: "2026-12-10" },
   ]);
-  check("DEFEITO REG-2: AUDITOR (somente leitura) não deveria liberar pedido",
+  check("REG-2: AUDITOR (somente leitura) não libera pedido",
     rAuditorLibera?.success === false, JSON.stringify(rAuditorLibera).slice(0, 140));
+  const rAuditorEdita = await chamar(tAuditor, "updatePedidoExame", [
+    String(pedido1),
+    { status: "Aguardando", classification: "Eletivo" },
+  ]);
+  check("REG-2: AUDITOR (somente leitura) não edita pedido",
+    rAuditorEdita?.success === false, JSON.stringify(rAuditorEdita).slice(0, 140));
+  const rAuditorComunica = await chamar(tAuditor, "updateCommunicationDate", [
+    String(pedido1), "2026-12-05", { statusComunicacao: "Avisado" },
+  ]);
+  check("REG-2: AUDITOR (somente leitura) não atualiza comunicação",
+    rAuditorComunica?.success === false, JSON.stringify(rAuditorComunica).slice(0, 140));
   const rAuditorExclui = await chamar(tAuditor, "deletePedidoExame", [String(pedido1)]);
   check("AUDITOR não exclui pedido", rAuditorExclui?.success === false);
+
+  // OPERADOR tem `novo_pedido:criar/editar`, `lista_espera:editar` e
+  // `liberados:liberar`: as operações dele continuam funcionando.
+  const rOperadorComunica = await chamar(tOperador, "updateCommunicationDate", [
+    String(pedido1), "2026-12-05", { statusComunicacao: "Avisado" },
+  ]);
+  check("REG-2: OPERADOR autorizado atualiza comunicação",
+    rOperadorComunica?.success === true, JSON.stringify(rOperadorComunica).slice(0, 140));
+  // Perfil de leitura, mas com a permissão específica concedida no vínculo:
+  // passa a poder criar (prova que a decisão é a permissão, não o perfil).
+  const LEITOR_CRIADOR = "90000001450";
+  const tLeitorCriador = await criarUsuario(LEITOR_CRIADOR, "Leitor com Criar Regulação", {
+    perfil: "AUDITOR",
+    permissoes: ["novo_pedido:criar"],
+  });
+  const rLeitorCriador = await chamar(tLeitorCriador, "createPedidoExame", [
+    { cpf: PACIENTE, procedureId: String(procAtivo), classification: "Eletivo" },
+  ]);
+  check("REG-2: perfil de leitura COM a permissão específica consegue criar",
+    rLeitorCriador?.success === true, JSON.stringify(rLeitorCriador).slice(0, 140));
+  const rLeitorCriadorLibera = await chamar(tLeitorCriador, "releasePaciente", [
+    String(pedido1), { quota: "X", releaseDate: "2026-12-10" },
+  ]);
+  check("REG-2: a mesma permissão não autoriza liberar (operação distinta)",
+    rLeitorCriadorLibera?.success === false, JSON.stringify(rLeitorCriadorLibera).slice(0, 140));
+  if (rLeitorCriador?.data?.id) {
+    await db.query("delete from regula_pedidos_historico where pedido_id = $1", [rLeitorCriador.data.id]);
+    await db.query("delete from regula_pedidos_exames where id = $1", [rLeitorCriador.data.id]);
+    await db.query("delete from audit_logs where entidade_id = $1", [String(rLeitorCriador.data.id)]);
+  }
+  await db.query("delete from user_sessions where user_id = $1", [LEITOR_CRIADOR]);
+  await db.query("delete from mfa_credenciais where user_id = $1", [LEITOR_CRIADOR]);
+  await db.query("delete from user_acessos where user_cpf = $1", [LEITOR_CRIADOR]);
+  await db.query("delete from users where id = $1", [LEITOR_CRIADOR]);
+  await db.query("delete from audit_logs where user_cpf = $1", [LEITOR_CRIADOR]);
 
   // ── 9. Auditoria ────────────────────────────────────────────────────────
   console.log("\n9. Auditoria");
@@ -558,13 +604,10 @@ async function main() {
   // Na consulta o identificador é o CÓDIGO do exame (3 letras + id do banco);
   // o id numérico do pedido vem em `dbId`.
   const porId = (id) => doTeste.find((p) => Number(p.dbId) === Number(id));
-  // DEFEITO REG-1 (registrado, não corrigido): `getPedidosExames` devolve
-  // `status: item.status`, mas na consulta do pedido cancelado o valor lido
-  // é o estado anterior (Liberado) — o registro continua existindo no banco
-  // com status Cancelado e o histórico do cancelamento gravado.
+  // REG-1 (corrigido): a consulta devolve o status real do pedido cancelado.
   const canceladoDb = (await db.query("select status from regula_pedidos_exames where id = $1", [pedidoCancelavel])).rows[0];
   check("pedido cancelado permanece no banco (status Cancelado)", canceladoDb?.status === "Cancelado", canceladoDb?.status);
-  check("DEFEITO REG-1: consulta devolve o status real do pedido cancelado",
+  check("REG-1: consulta devolve o status real do pedido cancelado",
     porId(pedidoCancelavel)?.status === "Cancelado",
     JSON.stringify({ consulta: porId(pedidoCancelavel)?.status, banco: canceladoDb?.status }));
   // A consulta é o que o módulo usa: o pedido LIBERADO (resultado da disputa)
@@ -596,13 +639,20 @@ async function main() {
   const procApi = await getJson(tOperador, "/api/regulacao/procedimentos");
   check("rota de procedimentos responde 200", procApi.status === 200, String(procApi.status));
   const procSemSessao = await getJson(null, "/api/regulacao/procedimentos");
-  // Defeito registrado (fora do escopo corrigir): sem sessão a rota responde
-  // 500 com a mensagem interna do erro, em vez de 401.
-  check("rota de procedimentos não responde dados sem sessão",
-    procSemSessao.status >= 400 && !Array.isArray(procSemSessao.corpo), String(procSemSessao.status));
-  if (procSemSessao.status === 500) {
-    console.log(`  NOTA defeito: /api/regulacao/procedimentos sem sessão → 500 (esperado 401): ${JSON.stringify(procSemSessao.corpo).slice(0, 120)}`);
-  }
+  // REG-3 (corrigido): 401 sem sessão, 403 sem autorização, 500 só interno.
+  check("REG-3: rota de procedimentos sem sessão responde 401",
+    procSemSessao.status === 401, String(procSemSessao.status));
+  check("REG-3: resposta de 401 não expõe dados nem detalhe interno",
+    !Array.isArray(procSemSessao.corpo?.data) &&
+      String(procSemSessao.corpo?.error || "").length > 0 &&
+      !/stack|at |postgres|prisma|Error:/i.test(JSON.stringify(procSemSessao.corpo)),
+    JSON.stringify(procSemSessao.corpo).slice(0, 160));
+  const procSemModulo = await getJson(tSemModulo, "/api/regulacao/procedimentos");
+  check("REG-3: rota de procedimentos sem vínculo no módulo responde 403",
+    procSemModulo.status === 403, String(procSemModulo.status));
+  const procAuditor = await getJson(tAuditor, "/api/regulacao/procedimentos");
+  check("rota de procedimentos responde 200 para perfil de leitura",
+    procAuditor.status === 200, String(procAuditor.status));
 
   // ── Limpeza final ───────────────────────────────────────────────────────
   await limpar();
