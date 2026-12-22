@@ -371,11 +371,21 @@ export async function getMedicamentosEEstoque() {
         lm.valor_unitario AS "valorUnitario",
         TO_CHAR(lm.data_entrada, 'YYYY-MM-DD') AS "dataEntrada",
         TO_CHAR(lm.data_validade, 'YYYY-MM-DD') AS "dataValidade",
-        (lm.qtd_inicial - COALESCE(SUM(dm.qtd_entregue), 0))::integer AS "qtdAtual"
+        (
+          lm.qtd_inicial
+          - COALESCE((
+              SELECT SUM(dm.qtd_entregue)
+              FROM public.farmacia_dispensacoes_medicamentos dm
+              WHERE dm.lote_medicamento_id = lm.id
+            ), 0)
+          - COALESCE((
+              SELECT SUM(b.quantidade)
+              FROM public.farmacia_baixas_estoque b
+              WHERE b.lote_medicamento_id = lm.id
+            ), 0)
+        )::integer AS "qtdAtual"
       FROM public.farmacia_lotes_medicamentos lm
       JOIN public.farmacia_medicamentos m ON lm.medicamento_id = m.id
-      LEFT JOIN public.farmacia_dispensacoes_medicamentos dm ON lm.id = dm.lote_medicamento_id
-      GROUP BY lm.id, m.id, m.nome, m.tipo, m.dosagem, lm.numero_lote, lm.fornecedor, lm.qtd_inicial, lm.valor_unitario, lm.data_entrada, lm.data_validade
       ORDER BY m.nome ASC, lm.data_validade ASC
     `;
     return serializeData(rows);
@@ -635,9 +645,15 @@ export async function updateLoteMedicamento(loteId, data) {
       _sum: { qtdEntregue: true },
     });
     const totalEntregue = entregas._sum.qtdEntregue || 0;
-    if (qtdInicial < totalEntregue) {
+    const baixasLote = await prisma.$queryRaw`
+      SELECT COALESCE(SUM(quantidade), 0)::integer AS total
+      FROM public.farmacia_baixas_estoque
+      WHERE lote_medicamento_id = ${id}
+    `;
+    const totalBaixado = Number(baixasLote?.[0]?.total || 0);
+    if (qtdInicial < totalEntregue + totalBaixado) {
       throw new Error(
-        `A quantidade não pode ser menor que o já dispensado (${totalEntregue}).`
+        `A quantidade não pode ser menor que o já movimentado (${totalEntregue + totalBaixado}: ${totalEntregue} dispensado(s) + ${totalBaixado} baixado(s)).`
       );
     }
 
@@ -674,14 +690,18 @@ export async function updateLoteMedicamento(loteId, data) {
 export async function getEstoqueAgrupado() {
   try {
     await requireAcessoModulo(MODULOS.FARMACIA);
+    // Saldo do medicamento = lotes (qtd_inicial − dispensações − baixas)
+    // + ajustes manuais. `qtdTotal` é o saldo FÍSICO; `qtdDisponivel` exclui os
+    // lotes vencidos (não dispensáveis, mas ainda contabilizados até a baixa).
     const rows = await prisma.$queryRaw`
       SELECT
         m.id AS "medicamentoId",
         m.nome AS "medicamentoNome",
         m.dosagem AS dosagem,
         m.tipo AS tipo,
+        m.estoque_minimo AS "estoqueMinimo",
         (
-          COALESCE(SUM(lm.qtd_inicial - COALESCE(entregas.total_entregue, 0)), 0)
+          COALESCE(SUM(lm.qtd_inicial - COALESCE(entregas.total_entregue, 0) - COALESCE(baixas.total_baixa, 0)), 0)
           + COALESCE(
               (
                 SELECT SUM(a.delta)
@@ -691,6 +711,21 @@ export async function getEstoqueAgrupado() {
               0
             )
         )::integer AS "qtdTotal",
+        (
+          COALESCE(SUM(
+            CASE WHEN lm.data_validade >= CURRENT_DATE
+              THEN lm.qtd_inicial - COALESCE(entregas.total_entregue, 0) - COALESCE(baixas.total_baixa, 0)
+              ELSE 0 END
+          ), 0)
+          + COALESCE(
+              (
+                SELECT SUM(a.delta)
+                FROM public.farmacia_ajustes_estoque a
+                WHERE a.medicamento_id = m.id
+              ),
+              0
+            )
+        )::integer AS "qtdDisponivel",
         COALESCE(
           (
             SELECT lm2.valor_unitario
@@ -708,8 +743,13 @@ export async function getEstoqueAgrupado() {
         FROM public.farmacia_dispensacoes_medicamentos
         GROUP BY lote_medicamento_id
       ) entregas ON entregas.lote_medicamento_id = lm.id
+      LEFT JOIN (
+        SELECT lote_medicamento_id, SUM(quantidade) AS total_baixa
+        FROM public.farmacia_baixas_estoque
+        GROUP BY lote_medicamento_id
+      ) baixas ON baixas.lote_medicamento_id = lm.id
       WHERE m.ativo = true
-      GROUP BY m.id, m.nome, m.dosagem, m.tipo
+      GROUP BY m.id, m.nome, m.dosagem, m.tipo, m.estoque_minimo
       ORDER BY m.nome ASC
     `;
     return serializeData(rows);
@@ -722,18 +762,23 @@ export async function getEstoqueAgrupado() {
 // ==========================================
 // 3. AJUSTE DE ESTOQUE (SALDO)
 // ==========================================
-async function calcularSaldoMedicamento(medicamentoId) {
-  const rows = await prisma.$queryRaw`
+async function calcularSaldoMedicamento(medicamentoId, cliente = prisma) {
+  const rows = await cliente.$queryRaw`
     SELECT (
       COALESCE(
         (
-          SELECT SUM(lm.qtd_inicial - COALESCE(e.total, 0))
+          SELECT SUM(lm.qtd_inicial - COALESCE(e.total, 0) - COALESCE(b.total, 0))
           FROM public.farmacia_lotes_medicamentos lm
           LEFT JOIN (
             SELECT lote_medicamento_id, SUM(qtd_entregue) AS total
             FROM public.farmacia_dispensacoes_medicamentos
             GROUP BY lote_medicamento_id
           ) e ON e.lote_medicamento_id = lm.id
+          LEFT JOIN (
+            SELECT lote_medicamento_id, SUM(quantidade) AS total
+            FROM public.farmacia_baixas_estoque
+            GROUP BY lote_medicamento_id
+          ) b ON b.lote_medicamento_id = lm.id
           WHERE lm.medicamento_id = ${medicamentoId}
         ),
         0
@@ -766,24 +811,30 @@ export async function ajustarEstoque(medicamentoId, data) {
       throw new Error("Informe a justificativa do ajuste.");
     }
 
-    const saldoAnterior = await calcularSaldoMedicamento(id);
-    const delta = saldoNovo - saldoAnterior;
-
-    if (delta === 0) {
-      throw new Error("O novo saldo é igual ao saldo atual.");
-    }
-
     const responsavel = session?.nome || null;
 
-    await prisma.ajusteEstoque.create({
-      data: {
-        medicamentoId: id,
-        saldoAnterior,
-        saldoNovo,
-        delta,
-        justificativa,
-        responsavel,
-      },
+    // Transação com trava na linha do medicamento: ajuste, baixa e dispensação
+    // do mesmo medicamento não calculam o saldo ao mesmo tempo.
+    const { saldoAnterior, delta } = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`
+        SELECT id FROM public.farmacia_medicamentos WHERE id = ${id} FOR UPDATE
+      `;
+      const anterior = await calcularSaldoMedicamento(id, tx);
+      const d = saldoNovo - anterior;
+      if (d === 0) {
+        throw new Error("O novo saldo é igual ao saldo atual.");
+      }
+      await tx.ajusteEstoque.create({
+        data: {
+          medicamentoId: id,
+          saldoAnterior: anterior,
+          saldoNovo,
+          delta: d,
+          justificativa,
+          responsavel,
+        },
+      });
+      return { saldoAnterior: anterior, delta: d };
     });
 
     await registrarAuditoria({
@@ -803,6 +854,423 @@ export async function ajustarEstoque(medicamentoId, data) {
   } catch (error) {
     console.error("Erro ao ajustar estoque:", error);
     return { success: false, error: error.message };
+  }
+}
+
+// ==========================================
+// 3.1 BAIXA DE ESTOQUE POR LOTE
+// ==========================================
+// Movimentação própria de SAÍDA do lote (vencimento, avaria, perda/extravio,
+// recolhimento, outros). Não exclui o lote, não simula dispensação e não altera
+// o saldo sem registro: o saldo do lote é qtd_inicial − dispensações − baixas.
+const MOTIVOS_BAIXA = [
+  "VENCIMENTO",
+  "AVARIA",
+  "PERDA_EXTRAVIO",
+  "RECOLHIMENTO",
+  "OUTROS",
+];
+
+const MOTIVOS_BAIXA_LABEL = {
+  VENCIMENTO: "Vencimento",
+  AVARIA: "Avaria",
+  PERDA_EXTRAVIO: "Perda ou extravio",
+  RECOLHIMENTO: "Recolhimento",
+  OUTROS: "Outros motivos",
+};
+
+const JUSTIFICATIVA_BAIXA_MIN = 10;
+
+async function saldoDoLote(tx, loteId) {
+  const rows = await tx.$queryRaw`
+    SELECT (
+      lm.qtd_inicial
+      - COALESCE((
+          SELECT SUM(dm.qtd_entregue)
+          FROM public.farmacia_dispensacoes_medicamentos dm
+          WHERE dm.lote_medicamento_id = lm.id
+        ), 0)
+      - COALESCE((
+          SELECT SUM(b.quantidade)
+          FROM public.farmacia_baixas_estoque b
+          WHERE b.lote_medicamento_id = lm.id
+        ), 0)
+    )::integer AS saldo
+    FROM public.farmacia_lotes_medicamentos lm
+    WHERE lm.id = ${loteId}
+  `;
+  return rows.length ? Number(rows[0].saldo) : null;
+}
+
+export async function darBaixaEstoque(data) {
+  try {
+    // Baixa exige a permissão nominal do catálogo (estoque › baixa_estoque).
+    const user = await requirePermissao(MODULOS.FARMACIA, "baixa_estoque", "gerenciar");
+
+    const loteId = Number(data?.loteId);
+    if (!Number.isSafeInteger(loteId) || loteId <= 0) {
+      throw new Error("Informe o lote para dar baixa.");
+    }
+
+    const motivo = String(data?.motivo || "").trim().toUpperCase();
+    if (!MOTIVOS_BAIXA.includes(motivo)) {
+      throw new Error("Informe um motivo válido para a baixa.");
+    }
+
+    const justificativa = String(data?.justificativa || "").trim();
+    if (justificativa.length < JUSTIFICATIVA_BAIXA_MIN) {
+      throw new Error(
+        `Informe a justificativa da baixa (mínimo ${JUSTIFICATIVA_BAIXA_MIN} caracteres).`
+      );
+    }
+
+    const quantidade = Number(data?.quantidade);
+    if (!Number.isSafeInteger(quantidade) || quantidade <= 0) {
+      throw new Error("Informe uma quantidade válida (número inteiro positivo).");
+    }
+
+    const responsavel = user?.nome || null;
+
+    const resultado = await prisma.$transaction(async (tx) => {
+      // Ordem fixa de trava: medicamento → lote (a mesma da dispensação e do
+      // ajuste). Serializa baixas, dispensações e ajustes simultâneos.
+      const loteRows = await tx.$queryRaw`
+        SELECT lm.id, lm.medicamento_id AS "medicamentoId"
+        FROM public.farmacia_lotes_medicamentos lm
+        WHERE lm.id = ${loteId}
+      `;
+      if (!loteRows.length) {
+        throw new Error("Lote não encontrado.");
+      }
+      const medicamentoId = Number(loteRows[0].medicamentoId);
+
+      await tx.$queryRaw`
+        SELECT id FROM public.farmacia_medicamentos WHERE id = ${medicamentoId} FOR UPDATE
+      `;
+      await tx.$queryRaw`
+        SELECT lm.id FROM public.farmacia_lotes_medicamentos lm WHERE lm.id = ${loteId} FOR UPDATE
+      `;
+
+      const saldoAnterior = await saldoDoLote(tx, loteId);
+      if (quantidade > saldoAnterior) {
+        throw new Error(
+          `Quantidade maior que o saldo físico do lote (${saldoAnterior}).`
+        );
+      }
+      const saldoPosterior = saldoAnterior - quantidade;
+
+      await tx.$executeRaw`
+        INSERT INTO public.farmacia_baixas_estoque
+          (lote_medicamento_id, medicamento_id, quantidade, motivo, justificativa,
+           saldo_anterior, saldo_posterior, responsavel)
+        VALUES (
+          ${loteId}, ${medicamentoId}, ${quantidade}, ${motivo}, ${justificativa},
+          ${saldoAnterior}, ${saldoPosterior}, ${responsavel}
+        )
+      `;
+
+      return { medicamentoId, saldoAnterior, saldoPosterior };
+    });
+
+    await registrarAuditoria({
+      user,
+      acao: "BAIXAR",
+      modulo: "FARMACIA_JUDICIAL",
+      entidade: "BaixaEstoque",
+      entidadeId: String(loteId),
+      descricao: `Baixa de ${quantidade} unidade(s) do lote #${loteId} (medicamento #${resultado.medicamentoId}) — ${MOTIVOS_BAIXA_LABEL[motivo]}: ${resultado.saldoAnterior} → ${resultado.saldoPosterior}`,
+      detalhes: {
+        loteId,
+        medicamentoId: resultado.medicamentoId,
+        quantidade,
+        motivo,
+        saldoAnterior: resultado.saldoAnterior,
+        saldoPosterior: resultado.saldoPosterior,
+      },
+    });
+
+    revalidatePath("/camara-tecnica/farmacia-judicial");
+    return {
+      success: true,
+      saldoAnterior: resultado.saldoAnterior,
+      saldoPosterior: resultado.saldoPosterior,
+    };
+  } catch (error) {
+    console.error("Erro ao dar baixa no estoque:", error);
+    return { success: false, error: error.message };
+  }
+}
+
+export async function getBaixasEstoque(loteId) {
+  try {
+    await requireAcessoModulo(MODULOS.FARMACIA);
+    const id = Number(loteId);
+    if (!Number.isSafeInteger(id) || id <= 0) return [];
+
+    const rows = await prisma.$queryRaw`
+      SELECT
+        b.id,
+        b.lote_medicamento_id AS "loteId",
+        b.medicamento_id AS "medicamentoId",
+        b.quantidade,
+        b.motivo,
+        b.justificativa,
+        b.saldo_anterior AS "saldoAnterior",
+        b.saldo_posterior AS "saldoPosterior",
+        b.responsavel,
+        TO_CHAR(b.created_at AT TIME ZONE 'America/Sao_Paulo', 'DD/MM/YYYY HH24:MI') AS "dataBaixa"
+      FROM public.farmacia_baixas_estoque b
+      WHERE b.lote_medicamento_id = ${id}
+      ORDER BY b.created_at DESC, b.id DESC
+    `;
+    return serializeData(rows).map((b) => ({
+      ...b,
+      motivoLabel: MOTIVOS_BAIXA_LABEL[b.motivo] || b.motivo,
+    }));
+  } catch (error) {
+    console.error("Erro ao buscar baixas de estoque:", error);
+    return [];
+  }
+}
+
+// ==========================================
+// 3.2 ESTOQUE MÍNIMO
+// ==========================================
+export async function configurarEstoqueMinimo(medicamentoId, data) {
+  try {
+    // Configuração do mínimo: permissão nominal (estoque › estoque_minimo).
+    const user = await requirePermissao(MODULOS.FARMACIA, "estoque_minimo", "gerenciar");
+
+    const id = Number(medicamentoId);
+    if (!Number.isSafeInteger(id) || id <= 0) {
+      throw new Error("Medicamento inválido.");
+    }
+
+    const bruto = data?.estoqueMinimo;
+    const vazio = bruto === null || bruto === undefined || String(bruto).trim() === "";
+    const valor = vazio ? null : Number(bruto);
+    if (!vazio && (!Number.isSafeInteger(valor) || valor < 0)) {
+      throw new Error("Informe um estoque mínimo válido (número inteiro não negativo).");
+    }
+
+    const existe = await prisma.$queryRaw`
+      SELECT id FROM public.farmacia_medicamentos WHERE id = ${id} LIMIT 1
+    `;
+    if (!existe.length) {
+      throw new Error("Medicamento não encontrado.");
+    }
+
+    await prisma.$executeRaw`
+      UPDATE public.farmacia_medicamentos
+      SET estoque_minimo = ${valor}
+      WHERE id = ${id}
+    `;
+
+    await registrarAuditoria({
+      user,
+      acao: "CONFIGURAR",
+      modulo: "FARMACIA_JUDICIAL",
+      entidade: "EstoqueMinimo",
+      entidadeId: String(id),
+      descricao: valor === null
+        ? `Estoque mínimo do medicamento #${id} removido (sem mínimo configurado)`
+        : `Estoque mínimo do medicamento #${id} definido em ${valor}`,
+      detalhes: { medicamentoId: id, estoqueMinimo: valor },
+    });
+
+    revalidatePath("/camara-tecnica/farmacia-judicial");
+    return { success: true, estoqueMinimo: valor };
+  } catch (error) {
+    console.error("Erro ao configurar estoque mínimo:", error);
+    return { success: false, error: error.message };
+  }
+}
+
+// ==========================================
+// 3.3 ALERTAS DE ESTOQUE (vencimento, baixo, zerado)
+// ==========================================
+// Lotes com saldo físico positivo são classificados por validade:
+//   VENCIDO  → validade < hoje
+//   PROXIMO  → validade de hoje até hoje + diasAvisoVencimento (inclusive)
+//   VALIDO   → acima do prazo de alerta
+// Lotes com saldo zero não geram alerta de vencimento.
+const DIAS_AVISO_VENCIMENTO_PADRAO = 30;
+const DIAS_AVISO_VENCIMENTO_MAX = 365;
+
+export async function getAlertasEstoque(diasAviso) {
+  try {
+    await requireAcessoModulo(MODULOS.FARMACIA);
+
+    const n = Number(diasAviso);
+    const dias = Number.isSafeInteger(n) && n >= 1 && n <= DIAS_AVISO_VENCIMENTO_MAX
+      ? n
+      : DIAS_AVISO_VENCIMENTO_PADRAO;
+
+    const lotes = await prisma.$queryRaw`
+      SELECT
+        lm.id AS "loteId",
+        lm.medicamento_id AS "medicamentoId",
+        m.nome AS "medicamentoNome",
+        m.dosagem AS dosagem,
+        m.tipo AS tipo,
+        lm.numero_lote AS "numeroLote",
+        TO_CHAR(lm.data_validade, 'YYYY-MM-DD') AS "dataValidade",
+        (lm.data_validade - CURRENT_DATE)::integer AS "diasParaVencer",
+        (
+          lm.qtd_inicial
+          - COALESCE((
+              SELECT SUM(dm.qtd_entregue)
+              FROM public.farmacia_dispensacoes_medicamentos dm
+              WHERE dm.lote_medicamento_id = lm.id
+            ), 0)
+          - COALESCE((
+              SELECT SUM(b.quantidade)
+              FROM public.farmacia_baixas_estoque b
+              WHERE b.lote_medicamento_id = lm.id
+            ), 0)
+        )::integer AS "saldoFisico"
+      FROM public.farmacia_lotes_medicamentos lm
+      JOIN public.farmacia_medicamentos m ON m.id = lm.medicamento_id
+      WHERE m.ativo = true
+      ORDER BY lm.data_validade ASC, lm.id ASC
+    `;
+
+    const classificacao = serializeData(lotes).map((l) => {
+      const saldo = Number(l.saldoFisico);
+      const diasRestantes = Number(l.diasParaVencer);
+      let situacao = "VALIDO";
+      if (saldo <= 0) situacao = "SEM_SALDO";
+      else if (diasRestantes < 0) situacao = "VENCIDO";
+      else if (diasRestantes <= dias) situacao = "PROXIMO";
+      return { ...l, saldoFisico: saldo, diasParaVencer: diasRestantes, situacao };
+    });
+
+    const vencidos = classificacao.filter((l) => l.situacao === "VENCIDO");
+    const proximos = classificacao.filter((l) => l.situacao === "PROXIMO");
+
+    const medicamentos = await prisma.$queryRaw`
+      SELECT
+        m.id AS "medicamentoId",
+        m.nome AS "medicamentoNome",
+        m.dosagem AS dosagem,
+        m.tipo AS tipo,
+        m.estoque_minimo AS "estoqueMinimo",
+        (
+          COALESCE(SUM(lm.qtd_inicial - COALESCE(entregas.total_entregue, 0) - COALESCE(baixas.total_baixa, 0)), 0)
+          + COALESCE((
+              SELECT SUM(a.delta)
+              FROM public.farmacia_ajustes_estoque a
+              WHERE a.medicamento_id = m.id
+            ), 0)
+        )::integer AS "saldoFisico",
+        (
+          COALESCE(SUM(
+            CASE WHEN lm.data_validade >= CURRENT_DATE
+              THEN lm.qtd_inicial - COALESCE(entregas.total_entregue, 0) - COALESCE(baixas.total_baixa, 0)
+              ELSE 0 END
+          ), 0)
+          + COALESCE((
+              SELECT SUM(a.delta)
+              FROM public.farmacia_ajustes_estoque a
+              WHERE a.medicamento_id = m.id
+            ), 0)
+        )::integer AS "saldoDisponivel"
+      FROM public.farmacia_medicamentos m
+      LEFT JOIN public.farmacia_lotes_medicamentos lm ON lm.medicamento_id = m.id
+      LEFT JOIN (
+        SELECT lote_medicamento_id, SUM(qtd_entregue) AS total_entregue
+        FROM public.farmacia_dispensacoes_medicamentos
+        GROUP BY lote_medicamento_id
+      ) entregas ON entregas.lote_medicamento_id = lm.id
+      LEFT JOIN (
+        SELECT lote_medicamento_id, SUM(quantidade) AS total_baixa
+        FROM public.farmacia_baixas_estoque
+        GROUP BY lote_medicamento_id
+      ) baixas ON baixas.lote_medicamento_id = lm.id
+      WHERE m.ativo = true
+      GROUP BY m.id, m.nome, m.dosagem, m.tipo, m.estoque_minimo
+      ORDER BY m.nome ASC
+    `;
+
+    const meds = serializeData(medicamentos).map((m) => {
+      const disponivel = Number(m.saldoDisponivel);
+      const minimo = m.estoqueMinimo === null || m.estoqueMinimo === undefined
+        ? null
+        : Number(m.estoqueMinimo);
+      let situacao = "OK";
+      if (disponivel <= 0) situacao = "ZERADO";
+      else if (minimo !== null && disponivel <= minimo) situacao = "BAIXO";
+      return {
+        ...m,
+        saldoFisico: Number(m.saldoFisico),
+        saldoDisponivel: disponivel,
+        estoqueMinimo: minimo,
+        situacao,
+      };
+    });
+
+    // No máximo uma entrada por medicamento: lotes vencidos e próximos do
+    // vencimento contados sem duplicar quando o medicamento tem vários lotes.
+    const medicamentosVencidos = new Map();
+    for (const l of vencidos) {
+      if (!medicamentosVencidos.has(l.medicamentoId)) {
+        medicamentosVencidos.set(l.medicamentoId, {
+          medicamentoId: l.medicamentoId,
+          medicamentoNome: l.medicamentoNome,
+          dosagem: l.dosagem,
+          tipo: l.tipo,
+        });
+      }
+    }
+    const medicamentosProximos = new Map();
+    for (const l of proximos) {
+      if (!medicamentosProximos.has(l.medicamentoId)) {
+        medicamentosProximos.set(l.medicamentoId, {
+          medicamentoId: l.medicamentoId,
+          medicamentoNome: l.medicamentoNome,
+          dosagem: l.dosagem,
+          tipo: l.tipo,
+        });
+      }
+    }
+
+    const zerados = meds.filter((m) => m.situacao === "ZERADO");
+    const baixos = meds.filter((m) => m.situacao === "BAIXO");
+
+    return {
+      diasAviso: dias,
+      lotesVencidos: vencidos.length,
+      lotesProximosVencimento: proximos.length,
+      medicamentosZerados: zerados.length,
+      medicamentosBaixo: baixos.length,
+      medicamentosAlerta: zerados.length + baixos.length,
+      lotes: classificacao,
+      medicamentos: meds,
+      lotesVencidosLista: vencidos,
+      lotesProximosLista: proximos,
+      medicamentosVencidosLista: [...medicamentosVencidos.values()],
+      medicamentosProximosLista: [...medicamentosProximos.values()],
+      medicamentosZeradosLista: zerados,
+      medicamentosBaixoLista: baixos,
+    };
+  } catch (error) {
+    console.error("Erro ao calcular alertas de estoque:", error);
+    return {
+      diasAviso: DIAS_AVISO_VENCIMENTO_PADRAO,
+      lotesVencidos: 0,
+      lotesProximosVencimento: 0,
+      medicamentosZerados: 0,
+      medicamentosBaixo: 0,
+      medicamentosAlerta: 0,
+      lotes: [],
+      medicamentos: [],
+      lotesVencidosLista: [],
+      lotesProximosLista: [],
+      medicamentosVencidosLista: [],
+      medicamentosProximosLista: [],
+      medicamentosZeradosLista: [],
+      medicamentosBaixoLista: [],
+    };
   }
 }
 
@@ -851,13 +1319,18 @@ export async function getMedicamentosDoPaciente(numeroPasta) {
         (
           COALESCE(
             (
-              SELECT SUM(lm.qtd_inicial - COALESCE(e.total, 0))
+              SELECT SUM(lm.qtd_inicial - COALESCE(e.total, 0) - COALESCE(b.total, 0))
               FROM public.farmacia_lotes_medicamentos lm
               LEFT JOIN (
                 SELECT lote_medicamento_id, SUM(qtd_entregue) AS total
                 FROM public.farmacia_dispensacoes_medicamentos
                 GROUP BY lote_medicamento_id
               ) e ON e.lote_medicamento_id = lm.id
+              LEFT JOIN (
+                SELECT lote_medicamento_id, SUM(quantidade) AS total
+                FROM public.farmacia_baixas_estoque
+                GROUP BY lote_medicamento_id
+              ) b ON b.lote_medicamento_id = lm.id
               WHERE lm.medicamento_id = tp.medicamento_id
             ),
             0
@@ -911,6 +1384,15 @@ export async function registrarDispensacao(data) {
         await tx.$queryRaw`
           SELECT id FROM public.farmacia_medicamentos WHERE id = ${medId} FOR UPDATE
         `;
+        // Trava também a linha do LOTE: é ela que serializa baixa e dispensação
+        // do mesmo lote (a baixa trava o lote; a dispensação trava o medicamento).
+        await tx.$queryRaw`
+          SELECT lm.id
+          FROM public.farmacia_lotes_medicamentos lm
+          WHERE lm.medicamento_id = ${medId}
+          ORDER BY lm.id ASC
+          FOR UPDATE
+        `;
 
         // Lotes com saldo, em ordem FEFO (validade mais próxima primeiro).
         // Obs.: PostgreSQL não permite FOR UPDATE com GROUP BY; por isso o saldo
@@ -919,11 +1401,20 @@ export async function registrarDispensacao(data) {
           SELECT
             lm.id,
             (
-              lm.qtd_inicial - COALESCE(
+              lm.qtd_inicial
+              - COALESCE(
                 (
                   SELECT SUM(dm.qtd_entregue)
                   FROM public.farmacia_dispensacoes_medicamentos dm
                   WHERE dm.lote_medicamento_id = lm.id
+                ),
+                0
+              )
+              - COALESCE(
+                (
+                  SELECT SUM(bx.quantidade)
+                  FROM public.farmacia_baixas_estoque bx
+                  WHERE bx.lote_medicamento_id = lm.id
                 ),
                 0
               )
@@ -932,11 +1423,20 @@ export async function registrarDispensacao(data) {
           WHERE lm.medicamento_id = ${medId}
             AND lm.data_validade >= CURRENT_DATE
             AND (
-              lm.qtd_inicial - COALESCE(
+              lm.qtd_inicial
+              - COALESCE(
                 (
                   SELECT SUM(dm.qtd_entregue)
                   FROM public.farmacia_dispensacoes_medicamentos dm
                   WHERE dm.lote_medicamento_id = lm.id
+                ),
+                0
+              )
+              - COALESCE(
+                (
+                  SELECT SUM(bx.quantidade)
+                  FROM public.farmacia_baixas_estoque bx
+                  WHERE bx.lote_medicamento_id = lm.id
                 ),
                 0
               )
@@ -1155,13 +1655,18 @@ export async function getDashboardMetrics(ano) {
     `;
 
     const resEstoque = await prisma.$queryRaw`
-      SELECT COALESCE(SUM(lm.qtd_inicial - COALESCE(sub.total_entregue, 0)), 0)::integer AS total
+      SELECT COALESCE(SUM(lm.qtd_inicial - COALESCE(sub.total_entregue, 0) - COALESCE(bx.total_baixa, 0)), 0)::integer AS total
       FROM public.farmacia_lotes_medicamentos lm
       LEFT JOIN (
         SELECT lote_medicamento_id, SUM(qtd_entregue) AS total_entregue
         FROM public.farmacia_dispensacoes_medicamentos
         GROUP BY lote_medicamento_id
       ) sub ON lm.id = sub.lote_medicamento_id
+      LEFT JOIN (
+        SELECT lote_medicamento_id, SUM(quantidade) AS total_baixa
+        FROM public.farmacia_baixas_estoque
+        GROUP BY lote_medicamento_id
+      ) bx ON lm.id = bx.lote_medicamento_id
     `;
 
     const resPacientes = await prisma.$queryRaw`
