@@ -96,7 +96,6 @@ export default function TabSaldoEstoque({
   // Filtro ativo na tabela: null | 'VENCIDOS' | 'PROXIMOS' | 'BAIXO_ZERADO'
   const [filtroAlerta, setFiltroAlerta] = useState(null);
   // Popup "Atenção ao estoque": uma vez por sessão do navegador.
-  const [popupAberto, setPopupAberto] = useState(false);
   // Prazo de alerta de vencimento em edição no painel de indicadores.
   const [diasInput, setDiasInput] = useState(String(diasAvisoVencimento || 30));
   const [salvandoDias, setSalvandoDias] = useState(false);
@@ -116,10 +115,10 @@ export default function TabSaldoEstoque({
   // Paginação da listagem consolidada (20 medicamentos por página). A página é
   // sempre calculada sobre o array já consolidado por medicamento — nunca sobre
   // as movimentações — e limitada ao total, então nenhum registro se repete.
+  // O cálculo depende de `estoqueFiltrado`, definido mais abaixo: fica num
+  // bloco posterior para não ler o array antes da inicialização (TDZ).
   const [pagina, setPagina] = useState(1);
   const POR_PAGINA = 20;
-  const totalPaginas = Math.max(1, Math.ceil(estoqueFiltrado.length / POR_PAGINA));
-  const paginaAtual = Math.min(pagina, totalPaginas);
   // ── Alertas: classificação por medicamento e por lote ───────────────────
   // Situação do medicamento pelo saldo DISPONÍVEL (exclui lotes vencidos):
   //   ZERADO → disponível <= 0
@@ -216,6 +215,9 @@ export default function TabSaldoEstoque({
     medicamentosProximos,
     medicamentosBaixoZerado,
   ]);
+
+  const totalPaginas = Math.max(1, Math.ceil(estoqueFiltrado.length / POR_PAGINA));
+  const paginaAtual = Math.min(pagina, totalPaginas);
 
   const estoquePagina = useMemo(() => {
     const inicio = (paginaAtual - 1) * POR_PAGINA;
@@ -424,21 +426,42 @@ export default function TabSaldoEstoque({
   };
 
   // ── Popup "Atenção ao estoque": só quando há pendência e uma vez por sessão
-  useEffect(() => {
-    if (!alertasEstoque) return;
-    const temPendencia =
-      Number(alertasEstoque.lotesVencidos || 0) > 0 ||
+  // A decisão é derivada do estado (sem setState dentro do efeito): o popup
+  // aparece enquanto houver pendência e a sessão do navegador ainda não o
+  // tiver marcado como visto. Fechar marca a sessão e o estado local.
+  const temPendenciaEstoque =
+    !!alertasEstoque &&
+    (Number(alertasEstoque.lotesVencidos || 0) > 0 ||
       Number(alertasEstoque.lotesProximosVencimento || 0) > 0 ||
-      Number(alertasEstoque.medicamentosAlerta || 0) > 0;
-    if (!temPendencia) return;
+      Number(alertasEstoque.medicamentosAlerta || 0) > 0);
+  const [popupDispensado, setPopupDispensado] = useState(false);
+  // `sessionStorage` só existe no cliente: a marcação "visto nesta sessão" é
+  // conferida depois da montagem. O popup aparece enquanto houver pendência e
+  // a sessão do navegador ainda não o tiver marcado como visto.
+  const [popupVistoNaSessao, setPopupVistoNaSessao] = useState(false);
+  useEffect(() => {
+    const marcar = () => {
+      let visto = false;
+      try {
+        visto = window.sessionStorage.getItem('farmacia_popup_estoque_visto') === '1';
+      } catch {
+        visto = false; /* sessionStorage indisponível: mostra uma vez no carregamento */
+      }
+      if (visto) setPopupVistoNaSessao(true);
+    };
+    const id = window.setTimeout(marcar, 0);
+    return () => window.clearTimeout(id);
+  }, []);
+  const popupVisivel =
+    temPendenciaEstoque && !popupDispensado && !popupVistoNaSessao;
+  const fecharPopup = () => {
+    setPopupDispensado(true);
     try {
-      if (window.sessionStorage.getItem('farmacia_popup_estoque_visto') === '1') return;
       window.sessionStorage.setItem('farmacia_popup_estoque_visto', '1');
     } catch {
-      /* sessionStorage indisponível: mostra uma vez no carregamento */
+      /* sessionStorage indisponível */
     }
-    setPopupAberto(true);
-  }, [alertasEstoque]);
+  };
 
   // ── EXPORTAÇÃO CONSOLIDADA EM EXCEL (2 ABAS: SALDO + AJUSTES MANUAIS) ──
   const exportarEstoqueEAjustesExcel = async () => {
@@ -1331,8 +1354,8 @@ export default function TabSaldoEstoque({
       )}
 
       {/* POPUP "ATENÇÃO AO ESTOQUE" (uma vez por sessão) */}
-      {popupAberto && alertasEstoque && (
-        <div className={styles.modalOverlay} onClick={() => setPopupAberto(false)}>
+      {popupVisivel && alertasEstoque && (
+        <div className={styles.modalOverlay} onClick={fecharPopup}>
           <div className={styles.modalNarrow} onClick={(e) => e.stopPropagation()}>
             <div className={styles.modalHeader}>
               <div>
@@ -1344,7 +1367,7 @@ export default function TabSaldoEstoque({
               <button
                 type="button"
                 className={styles.modalClose}
-                onClick={() => setPopupAberto(false)}
+                onClick={fecharPopup}
               >
                 ✕
               </button>
@@ -1369,7 +1392,7 @@ export default function TabSaldoEstoque({
                 <button
                   type="button"
                   className={styles.cancelBtn}
-                  onClick={() => setPopupAberto(false)}
+                  onClick={fecharPopup}
                 >
                   Fechar
                 </button>
@@ -1384,7 +1407,7 @@ export default function TabSaldoEstoque({
                           ? 'PROXIMOS'
                           : 'BAIXO_ZERADO';
                     setFiltroAlerta(primeiro);
-                    setPopupAberto(false);
+                    fecharPopup();
                   }}
                 >
                   Ver registros

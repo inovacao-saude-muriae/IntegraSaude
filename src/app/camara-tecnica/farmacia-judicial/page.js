@@ -103,7 +103,7 @@ function FarmaciaJudicialPageContent() {
     const loadInitialData = async () => {
       setLoading(true);
       try {
-        const [pacData, estData, agrData, catData, catFull, metData] =
+        const [pacData, estData, agrData, catData, catFull, metData, alertas] =
           await Promise.all([
             getPacientesJudiciais(),
             getMedicamentosEEstoque(),
@@ -111,6 +111,7 @@ function FarmaciaJudicialPageContent() {
             getCatalogoMedicamentos(),
             getCatalogoCompleto(),
             getDashboardMetrics(),
+            getAlertasEstoque(diasAvisoVencimento),
           ]);
 
         if (isMounted) {
@@ -119,6 +120,7 @@ function FarmaciaJudicialPageContent() {
           setEstoqueAgrupado(agrData || []);
           setCatalogo(catData || []);
           setCatalogoCompleto(catFull || []);
+          setAlertasEstoque(alertas || null);
         }
       } catch (error) {
         console.error("Erro ao carregar dados:", error);
@@ -134,6 +136,10 @@ function FarmaciaJudicialPageContent() {
     return () => {
       isMounted = false;
     };
+    // `diasAvisoVencimento` fica fora das dependências de propósito: o prazo
+    // de alerta é recarregado pelo próprio handler (reloadData), e incluí-lo
+    // aqui refaria todas as consultas da página a cada ajuste do campo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // 2. Navegação garantindo o caminho completo da subpasta do módulo
