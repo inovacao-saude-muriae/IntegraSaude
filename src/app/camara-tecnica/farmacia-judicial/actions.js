@@ -1001,41 +1001,6 @@ export async function darBaixaEstoque(data) {
   }
 }
 
-export async function getBaixasEstoque(loteId) {
-  try {
-    await requireAcessoModulo(MODULOS.FARMACIA);
-    const id = Number(loteId);
-    if (!Number.isSafeInteger(id) || id <= 0) return [];
-
-    const rows = await prisma.$queryRaw`
-      SELECT
-        b.id,
-        b.lote_medicamento_id AS "loteId",
-        b.medicamento_id AS "medicamentoId",
-        b.quantidade,
-        b.motivo,
-        b.justificativa,
-        b.saldo_anterior AS "saldoAnterior",
-        b.saldo_posterior AS "saldoPosterior",
-        b.responsavel,
-        TO_CHAR(b.created_at AT TIME ZONE 'America/Sao_Paulo', 'DD/MM/YYYY HH24:MI') AS "dataBaixa"
-      FROM public.farmacia_baixas_estoque b
-      WHERE b.lote_medicamento_id = ${id}
-      ORDER BY b.created_at DESC, b.id DESC
-    `;
-    return serializeData(rows).map((b) => ({
-      ...b,
-      motivoLabel: MOTIVOS_BAIXA_LABEL[b.motivo] || b.motivo,
-    }));
-  } catch (error) {
-    console.error("Erro ao buscar baixas de estoque:", error);
-    return [];
-  }
-}
-
-// ==========================================
-// 3.2 ESTOQUE MÍNIMO
-// ==========================================
 export async function configurarEstoqueMinimo(medicamentoId, data) {
   try {
     // Configuração do mínimo: permissão nominal (estoque › estoque_minimo).
@@ -1086,6 +1051,9 @@ export async function configurarEstoqueMinimo(medicamentoId, data) {
   }
 }
 
+// ==========================================
+// 3.2 ESTOQUE MÍNIMO
+// ==========================================
 // ==========================================
 // 3.3 ALERTAS DE ESTOQUE (vencimento, baixo, zerado)
 // ==========================================
@@ -1246,12 +1214,14 @@ export async function getAlertasEstoque(diasAviso) {
       medicamentosAlerta: zerados.length + baixos.length,
       lotes: classificacao,
       medicamentos: meds,
-      lotesVencidosLista: vencidos,
-      lotesProximosLista: proximos,
-      medicamentosVencidosLista: [...medicamentosVencidos.values()],
-      medicamentosProximosLista: [...medicamentosProximos.values()],
-      medicamentosZeradosLista: zerados,
-      medicamentosBaixoLista: baixos,
+      // Listas de apoio (usadas na interface e nos testes): lotes e
+      // medicamentos sem duplicidade quando há vários lotes do mesmo item.
+      lotesVencidosLista: vencidos.map((l) => ({ ...l })),
+      lotesProximosLista: proximos.map((l) => ({ ...l })),
+      medicamentosVencidosLista: [...medicamentosVencidos.values()].map((m) => ({ ...m })),
+      medicamentosProximosLista: [...medicamentosProximos.values()].map((m) => ({ ...m })),
+      medicamentosZeradosLista: zerados.map((m) => ({ ...m })),
+      medicamentosBaixoLista: baixos.map((m) => ({ ...m })),
     };
   } catch (error) {
     console.error("Erro ao calcular alertas de estoque:", error);
