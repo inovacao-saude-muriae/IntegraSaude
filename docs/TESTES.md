@@ -67,7 +67,7 @@ das suítes anteriores: servidor de integração em `localhost:3100`, banco
 `integrasaude_test` (5434), sessão JWT real e RBAC real, Server Actions
 chamadas pelo HTTP (`Next-Action`).
 
-**79 verificações: 79 OK · 0 falha** (após a correção de REG-1, REG-2 e REG-3).
+**83 verificações: 83 OK · 0 falha** (após a correção de REG-1, REG-2 e REG-3).
 
 Cenários: criação de pedido e vínculo com a Pessoa Central; disponibilidade do
 procedimento (inativo e tipo de exame inativo); segundo pedido igual sem

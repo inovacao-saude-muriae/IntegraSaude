@@ -33,7 +33,7 @@ cobertura de linhas.
 | `autenticacao-navegador` | 27 | sim (Playwright) | login, primeiro acesso, logout, sessão revogada, usuário desativado, permissão em sessão, último administrador, redefinição de senha |
 | `rateLimitPersistente` | 14 | sim | rate limit no PostgreSQL: repetidas, simultâneas, reinício, desbloqueio, NAT, IP forjado, limpeza |
 | `mfa` | 50 | sim (Playwright) | MFA ponta a ponta: login em duas etapas, anti-replay, recuperação, concorrência, disputa entre administradores, autorização, auditoria |
-| `regulacao` | 79 (79 OK) | sim (5434) | Regulação: pedido, Pessoa Central, liberação, cota, atualização, cancelamento, exclusão, cotas financeiras, catálogos, permissões, auditoria, concorrência, consulta e rotas; regressões REG-1, REG-2 e REG-3 |
+| `regulacao` | 83 (83 OK) | sim (5434) | Regulação: pedido, Pessoa Central, liberação, cota, atualização, cancelamento, exclusão, cotas financeiras, catálogos, permissões, auditoria, concorrência, consulta e rotas; regressões REG-1, REG-2 e REG-3 |
 
 Também existem **71 scripts de navegador** em `scripts/viss-*.mjs`
 (verificação visual/regressão de telas: importações, fichas do CCZ, PDFs,
@@ -72,7 +72,7 @@ Legenda: **C** = coberto por suíte automatizada com asserção; **P** = parcial
 | **CCZ — fiscalização / ficha GRS** | ficha de fiscalização, ficha GRS, numeração, PDF | `viss-ccz-ficha-fiscalizacao` (visual manual; 8 falhas registradas) | **P/N** |
 | **CCZ — procedimentos / agenda / termos** | procedimentos, agenda de retornos, termos | nenhuma suíte (só `viss-ccz-*` visual) | **N** |
 | **CCZ — importação de animais** | planilha de animais | `ccz-importacao-planilha` (script auxiliar, não está em `npm test`) | **P** |
-| **Regulação** | pedidos de exame, fila de espera, liberados, edição, cancelamento, procedimentos, médicos, UBS, cotas e planejamento financeiro, dashboard, auditoria, importações (pedidos, financeiro, procedimentos) | `regulacao` (79) — pedido, liberação, cota, cancelamento, exclusão, catálogos, permissões, auditoria, concorrência, consulta e rotas reais; regressões REG-1, REG-2 e REG-3 | **P** (núcleo de pedidos coberto; importações, planejamento por cidade e dashboard gerencial ainda não) |
+| **Regulação** | pedidos de exame, fila de espera, liberados, edição, cancelamento, procedimentos, médicos, UBS, cotas e planejamento financeiro, dashboard, auditoria, importações (pedidos, financeiro, procedimentos) | `regulacao` (83) — pedido, liberação, cota, cancelamento, exclusão, catálogos, permissões, auditoria, concorrência, consulta e rotas reais; regressões REG-1, REG-2 e REG-3 | **P** (núcleo de pedidos coberto; importações, planejamento por cidade e dashboard gerencial ainda não) |
 | **Junta Reguladora** | pacientes, serviços/especialidades, pedidos, atendimento, prontuário, agenda, escopo por serviço | nenhuma suíte | **N** |
 | **Farmácia Judicial** | pacientes judiciais, processos, medicamentos, estoque, entradas, dispensação, relatórios, dashboard, importações | nenhuma suíte | **N** |
 | **Processos Judiciais** | processos, edição, bloqueio judicial, especialidades, dashboard | nenhuma suíte | **N** |
@@ -88,7 +88,7 @@ Legenda: **C** = coberto por suíte automatizada com asserção; **P** = parcial
 
 1. **Regulação** — 27 server actions, o módulo com mais regra de negócio
    (pedidos, fila, liberação, cotas financeiras, planejamento). **Suíte
-   `regulacao` criada em 22/12/2026** (79 verificações, todas OK). Os defeitos
+   `regulacao` criada em 22/12/2026** (83 verificações, todas OK). Os defeitos
    REG-1, REG-2 e REG-3 foram corrigidos e viraram testes de regressão
    (ver `docs/TESTES.md`). Restam: importações (pedidos, financeiro,
    procedimentos), planejamento por cidade, dashboard gerencial e
