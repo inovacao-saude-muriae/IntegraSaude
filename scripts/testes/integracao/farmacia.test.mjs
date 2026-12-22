@@ -702,10 +702,9 @@ async function main() {
   const rAudDispensa = await chamar(tAuditor, "registrarDispensacao", [
     { numeroPasta: PASTA, itens: [{ medicamentoId: medA.id, qtdEntregue: 1 }], observacao: "Auditor" },
   ]);
-  // DEFEITO REG-FAR-1 (registrado, não corrigido): `registrarDispensacao`
-  // usa `requireAcessoModulo`, não `requirePermissao(..., "dispensacao", "criar")`.
-  // O AUDITOR (pacote só de leitura: dispensacao:visualizar/exportar) registra.
-  check("DEFEITO REG-FAR-1: AUDITOR (somente leitura) não deveria dispensar",
+  // REG-FAR-1 (corrigido): `registrarDispensacao` exige
+  // `requirePermissao(MODULOS.FARMACIA, "dispensacao", "criar")`.
+  check("REG-FAR-1: AUDITOR (somente leitura) não dispensa",
     rAudDispensa?.success === false, JSON.stringify(rAudDispensa).slice(0, 160));
   const rAudLe = await chamar(tAuditor, "getPacientesJudiciais", []);
   check("AUDITOR consulta os processos", Array.isArray(rAudLe) && rAudLe.length > 0,
@@ -751,13 +750,13 @@ async function main() {
   ]);
   const [r1, r2] = await Promise.all([disp1, disp2]);
   const sucessos = [r1, r2].filter((r) => r?.success === true).length;
-  check("DEFEITO REG-FAR-2: duas dispensações simultâneas não podem consumir o mesmo saldo", sucessos === 1,
+  check("REG-FAR-2: duas dispensações simultâneas não podem consumir o mesmo saldo", sucessos === 1,
     `sucessos=${sucessos} ${JSON.stringify([r1, r2]).slice(0, 200)}`);
   const saldoFinal = (await db.query(
     `select coalesce(sum(lm.qtd_inicial - coalesce((select sum(qtd_entregue) from farmacia_dispensacoes_medicamentos where lote_medicamento_id = lm.id), 0)), 0)::int s
        from farmacia_lotes_medicamentos lm where lm.medicamento_id = $1`, [medA.id],
   )).rows[0].s;
-  check("DEFEITO REG-FAR-2: saldo do medicamento nunca fica negativo", saldoFinal >= 0, String(saldoFinal));
+  check("REG-FAR-2: saldo do medicamento nunca fica negativo", saldoFinal >= 0, String(saldoFinal));
 
   // b) Cadastro simultâneo da MESMA pasta: um cria, o outro não duplica.
   // Pessoa NOVA (sem pasta) para o cadastro simultâneo.

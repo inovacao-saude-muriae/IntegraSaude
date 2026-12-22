@@ -886,8 +886,9 @@ export async function getMedicamentosDoPaciente(numeroPasta) {
 
 export async function registrarDispensacao(data) {
   try {
-    // registrarDispensacao é operação do dia a dia: libera OPERADOR (§10.2).
-    const usuario = await requireAcessoModulo(MODULOS.FARMACIA);
+    // Dispensar exige a permissão de criar dispensação (não basta o vínculo
+    // no módulo: AUDITOR, que só consulta/exporta, não dispensa).
+    const usuario = await requirePermissao(MODULOS.FARMACIA, "dispensacao", "criar");
 
     if (!Array.isArray(data?.itens) || data.itens.length === 0) {
       throw new Error("Informe os medicamentos para dispensação.");
@@ -903,6 +904,13 @@ export async function registrarDispensacao(data) {
         if (!medId || qtdSolicitada <= 0) {
           throw new Error("Medicamento ou quantidade inválida.");
         }
+
+        // Serializa as dispensações do mesmo medicamento antes de calcular o
+        // saldo: o FOR UPDATE da query de lotes não trava as linhas quando há
+        // subquery agregada, então a trava é tomada na linha do medicamento.
+        await tx.$queryRaw`
+          SELECT id FROM public.farmacia_medicamentos WHERE id = ${medId} FOR UPDATE
+        `;
 
         // Lotes com saldo, em ordem FEFO (validade mais próxima primeiro).
         // Obs.: PostgreSQL não permite FOR UPDATE com GROUP BY; por isso o saldo
