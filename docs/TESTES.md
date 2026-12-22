@@ -14,6 +14,7 @@
 | `npm run test:integracao:animais` | CCZ animais | sim |
 | `npm run test:integracao:integridade` | integridade de animais | sim |
 | `npm run test:integracao:esporotricose` | esporotricose e relatórios | sim |
+| `npm run test:integracao:regulacao` | Regulação: pedidos, liberação, cotas, catálogos, permissões, auditoria, concorrência, consulta e rotas | sim |
 | `npm run test:integracao:negativos` | guarda de migração (não abre banco) | não |
 | `npm run test:integracao:diagnostico` | classificação de migrações (não abre banco) | não |
 | `node scripts/testes/limites-importacao.mjs` | limites de arquivo em importações | não |
@@ -58,6 +59,42 @@ navegador.
   sessão responde **200** e, revogada no banco, a mesma sessão volta a **403**.
 - **Auditoria**: os eventos de MFA registram login/ip e **nunca** o código ou o
   segredo.
+
+## Suíte de integração da Regulação — `regulacao.test.mjs`
+
+Criada em 22/12/2026 (branch `test/regulacao-integracao`), no mesmo padrão
+das suítes anteriores: servidor de integração em `localhost:3100`, banco
+`integrasaude_test` (5434), sessão JWT real e RBAC real, Server Actions
+chamadas pelo HTTP (`Next-Action`).
+
+**71 verificações: 69 OK · 2 falhas registradas (defeitos, não corrigidos).**
+
+Cenários: criação de pedido e vínculo com a Pessoa Central; disponibilidade do
+procedimento (inativo e tipo de exame inativo); segundo pedido igual sem
+sobrescrita; liberação com cota, competência, valor congelado e médico;
+retorno a "Aguardando" limpando a liberação; troca para procedimento inativo
+recusada; cancelamento com motivo mínimo, preservação do registro e histórico;
+exclusão só com `novo_pedido:excluir`; cotas financeiras por
+categoria/competência (normalização de valor, atualização em vez de duplicar,
+valor negativo recusado); catálogos (médico/UBS em CAIXA ALTA, UF maiúscula,
+procedimento); permissões (sem módulo, sem sessão, AUDITOR, OPERADOR sem
+permissão de admin); auditoria de CRIAR/LIBERAR/CANCELAR/EXCLUIR/SALVAR;
+duas liberações simultâneas do mesmo pedido (sem 500 e com estado coerente);
+consulta (`getPedidosExames`), cotas, dados auxiliares, relatório de auditoria
+(200/403/401) e rotas `/api/regulacao/*`.
+
+### Defeitos encontrados (registrados, não corrigidos)
+
+| Código | Onde | O que acontece | Impacto |
+|---|---|---|---|
+| **REG-1** | `getPedidosExames` (mapeamento) | pedido com status `Cancelado` no banco aparece na consulta como se estivesse no estado anterior (`Liberado`) | a tela mostra o pedido cancelado como liberado; o registro e o histórico estão corretos no banco |
+| **REG-2** | `createPedidoExame` e `releasePaciente` | guarda é `requireAcessoModulo` (qualquer vínculo ativo do módulo), não `requirePermissao(..., "novo_pedido", "criar"/"editar")` — o perfil AUDITOR (somente leitura) cria e libera pedidos | perfil de leitura ganha poder de escrita na fila e na liberação |
+| **REG-3** | rota `GET /api/regulacao/procedimentos` | sem sessão responde **500** com `{ success:false, error:"Sessão inválida ou expirada." }`, em vez de 401 | erro de autorização chega como falha de servidor (sem exposição de dados) |
+
+Os três são observados pela suíte: REG-1 e REG-2 em verificações que falham
+até a correção; REG-3 em nota registrada na saída (a verificação aceita
+qualquer 4xx/5xx sem dados). Nenhuma correção foi aplicada — decisão do
+usuário.
 
 ## Regras
 

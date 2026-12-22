@@ -26,6 +26,7 @@
     "test:integracao:animais": "node --env-file=.env.test scripts/testes/integracao/animais.test.mjs",
     "test:integracao:integridade": "node --env-file=.env.test scripts/testes/integracao/integridadeAnimais.test.mjs",
     "test:integracao:esporotricose": "node --env-file=.env.test scripts/testes/integracao/esporotricose.test.mjs",
+    "test:integracao:regulacao": "node --env-file=.env.test scripts/testes/integracao/regulacao.test.mjs",
     "migracao:teste": "node --env-file=.env.test scripts/migracao/migrar.mjs --ambiente=teste",
     "migracao:desenvolvimento": "node scripts/migracao/migrar.mjs --ambiente=desenvolvimento",
     "migracao:dev": "node scripts/migracao/migrar.mjs --ambiente=desenvolvimento",
