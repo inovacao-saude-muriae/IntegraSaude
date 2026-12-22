@@ -34,6 +34,7 @@ cobertura de linhas.
 | `rateLimitPersistente` | 14 | sim | rate limit no PostgreSQL: repetidas, simultâneas, reinício, desbloqueio, NAT, IP forjado, limpeza |
 | `mfa` | 50 | sim (Playwright) | MFA ponta a ponta: login em duas etapas, anti-replay, recuperação, concorrência, disputa entre administradores, autorização, auditoria |
 | `regulacao` | 92 (92 OK) | sim (5434) | Regulação: pedido, Pessoa Central, liberação, cota, atualização, cancelamento, exclusão, cotas financeiras, catálogos, permissões, auditoria, concorrência, consulta e rotas; regressões REG-1, REG-2 e REG-3 |
+| `farmacia` | 145 (145 OK) | sim (5434) | Farmácia Judicial: pacientes, processos, medicamentos, lotes, entradas, dispensação (FEFO, vencido), ajustes, relatórios, permissões, auditoria, concorrência; REG-FAR-1 e REG-FAR-2; gestão de estoque (baixa por lote, estoque mínimo, alertas de vencimento, indicadores, saldo físico × disponível) |
 
 Também existem **71 scripts de navegador** em `scripts/viss-*.mjs`
 (verificação visual/regressão de telas: importações, fichas do CCZ, PDFs,
@@ -74,7 +75,7 @@ Legenda: **C** = coberto por suíte automatizada com asserção; **P** = parcial
 | **CCZ — importação de animais** | planilha de animais | `ccz-importacao-planilha` (script auxiliar, não está em `npm test`) | **P** |
 | **Regulação** | pedidos de exame, fila de espera, liberados, edição, cancelamento, procedimentos, médicos, UBS, cotas e planejamento financeiro, dashboard, auditoria, importações (pedidos, financeiro, procedimentos) | `regulacao` (92) — pedido, liberação, cota, cancelamento, exclusão, catálogos, permissões, auditoria, concorrência, consulta e rotas reais; regressões REG-1, REG-2 e REG-3 | **P** (núcleo de pedidos coberto; importações, planejamento por cidade e dashboard gerencial ainda não) |
 | **Junta Reguladora** | pacientes, serviços/especialidades, pedidos, atendimento, prontuário, agenda, escopo por serviço | nenhuma suíte | **N** |
-| **Farmácia Judicial** | pacientes judiciais, processos, medicamentos, estoque, entradas, dispensação, relatórios, dashboard, importações | nenhuma suíte | **N** |
+| **Farmácia Judicial** | pacientes judiciais, processos, medicamentos, estoque, entradas, dispensação, relatórios, dashboard, importações | `farmacia` (145) — pacientes, processos, medicamentos, lotes, entradas, dispensação, ajustes, baixa de estoque, estoque mínimo, alertas, permissões, auditoria e concorrência | **P** (núcleo coberto; relatórios, dashboard e importações ainda não) |
 | **Processos Judiciais** | processos, edição, bloqueio judicial, especialidades, dashboard | nenhuma suíte | **N** |
 | **Processos Administrativos (Rota)** | rota, bloqueio, consulta | nenhuma suíte | **N** |
 | **Gestão Geral / Gerenciamento** | usuários e acessos, catálogos (exames/procedimentos, serviços/especialidades, medicamentos, médicos, UBS), relatórios gerais, termos, auditoria | `lib-permissions` (11) e `autenticacao-navegador` (blocos de acesso/permissão) | **P** (gestão de acessos pelo fluxo de login; catálogos e relatórios não) |
@@ -95,8 +96,11 @@ Legenda: **C** = coberto por suíte automatizada com asserção; **P** = parcial
    `searchPessoa`/`createPessoa`/`updatePessoa` e os catálogos de médicos e
    UBS (`createMedico`/`updateMedico`/`deleteMedico`, `createUbs`/`updateUbs`/
    `deleteUbs`), `updateBillingDate` e `saveCotaFinanceira` (edição).
-2. **Farmácia Judicial** — 31 server actions; estoque, dispensação e cotas
-   envolvem dinheiro e medicamento. Nenhum teste.
+2. **Farmácia Judicial** — 35 server actions; estoque, dispensação e cotas
+   envolvem dinheiro e medicamento. **Suíte `farmacia` criada em 22/12/2026**
+   (145 verificações, todas OK) — inclui REG-FAR-1, REG-FAR-2 e a gestão de
+   estoque (baixa, estoque mínimo, alertas). Restam: relatórios, dashboard
+   gerencial, importações de estoque/entradas e exclusão de processo.
 3. **Junta Reguladora** — 17 actions; pedidos, atendimento, agenda e escopo por
    serviço. Nenhum teste.
 4. **Processos Judiciais** — 13 actions; bloqueio judicial e exclusão com

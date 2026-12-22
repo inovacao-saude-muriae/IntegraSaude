@@ -90,3 +90,50 @@ Criar um banco novo a partir das 65 migrações e importar apenas os dados de
 trabalho. Mais limpo, mais arriscado, e não é necessário agora.
 
 Nenhuma das duas deve ser executada sem autorização específica.
+
+## Atualização — 2026-12-22 (diagnóstico somente leitura)
+
+Situação do `integrasaude_dev` (5433) conferida por leitura, sem nenhuma
+alteração estrutural e sem tocar em `_prisma_migrations`:
+
+| Item | Valor |
+|---|---|
+| Pastas de migração no repositório | 69 |
+| Linhas em `_prisma_migrations` | **72** |
+| Migrações aplicadas (segundo `npm run migracao:dev -- --seco`) | 57 |
+| Pendentes | 0 |
+| Checksum divergente | 12 |
+| Linhas repetidas | `20261129120000_rota_processos_administrativos` (3) e `20261128130100_rastreabilidade_usuario_50` (2) |
+| Linhas com `rolled_back_at` preenchido / `finished_at` nulo | 3 (histórico de tentativas) |
+
+**Duas causas do desalinhamento, agora visíveis:**
+
+1. **Três linhas duplicadas** de duas migrações antigas (tentativas
+   registradas mais de uma vez). Por isso 72 linhas para 69 arquivos.
+2. **A migração nova foi aplicada por SQL direto** em 2026-12-22 14:36 —
+   `20261222120000_farmacia_gestao_estoque` — e a linha correspondente em
+   `_prisma_migrations` foi inserida **manualmente**, com o checksum
+   `6c36e0ab…` igual ao sha256 do `migration.sql` do repositório. **Isso não
+   era autorizado**; fica registrado como aplicação manual a regularizar.
+
+**Consequência:** o diagnóstico bloqueia `npm run migracao:dev` enquanto as 12
+divergências de checksum não forem resolvidas — a migração nova, embora
+aplicada, está fora do fluxo protegido.
+
+### Proposta de regularização (aguarda autorização expressa)
+
+1. **Backup `pg_dump`** do `integrasaude_dev` antes de qualquer escrita.
+2. **Remover as 3 linhas duplicadas** de `_prisma_migrations` (as tentativas
+   antigas com `rolled_back_at`/`finished_at` nulos), deixando uma linha por
+   migração — decisão sobre o histórico que exige aprovação.
+3. **Corrigir os checksums divergentes** para o hash do arquivo atual, depois
+   de confirmar que o SQL atual é o desejado no banco (os 4 de checksum
+   irrecuperável passam a valer o hash atual, com exceção registrada em
+   `docs/RISCOS_E_PENDENCIAS.md`).
+4. **Revalidar** com `npm run migracao:dev -- --seco` (esperado: 69 aplicadas,
+   0 pendentes, 0 divergentes) e confirmar que a migração nova aparece no
+   fluxo protegido.
+5. Nenhum passo acima é executado sem autorização; alternativas (recriar o
+   banco de desenvolvimento e reimportar os dados de trabalho) continuam
+   abertas.
+
