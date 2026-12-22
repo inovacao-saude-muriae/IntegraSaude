@@ -29,9 +29,17 @@ export async function GET(req) {
       })),
     });
   } catch (error) {
+    // 401 sem sessão, 403 sem autorização e 500 só para erro interno.
+    // A mensagem de erro interno não vai para o cliente.
+    if (error?.status === 401 || error?.status === 403) {
+      return NextResponse.json(
+        { success: false, error: error.message },
+        { status: error.status }
+      );
+    }
     console.error("Erro ao buscar procedimentos:", error);
     return NextResponse.json(
-      { success: false, error: error.message || "Erro ao buscar procedimentos" },
+      { success: false, error: "Erro ao buscar procedimentos" },
       { status: 500 }
     );
   }

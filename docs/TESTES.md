@@ -14,6 +14,7 @@
 | `npm run test:integracao:animais` | CCZ animais | sim |
 | `npm run test:integracao:integridade` | integridade de animais | sim |
 | `npm run test:integracao:esporotricose` | esporotricose e relatórios | sim |
+| `npm run test:integracao:regulacao` | Regulação: pedidos, liberação, cotas, catálogos, permissões, auditoria, concorrência, consulta e rotas | sim |
 | `npm run test:integracao:negativos` | guarda de migração (não abre banco) | não |
 | `npm run test:integracao:diagnostico` | classificação de migrações (não abre banco) | não |
 | `node scripts/testes/limites-importacao.mjs` | limites de arquivo em importações | não |
@@ -58,6 +59,77 @@ navegador.
   sessão responde **200** e, revogada no banco, a mesma sessão volta a **403**.
 - **Auditoria**: os eventos de MFA registram login/ip e **nunca** o código ou o
   segredo.
+
+## Suíte de integração da Regulação — `regulacao.test.mjs`
+
+Criada em 22/12/2026 (branch `test/regulacao-integracao`), no mesmo padrão
+das suítes anteriores: servidor de integração em `localhost:3100`, banco
+`integrasaude_test` (5434), sessão JWT real e RBAC real, Server Actions
+chamadas pelo HTTP (`Next-Action`).
+
+**92 verificações: 92 OK · 0 falha** (após a correção de REG-1, REG-2 e REG-3).
+
+Cenários: criação de pedido e vínculo com a Pessoa Central; disponibilidade do
+procedimento (inativo e tipo de exame inativo); segundo pedido igual sem
+sobrescrita; liberação com cota, competência, valor congelado e médico;
+retorno a "Aguardando" limpando a liberação; troca para procedimento inativo
+recusada; cancelamento com motivo mínimo, preservação do registro e histórico;
+exclusão só com `novo_pedido:excluir`; cotas financeiras por
+categoria/competência (normalização de valor, atualização em vez de duplicar,
+valor negativo recusado); catálogos (médico/UBS em CAIXA ALTA, UF maiúscula,
+procedimento); permissões (sem módulo, sem sessão, AUDITOR, OPERADOR sem
+permissão de admin); auditoria de CRIAR/LIBERAR/CANCELAR/EXCLUIR/SALVAR;
+duas liberações simultâneas do mesmo pedido (sem 500 e com estado coerente);
+consulta (`getPedidosExames`), cotas, dados auxiliares, relatório de auditoria
+(200/403/401) e rotas `/api/regulacao/*`.
+
+### Defeitos encontrados — corrigidos (viraram testes de regressão)
+
+| Código | Onde | O que acontecia | Correção |
+|---|---|---|---|
+| **REG-1** | `getPedidosExames` (mapeamento) | pedido com status `Cancelado` no banco aparecia na consulta no estado anterior (`Liberado`) | mapeamento passou a devolver o `status` real do banco; a consulta, o filtro de status e o histórico ficam coerentes |
+| **REG-2** | `createPedidoExame`, `updatePedidoExame`, `updateCommunicationDate`, `releasePaciente` | guarda era `requireAcessoModulo` (qualquer vínculo ativo do módulo): o perfil AUDITOR (somente leitura) criava, liberava, editava e atualizava comunicação | cada operação exige a permissão específica do catálogo: `novo_pedido:criar`, `novo_pedido:editar`, `lista_espera:editar`, `liberados:liberar` |
+| **REG-3** | rota `GET /api/regulacao/procedimentos` | sem sessão respondia **500** com a mensagem interna em vez de 401 | 401 sem sessão, 403 sem autorização, 500 só para erro interno (mensagem genérica, sem detalhe interno) |
+
+As três correções têm teste permanente na suíte: `REG-1: consulta devolve o
+status real do pedido cancelado`, os checks `REG-2: ...` (AUDITOR recusado em
+criar/editar/comunicação/liberar, OPERADOR autorizado, perfil de leitura com a
+permissão específica consegue criar e não consegue liberar) e `REG-3: ...`
+(401/403/200 e ausência de detalhe interno na resposta).
+
+O bloco 8 traz ainda, para **cada uma das quatro operações corrigidas**, o par
+"autorizado executa / sem a permissão é recusado" — um usuário criado só para
+o bloco recebe as permissões específicas (`novo_pedido:criar`,
+`novo_pedido:editar`, `lista_espera:editar`, `liberados:liberar`) e outro só o
+vínculo no módulo: `REG-2 createPedidoExame: autorizado cria` /
+`... sem novo_pedido:criar é recusado`; `updatePedidoExame: autorizado edita` /
+`... sem novo_pedido:editar é recusado`; `updateCommunicationDate: autorizado
+atualiza` / `... sem lista_espera:editar é recusado`; `releasePaciente:
+autorizado libera` / `... sem liberados:liberar é recusado`. Os dois usuários e
+o pedido do bloco são removidos no fim.
+
+**Cobertura que permanece aberta na Regulação** (funcionalidades existentes
+sem teste): importação de pedidos (`analisarImportacaoPedidos`,
+`importarPedidos`), importação de financeiro e de procedimentos, planejamento
+por cidade (`getPlanejamentoCidades`, `savePlanejamentoCidade`), dashboard
+gerencial (`obterDashboardGerencial`, `obterFiltrosDashboardRegulacao`),
+`searchPessoa`/`searchPessoasAutocomplete`, `createPessoa`, `updatePessoa`,
+`createMedico`/`updateMedico`/`deleteMedico`, `createUbs`/`updateUbs`/
+`deleteUbs`, `createProcedimento`/`updateProcedimento`/`deleteProcedimento`,
+`updateBillingDate`, `saveCotaFinanceira` (edição), a rota
+`/api/regulacao/auditoria` em si (o relatório é coberto por Server Action) e os
+fluxos de tela (fila, liberados, filtros e exportação).
+
+**Diferença entre defeitos e verificações reprovadas:** os três defeitos são
+as causas registradas; as duas verificações reprovadas na primeira execução
+eram apenas os dois checks de REG-2 (`AUDITOR não cria pedido` e `AUDITOR não
+libera pedido`) — os únicos que falhavam porque o defeito estava no código.
+REG-1 já aparecia como check, mas passou a reprovar quando o cenário 4 deixou
+de reutilizar um pedido liberado (o pedido cancelado próprio passou a ser
+consultado) e REG-3 era só uma NOTA na saída, sem check próprio; agora os três
+têm check. Ou seja: 3 defeitos, 2 checks reprovados — REG-1 e REG-3 não
+estavam entre os reprovados por acidente de montagem do cenário, não por
+estarem corretos.
 
 ## Regras
 
