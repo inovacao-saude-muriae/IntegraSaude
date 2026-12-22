@@ -693,3 +693,309 @@
   justify-content: flex-end;
   padding: 1rem 1.5rem 0;
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   GESTÃO DE ESTOQUE — indicadores, alertas de vencimento e baixa por lote
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── Indicadores (topo da página) ───────────────────────────────────────── */
+.indicadores {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.indicadorCard {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 1rem 1.1rem;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  background-color: #ffffff;
+  text-align: left;
+  cursor: pointer;
+  transition: box-shadow 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+  font: inherit;
+}
+
+.indicadorCard:hover {
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+}
+
+.indicadorAtivo {
+  border-color: #4a6fa5;
+  box-shadow: 0 0 0 2px rgba(74, 111, 165, 0.18);
+}
+
+.indicadorIcone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+
+.indicadorTexto {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.indicadorRotulo {
+  font-size: var(--fs-rotulo);
+  font-weight: 600;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.indicadorValor {
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.1;
+}
+
+.indicadorVermelho .indicadorIcone {
+  background-color: #fee2e2;
+  color: #b91c1c;
+}
+
+.indicadorAmarelo .indicadorIcone {
+  background-color: #fef3c7;
+  color: #b45309;
+}
+
+.indicadorCinza .indicadorIcone {
+  background-color: #e2e8f0;
+  color: #475569;
+}
+
+/* ── Prazo de alerta de vencimento (configuração centralizada) ──────────── */
+.alertaConfig {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  padding: 0.65rem 0.9rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background-color: #f8fafc;
+}
+
+.alertaConfigTexto {
+  font-size: var(--fs-texto);
+  color: #475569;
+}
+
+.alertaConfigInput {
+  width: 78px;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: var(--fs-campo);
+  color: #1e293b;
+  background-color: #ffffff;
+  outline: none;
+}
+
+.alertaConfigInput:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.08);
+}
+
+.alertaConfigBtn {
+  background-color: #ffffff;
+  color: #2563eb;
+  border: 1px solid #93c5fd;
+  padding: 0.4rem 0.85rem;
+  border-radius: 8px;
+  font-size: var(--fs-rotulo);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.alertaConfigBtn:hover:not(:disabled) {
+  background-color: #2563eb;
+  color: #ffffff;
+}
+
+.alertaConfigBtn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.limparFiltroBtn {
+  margin-left: auto;
+  background-color: #ffffff;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+  padding: 0.4rem 0.85rem;
+  border-radius: 8px;
+  font-size: var(--fs-rotulo);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.limparFiltroBtn:hover {
+  background-color: #f1f5f9;
+}
+
+/* ── Status: estoque baixo ──────────────────────────────────────────────── */
+.statusBaixo {
+  background-color: #fef3c7;
+  color: #b45309;
+}
+
+/* ── Botão de estoque mínimo na tabela ──────────────────────────────────── */
+.minimoBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background-color: #ffffff;
+  color: #2563eb;
+  border: 1px solid #93c5fd;
+  padding: 0.3rem 0.6rem;
+  border-radius: 8px;
+  font-size: var(--fs-rotulo);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.minimoBtn:hover {
+  background-color: #2563eb;
+  color: #ffffff;
+}
+
+/* ── Ações do lote (Editar + Dar baixa) ─────────────────────────────────── */
+.loteAcoes {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.baixaBtn {
+  background-color: #ffffff;
+  color: #b91c1c;
+  border: 1px solid #fca5a5;
+  padding: 0.35rem 0.75rem;
+  border-radius: 8px;
+  font-size: var(--fs-rotulo);
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.baixaBtn:hover {
+  background-color: #dc2626;
+  color: #ffffff;
+}
+
+/* ── Modal de baixa: resumo do lote e saldo resultante ──────────────────── */
+.baixaResumo {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+  padding: 0.9rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background-color: #f8fafc;
+}
+
+.baixaResumoItem {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.baixaResumoLabel {
+  font-size: var(--fs-rotulo);
+  font-weight: 600;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.baixaResumoValor {
+  font-size: var(--fs-texto);
+  font-weight: 700;
+  color: #0f172a;
+  word-break: break-word;
+}
+
+.saldoResultante {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid #86efac;
+  border-radius: 8px;
+  background-color: #f0fdf4;
+}
+
+.saldoResultante strong {
+  font-size: 1.35rem;
+  color: #15803d;
+}
+
+.saldoResultante span {
+  font-size: var(--fs-rotulo);
+  color: #64748b;
+}
+
+.baixaTotalBtn {
+  align-self: flex-start;
+  background-color: #ffffff;
+  color: #b91c1c;
+  border: 1px solid #fca5a5;
+  padding: 0.45rem 0.9rem;
+  border-radius: 8px;
+  font-size: var(--fs-rotulo);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.baixaTotalBtn:hover:not(:disabled) {
+  background-color: #fef2f2;
+}
+
+.baixaTotalBtn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* ── Popup "Atenção ao estoque" ─────────────────────────────────────────── */
+.popupLista {
+  margin: 0;
+  padding-left: 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: var(--fs-texto);
+  color: #1e293b;
+}
+
+.popupLista strong {
+  color: #b91c1c;
+}
+
+/* ── Responsivo ─────────────────────────────────────────────────────────── */
+@media (max-width: 900px) {
+  .indicadores {
+    grid-template-columns: 1fr;
+  }
+
+  .baixaResumo {
+    grid-template-columns: 1fr;
+  }
+}

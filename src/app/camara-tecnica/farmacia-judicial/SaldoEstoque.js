@@ -1,11 +1,11 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import * as XLSX from 'xlsx';
 import Pagination from '@/components/Pagination';
 import BotaoAcao from '@/components/BotaoAcao';
 import BarraAcoesCadastro from '@/components/cadastros/BarraAcoesCadastro';
-import { FileDown, Upload } from 'lucide-react';
+import { FileDown, Upload, AlertTriangle, Clock, PackageX, Settings2 } from 'lucide-react';
 import ImportarEstoqueModal from './ImportarEstoqueModal';
 import ImportarEntradasModal from './ImportarEntradasModal';
 import styles from './SaldoEstoque.module.css';
@@ -30,6 +30,15 @@ const NOVA_ENTRADA_VAZIA = {
   numeroLote: '',
   dataValidade: '',
 };
+
+// Motivos da baixa de estoque (mesma lista do backend — actions.js).
+const MOTIVOS_BAIXA = [
+  { valor: 'VENCIMENTO', label: 'Vencimento' },
+  { valor: 'AVARIA', label: 'Avaria' },
+  { valor: 'PERDA_EXTRAVIO', label: 'Perda ou extravio' },
+  { valor: 'RECOLHIMENTO', label: 'Recolhimento' },
+  { valor: 'OUTROS', label: 'Outros motivos' },
+];
 
 // dd/mm/aaaa (exibição) a partir de aaaa-mm-dd (banco)
 const formatBR = (iso) => {
@@ -61,8 +70,15 @@ export default function TabSaldoEstoque({
   onCreateLote = () => {},
   onAjustarEstoque = () => {},
   onGetAjustes = async () => [],
+  onDarBaixa = async () => ({ success: false }),
+  onConfigurarEstoqueMinimo = async () => ({ success: false }),
+  alertasEstoque = null,
+  diasAvisoVencimento = 30,
+  onAlterarDiasAviso = async () => null,
   loading = false,
   podeImportar = false,
+  podeDarBaixa = false,
+  podeConfigurarMinimo = false,
 }) {
   // Importação de estoque por planilha (só administrador do módulo).
   const [importarAberto, setImportarAberto] = useState(false);
@@ -76,17 +92,135 @@ export default function TabSaldoEstoque({
   const [ajustes, setAjustes] = useState([]);
   const [carregandoAjustes, setCarregandoAjustes] = useState(false);
 
+  // ── ALERTAS DE ESTOQUE (indicadores + filtro + popup) ───────────────────
+  // Filtro ativo na tabela: null | 'VENCIDOS' | 'PROXIMOS' | 'BAIXO_ZERADO'
+  const [filtroAlerta, setFiltroAlerta] = useState(null);
+  // Popup "Atenção ao estoque": uma vez por sessão do navegador.
+  const [popupAberto, setPopupAberto] = useState(false);
+  // Prazo de alerta de vencimento em edição no painel de indicadores.
+  const [diasInput, setDiasInput] = useState(String(diasAvisoVencimento || 30));
+  const [salvandoDias, setSalvandoDias] = useState(false);
+
+  // ── BAIXA DE ESTOQUE (por lote) ─────────────────────────────────────────
+  const [baixaCtx, setBaixaCtx] = useState(null); // { lote, medicamento }
+  const [baixaQtd, setBaixaQtd] = useState('');
+  const [baixaMotivo, setBaixaMotivo] = useState('');
+  const [baixaJustificativa, setBaixaJustificativa] = useState('');
+  const [salvandoBaixa, setSalvandoBaixa] = useState(false);
+
+  // ── ESTOQUE MÍNIMO ──────────────────────────────────────────────────────
+  const [minimoMed, setMinimoMed] = useState(null);
+  const [minimoValor, setMinimoValor] = useState('');
+  const [salvandoMinimo, setSalvandoMinimo] = useState(false);
+
   // Paginação da listagem consolidada (20 medicamentos por página). A página é
   // sempre calculada sobre o array já consolidado por medicamento — nunca sobre
   // as movimentações — e limitada ao total, então nenhum registro se repete.
   const [pagina, setPagina] = useState(1);
   const POR_PAGINA = 20;
-  const totalPaginas = Math.max(1, Math.ceil(estoqueAgrupado.length / POR_PAGINA));
+  const totalPaginas = Math.max(1, Math.ceil(estoqueFiltrado.length / POR_PAGINA));
   const paginaAtual = Math.min(pagina, totalPaginas);
+  // ── Alertas: classificação por medicamento e por lote ───────────────────
+  // Situação do medicamento pelo saldo DISPONÍVEL (exclui lotes vencidos):
+  //   ZERADO → disponível <= 0
+  //   BAIXO  → mínimo configurado e disponível <= mínimo
+  //   OK     → demais (inclusive medicamento sem mínimo configurado)
+  const situacaoMedicamento = (med) => {
+    const disponivel = Number(med.qtdDisponivel ?? med.qtdTotal ?? 0);
+    const minimo =
+      med.estoqueMinimo === null || med.estoqueMinimo === undefined
+        ? null
+        : Number(med.estoqueMinimo);
+    if (disponivel <= 0) return 'ZERADO';
+    if (minimo !== null && disponivel <= minimo) return 'BAIXO';
+    return 'OK';
+  };
+
+  // Lotes com saldo físico positivo, classificados pela validade.
+  const lotesComAlerta = useMemo(() => {
+    const dias = Number(diasAvisoVencimento) || 30;
+    const limite = new Date();
+    limite.setHours(0, 0, 0, 0);
+    limite.setDate(limite.getDate() + dias);
+    return (estoqueLotes || [])
+      .map((l) => {
+        const saldo = Number(l.qtdAtual ?? 0);
+        const validade = l.dataValidade ? String(l.dataValidade).slice(0, 10) : null;
+        let situacao = 'VALIDO';
+        if (saldo > 0 && validade) {
+          const [a, m, d] = validade.split('-').map(Number);
+          const dataVal = new Date(a, (m || 1) - 1, d || 1);
+          const hojeData = new Date();
+          hojeData.setHours(0, 0, 0, 0);
+          if (dataVal < hojeData) situacao = 'VENCIDO';
+          else if (dataVal <= limite) situacao = 'PROXIMO';
+        }
+        return { ...l, saldoAtual: saldo, situacaoLote: situacao };
+      })
+      .filter((l) => l.saldoAtual > 0);
+  }, [estoqueLotes, diasAvisoVencimento]);
+
+  const lotesVencidos = useMemo(
+    () => lotesComAlerta.filter((l) => l.situacaoLote === 'VENCIDO'),
+    [lotesComAlerta],
+  );
+  const lotesProximos = useMemo(
+    () => lotesComAlerta.filter((l) => l.situacaoLote === 'PROXIMO'),
+    [lotesComAlerta],
+  );
+
+  // Contagens: indicadores de LOTE contam lotes; o terceiro conta
+  // MEDICAMENTOS (estoque baixo ou zerado), sem duplicar por lote.
+  const indicadores = useMemo(() => {
+    const zerados = estoqueAgrupado.filter((m) => situacaoMedicamento(m) === 'ZERADO');
+    const baixos = estoqueAgrupado.filter((m) => situacaoMedicamento(m) === 'BAIXO');
+    return {
+      vencidos: lotesVencidos.length,
+      proximos: lotesProximos.length,
+      baixoZerado: zerados.length + baixos.length,
+      zerados: zerados.length,
+      baixos: baixos.length,
+    };
+  }, [estoqueAgrupado, lotesVencidos, lotesProximos]);
+
+  // Medicamentos afetados pelos alertas de lote (para o filtro da tabela).
+  const medicamentosVencidos = useMemo(() => {
+    const ids = new Set(lotesVencidos.map((l) => String(l.medicamentoId)));
+    return estoqueAgrupado.filter((m) => ids.has(String(m.medicamentoId)));
+  }, [estoqueAgrupado, lotesVencidos]);
+
+  const medicamentosProximos = useMemo(() => {
+    const ids = new Set(lotesProximos.map((l) => String(l.medicamentoId)));
+    return estoqueAgrupado.filter((m) => ids.has(String(m.medicamentoId)));
+  }, [estoqueAgrupado, lotesProximos]);
+
+  const medicamentosBaixoZerado = useMemo(
+    () =>
+      estoqueAgrupado.filter((m) => {
+        const s = situacaoMedicamento(m);
+        return s === 'BAIXO' || s === 'ZERADO';
+      }),
+    [estoqueAgrupado],
+  );
+
+  // Lista exibida na tabela: aplica o filtro do indicador clicado.
+  const estoqueFiltrado = useMemo(() => {
+    if (filtroAlerta === 'VENCIDOS') return medicamentosVencidos;
+    if (filtroAlerta === 'PROXIMOS') return medicamentosProximos;
+    if (filtroAlerta === 'BAIXO_ZERADO') return medicamentosBaixoZerado;
+    return estoqueAgrupado;
+  }, [
+    filtroAlerta,
+    estoqueAgrupado,
+    medicamentosVencidos,
+    medicamentosProximos,
+    medicamentosBaixoZerado,
+  ]);
+
   const estoquePagina = useMemo(() => {
     const inicio = (paginaAtual - 1) * POR_PAGINA;
-    return estoqueAgrupado.slice(inicio, inicio + POR_PAGINA);
-  }, [estoqueAgrupado, paginaAtual]);
+    return estoqueFiltrado.slice(inicio, inicio + POR_PAGINA);
+  }, [estoqueFiltrado, paginaAtual]);
 
   const abrirAjuste = (med) => {
     setAjusteMed(med);
@@ -126,6 +260,85 @@ export default function TabSaldoEstoque({
     });
     setSalvandoAjuste(false);
     if (res?.success !== false) fecharAjuste();
+  };
+
+  // ── Ações de baixa de estoque ───────────────────────────────────────────
+  const abrirBaixa = (lote, medicamento) => {
+    setBaixaCtx({ lote, medicamento });
+    setBaixaQtd('');
+    setBaixaMotivo('');
+    setBaixaJustificativa('');
+  };
+
+  const fecharBaixa = () => {
+    setBaixaCtx(null);
+    setBaixaQtd('');
+    setBaixaMotivo('');
+    setBaixaJustificativa('');
+  };
+
+  const saldoLoteCtx = Number(baixaCtx?.lote?.saldoAtual ?? baixaCtx?.lote?.qtdAtual ?? 0);
+  const qtdBaixaNum = Number(baixaQtd);
+  const qtdBaixaValida =
+    Number.isInteger(qtdBaixaNum) && qtdBaixaNum > 0 && qtdBaixaNum <= saldoLoteCtx;
+  const saldoResultante = qtdBaixaValida ? saldoLoteCtx - qtdBaixaNum : saldoLoteCtx;
+
+  const preencherBaixaTotal = () => setBaixaQtd(String(saldoLoteCtx));
+
+  const confirmarBaixa = async () => {
+    if (!qtdBaixaValida) {
+      return alert(`Informe uma quantidade inteira entre 1 e ${saldoLoteCtx}.`);
+    }
+    if (!baixaMotivo) return alert('Selecione o motivo da baixa.');
+    if (baixaJustificativa.trim().length < 10) {
+      return alert('Informe a justificativa da baixa (mínimo 10 caracteres).');
+    }
+    setSalvandoBaixa(true);
+    const res = await onDarBaixa({
+      loteId: baixaCtx.lote.loteId,
+      quantidade: qtdBaixaNum,
+      motivo: baixaMotivo,
+      justificativa: baixaJustificativa.trim(),
+    });
+    setSalvandoBaixa(false);
+    if (res?.success === false) return alert(res.error || 'Não foi possível dar baixa.');
+    fecharBaixa();
+  };
+
+  // ── Ações de estoque mínimo ─────────────────────────────────────────────
+  const abrirMinimo = (med) => {
+    setMinimoMed(med);
+    setMinimoValor(
+      med.estoqueMinimo === null || med.estoqueMinimo === undefined
+        ? ''
+        : String(med.estoqueMinimo),
+    );
+  };
+
+  const fecharMinimo = () => {
+    setMinimoMed(null);
+    setMinimoValor('');
+  };
+
+  const confirmarMinimo = async () => {
+    setSalvandoMinimo(true);
+    const res = await onConfigurarEstoqueMinimo(minimoMed.medicamentoId, {
+      estoqueMinimo: minimoValor === '' ? null : minimoValor,
+    });
+    setSalvandoMinimo(false);
+    if (res?.success === false) return alert(res.error || 'Não foi possível salvar o mínimo.');
+    fecharMinimo();
+  };
+
+  // ── Prazo de alerta de vencimento (configuração centralizada) ───────────
+  const aplicarDiasAviso = async () => {
+    const n = Number(diasInput);
+    if (!Number.isInteger(n) || n < 1 || n > 365) {
+      return alert('Informe um prazo em dias entre 1 e 365.');
+    }
+    setSalvandoDias(true);
+    await onAlterarDiasAviso(n);
+    setSalvandoDias(false);
   };
 
   // Medicamento cujo histórico está aberto (null = fechado).
@@ -209,6 +422,23 @@ export default function TabSaldoEstoque({
       setFormLote(LOTE_VAZIO);
     }
   };
+
+  // ── Popup "Atenção ao estoque": só quando há pendência e uma vez por sessão
+  useEffect(() => {
+    if (!alertasEstoque) return;
+    const temPendencia =
+      Number(alertasEstoque.lotesVencidos || 0) > 0 ||
+      Number(alertasEstoque.lotesProximosVencimento || 0) > 0 ||
+      Number(alertasEstoque.medicamentosAlerta || 0) > 0;
+    if (!temPendencia) return;
+    try {
+      if (window.sessionStorage.getItem('farmacia_popup_estoque_visto') === '1') return;
+      window.sessionStorage.setItem('farmacia_popup_estoque_visto', '1');
+    } catch {
+      /* sessionStorage indisponível: mostra uma vez no carregamento */
+    }
+    setPopupAberto(true);
+  }, [alertasEstoque]);
 
   // ── EXPORTAÇÃO CONSOLIDADA EM EXCEL (2 ABAS: SALDO + AJUSTES MANUAIS) ──
   const exportarEstoqueEAjustesExcel = async () => {
@@ -341,6 +571,100 @@ export default function TabSaldoEstoque({
         )}
       </BarraAcoesCadastro>
 
+      {/* ── INDICADORES DE ALERTA (topo da página de estoque) ── */}
+      <div className={styles.indicadores}>
+        <button
+          type="button"
+          className={`${styles.indicadorCard} ${styles.indicadorVermelho} ${
+            filtroAlerta === 'VENCIDOS' ? styles.indicadorAtivo : ''
+          }`}
+          onClick={() =>
+            setFiltroAlerta((atual) => (atual === 'VENCIDOS' ? null : 'VENCIDOS'))
+          }
+          title="Filtrar lotes vencidos"
+        >
+          <span className={styles.indicadorIcone}>
+            <AlertTriangle size={18} />
+          </span>
+          <span className={styles.indicadorTexto}>
+            <span className={styles.indicadorRotulo}>Lotes vencidos</span>
+            <span className={styles.indicadorValor}>{indicadores.vencidos}</span>
+          </span>
+        </button>
+
+        <button
+          type="button"
+          className={`${styles.indicadorCard} ${styles.indicadorAmarelo} ${
+            filtroAlerta === 'PROXIMOS' ? styles.indicadorAtivo : ''
+          }`}
+          onClick={() =>
+            setFiltroAlerta((atual) => (atual === 'PROXIMOS' ? null : 'PROXIMOS'))
+          }
+          title={`Filtrar lotes com validade nos próximos ${diasAvisoVencimento} dias`}
+        >
+          <span className={styles.indicadorIcone}>
+            <Clock size={18} />
+          </span>
+          <span className={styles.indicadorTexto}>
+            <span className={styles.indicadorRotulo}>Próximos do vencimento</span>
+            <span className={styles.indicadorValor}>{indicadores.proximos}</span>
+          </span>
+        </button>
+
+        <button
+          type="button"
+          className={`${styles.indicadorCard} ${styles.indicadorCinza} ${
+            filtroAlerta === 'BAIXO_ZERADO' ? styles.indicadorAtivo : ''
+          }`}
+          onClick={() =>
+            setFiltroAlerta((atual) => (atual === 'BAIXO_ZERADO' ? null : 'BAIXO_ZERADO'))
+          }
+          title="Filtrar medicamentos com estoque baixo ou zerado"
+        >
+          <span className={styles.indicadorIcone}>
+            <PackageX size={18} />
+          </span>
+          <span className={styles.indicadorTexto}>
+            <span className={styles.indicadorRotulo}>Estoque baixo ou zerado</span>
+            <span className={styles.indicadorValor}>{indicadores.baixoZerado}</span>
+          </span>
+        </button>
+      </div>
+
+      {/* Prazo de alerta de vencimento — configuração centralizada */}
+      <div className={styles.alertaConfig}>
+        <span className={styles.alertaConfigTexto}>
+          Alerta de vencimento próximo: lotes com validade em até
+        </span>
+        <input
+          type="number"
+          min="1"
+          max="365"
+          className={styles.alertaConfigInput}
+          value={diasInput}
+          onChange={(e) => setDiasInput(e.target.value)}
+          aria-label="Dias de antecedência do alerta de vencimento"
+        />
+        <span className={styles.alertaConfigTexto}>dias</span>
+        <button
+          type="button"
+          className={styles.alertaConfigBtn}
+          onClick={aplicarDiasAviso}
+          disabled={salvandoDias || String(diasInput) === String(diasAvisoVencimento)}
+        >
+          {salvandoDias ? 'Aplicando...' : 'Aplicar'}
+        </button>
+        {filtroAlerta && (
+          <button
+            type="button"
+            className={styles.limparFiltroBtn}
+            onClick={() => setFiltroAlerta(null)}
+          >
+            Limpar filtro
+          </button>
+        )}
+      </div>
+
       {importarAberto && (
         <ImportarEstoqueModal
           onFechar={() => setImportarAberto(false)}
@@ -366,21 +690,31 @@ export default function TabSaldoEstoque({
                 <th>Concentração</th>
                 <th>Tipo</th>
                 <th>Qtd. em estoque</th>
+                <th>Disponível</th>
+                <th>Estoque mínimo</th>
                 <th>Valor Unit. (R$)</th>
                 <th>Status</th>
                 <th style={{ textAlign: 'center' }}>Histórico</th>
               </tr>
             </thead>
             <tbody>
-              {estoqueAgrupado.length === 0 ? (
+              {estoqueFiltrado.length === 0 ? (
                 <tr>
-                  <td colSpan="7" style={{ textAlign: 'center', color: '#64748b' }}>
-                    Nenhum medicamento cadastrado. Cadastre e dê entrada em um lote.
+                  <td colSpan="9" style={{ textAlign: 'center', color: '#64748b' }}>
+                    {filtroAlerta
+                      ? 'Nenhum medicamento encontrado para o filtro selecionado.'
+                      : 'Nenhum medicamento cadastrado. Cadastre e dê entrada em um lote.'}
                   </td>
                 </tr>
               ) : (
                 estoquePagina.map((med) => {
                   const temEstoque = Number(med.qtdTotal) > 0;
+                  const situacao = situacaoMedicamento(med);
+                  const disponivel = Number(med.qtdDisponivel ?? med.qtdTotal ?? 0);
+                  const minimo =
+                    med.estoqueMinimo === null || med.estoqueMinimo === undefined
+                      ? null
+                      : Number(med.estoqueMinimo);
                   return (
                     <tr key={med.medicamentoId}>
                       <td><strong>{med.medicamentoNome}</strong></td>
@@ -398,14 +732,46 @@ export default function TabSaldoEstoque({
                           </strong>
                         </button>
                       </td>
+                      <td>
+                        <strong
+                          className={disponivel > 0 ? styles.positiveQty : styles.zeroQty}
+                        >
+                          {disponivel}
+                        </strong>
+                      </td>
+                      <td>
+                        {podeConfigurarMinimo ? (
+                          <button
+                            type="button"
+                            className={styles.minimoBtn}
+                            onClick={() => abrirMinimo(med)}
+                            title="Configurar estoque mínimo"
+                          >
+                            <Settings2 size={14} />
+                            <span>{minimo === null ? 'Definir' : minimo}</span>
+                          </button>
+                        ) : minimo === null ? (
+                          '—'
+                        ) : (
+                          minimo
+                        )}
+                      </td>
                       <td>R$ {Number(med.valorUnitario || 0).toFixed(2)}</td>
                       <td>
                         <span
                           className={`${styles.statusBadge} ${
-                            temEstoque ? styles.statusOk : styles.statusEmpty
+                            situacao === 'ZERADO'
+                              ? styles.statusEmpty
+                              : situacao === 'BAIXO'
+                                ? styles.statusBaixo
+                                : styles.statusOk
                           }`}
                         >
-                          {temEstoque ? 'Com estoque' : 'Sem estoque'}
+                          {situacao === 'ZERADO'
+                            ? 'Sem estoque'
+                            : situacao === 'BAIXO'
+                              ? 'Estoque baixo'
+                              : 'Com estoque'}
                         </span>
                       </td>
                       <td style={{ textAlign: 'center' }}>
@@ -426,11 +792,11 @@ export default function TabSaldoEstoque({
         </div>
       )}
 
-      {!loading && estoqueAgrupado.length > 0 && (
+      {!loading && estoqueFiltrado.length > 0 && (
         <Pagination
           currentPage={paginaAtual}
           totalPages={totalPaginas}
-          totalItems={estoqueAgrupado.length}
+          totalItems={estoqueFiltrado.length}
           itemsPerPage={POR_PAGINA}
           onPageChange={setPagina}
         />
@@ -462,6 +828,8 @@ export default function TabSaldoEstoque({
                       <th>Validade</th>
                       <th>Lote</th>
                       <th>Qtd</th>
+                      <th>Saldo</th>
+                      <th>Situação</th>
                       <th>Valor Unit.</th>
                       <th>Fornecedor</th>
                       <th style={{ textAlign: 'center' }}>Ação</th>
@@ -470,7 +838,7 @@ export default function TabSaldoEstoque({
                   <tbody>
                     {lotesDoMedicamento.length === 0 ? (
                       <tr>
-                        <td colSpan="7" style={{ textAlign: 'center', color: '#64748b' }}>
+                        <td colSpan="9" style={{ textAlign: 'center', color: '#64748b' }}>
                           Nenhuma entrada registrada para este medicamento.
                         </td>
                       </tr>
@@ -478,22 +846,68 @@ export default function TabSaldoEstoque({
                       lotesDoMedicamento.map((lote) => {
                         const emEdicao = editandoLoteId === lote.loteId;
                         if (!emEdicao) {
+                          const loteAlerta = lotesComAlerta.find(
+                            (l) => String(l.loteId) === String(lote.loteId),
+                          );
+                          const saldoLote = Number(loteAlerta?.saldoAtual ?? lote.qtdAtual ?? 0);
+                          const sitLote = loteAlerta?.situacaoLote || 'VALIDO';
                           return (
                             <tr key={lote.loteId}>
                               <td>{formatBR(lote.dataEntrada)}</td>
                               <td>{formatBR(lote.dataValidade)}</td>
                               <td>{lote.numeroLote}</td>
                               <td>{lote.qtdInicial}</td>
+                              <td>
+                                <strong
+                                  className={saldoLote > 0 ? styles.positiveQty : styles.zeroQty}
+                                >
+                                  {saldoLote}
+                                </strong>
+                              </td>
+                              <td>
+                                <span
+                                  className={`${styles.statusBadge} ${
+                                    sitLote === 'VENCIDO'
+                                      ? styles.statusEmpty
+                                      : sitLote === 'PROXIMO'
+                                        ? styles.statusBaixo
+                                        : saldoLote <= 0
+                                          ? styles.statusEmpty
+                                          : styles.statusOk
+                                  }`}
+                                >
+                                  {saldoLote <= 0
+                                    ? 'Sem saldo'
+                                    : sitLote === 'VENCIDO'
+                                      ? 'Vencido'
+                                      : sitLote === 'PROXIMO'
+                                        ? 'Próximo do vencimento'
+                                        : 'Dentro da validade'}
+                                </span>
+                              </td>
                               <td>R$ {Number(lote.valorUnitario || 0).toFixed(2)}</td>
                               <td>{lote.fornecedor}</td>
                               <td style={{ textAlign: 'center' }}>
-                                <button
-                                  type="button"
-                                  className={styles.editBtn}
-                                  onClick={() => iniciarEdicao(lote)}
-                                >
-                                  Editar
-                                </button>
+                                <div className={styles.loteAcoes}>
+                                  <button
+                                    type="button"
+                                    className={styles.editBtn}
+                                    onClick={() => iniciarEdicao(lote)}
+                                  >
+                                    Editar
+                                  </button>
+                                  {podeDarBaixa && saldoLote > 0 && (
+                                    <button
+                                      type="button"
+                                      className={styles.baixaBtn}
+                                      onClick={() =>
+                                        abrirBaixa({ ...lote, saldoAtual: saldoLote }, historicoMed)
+                                      }
+                                    >
+                                      Dar baixa
+                                    </button>
+                                  )}
+                                </div>
                               </td>
                             </tr>
                           );
@@ -736,6 +1150,247 @@ export default function TabSaldoEstoque({
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL DE BAIXA DE ESTOQUE (POR LOTE) */}
+      {baixaCtx && (
+        <div className={styles.modalOverlay} onClick={fecharBaixa}>
+          <div className={styles.modalNarrow} onClick={(e) => e.stopPropagation()}>
+            <div className={styles.modalHeader}>
+              <div>
+                <h3 className={styles.modalTitle}>Dar baixa no lote</h3>
+                <p className={styles.modalSubtitle}>
+                  {baixaCtx.medicamento?.medicamentoNome}
+                  {baixaCtx.medicamento?.dosagem ? ` — ${baixaCtx.medicamento.dosagem}` : ''}
+                  {baixaCtx.medicamento?.tipo ? ` · ${baixaCtx.medicamento.tipo}` : ''}
+                </p>
+              </div>
+              <button type="button" className={styles.modalClose} onClick={fecharBaixa}>
+                ✕
+              </button>
+            </div>
+
+            <div className={styles.entradaBody}>
+              <div className={styles.baixaResumo}>
+                <div className={styles.baixaResumoItem}>
+                  <span className={styles.baixaResumoLabel}>Lote</span>
+                  <span className={styles.baixaResumoValor}>{baixaCtx.lote.numeroLote}</span>
+                </div>
+                <div className={styles.baixaResumoItem}>
+                  <span className={styles.baixaResumoLabel}>Validade</span>
+                  <span className={styles.baixaResumoValor}>
+                    {formatBR(baixaCtx.lote.dataValidade)}
+                  </span>
+                </div>
+                <div className={styles.baixaResumoItem}>
+                  <span className={styles.baixaResumoLabel}>Saldo físico do lote</span>
+                  <span className={styles.baixaResumoValor}>{saldoLoteCtx}</span>
+                </div>
+              </div>
+
+              <div className={styles.entradaGrid}>
+                <div className={styles.fieldGroup}>
+                  <label>Quantidade para baixa *</label>
+                  <input
+                    type="number"
+                    min="1"
+                    max={saldoLoteCtx}
+                    value={baixaQtd}
+                    onChange={(e) => setBaixaQtd(e.target.value)}
+                    placeholder="Ex: 10"
+                  />
+                </div>
+                <div className={styles.fieldGroup}>
+                  <label>Saldo resultante</label>
+                  <div className={styles.saldoResultante}>
+                    <strong>{saldoResultante}</strong>
+                    <span>unidades</span>
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                className={styles.baixaTotalBtn}
+                onClick={preencherBaixaTotal}
+                disabled={saldoLoteCtx <= 0}
+              >
+                Dar baixa total ({saldoLoteCtx})
+              </button>
+
+              <div className={styles.fieldGroup}>
+                <label>Motivo da baixa *</label>
+                <select
+                  value={baixaMotivo}
+                  onChange={(e) => setBaixaMotivo(e.target.value)}
+                >
+                  <option value="">-- Selecione o motivo --</option>
+                  {MOTIVOS_BAIXA.map((m) => (
+                    <option key={m.valor} value={m.valor}>
+                      {m.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className={styles.fieldGroup}>
+                <label>Justificativa *</label>
+                <textarea
+                  rows={3}
+                  placeholder="Descreva o motivo da baixa (mínimo 10 caracteres)."
+                  value={baixaJustificativa}
+                  onChange={(e) => setBaixaJustificativa(e.target.value)}
+                />
+              </div>
+
+              <p className={styles.ajusteNote}>
+                A baixa gera uma movimentação própria de saída, com usuário, data e
+                horário registrados. O lote é preservado e o saldo não muda sem este
+                registro.
+              </p>
+
+              <div className={styles.entradaActions}>
+                <button
+                  type="button"
+                  className={styles.cancelBtn}
+                  onClick={fecharBaixa}
+                  disabled={salvandoBaixa}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  className={styles.confirmarBtn}
+                  onClick={confirmarBaixa}
+                  disabled={salvandoBaixa}
+                >
+                  {salvandoBaixa ? 'Registrando...' : 'Confirmar baixa'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL DE ESTOQUE MÍNIMO */}
+      {minimoMed && (
+        <div className={styles.modalOverlay} onClick={fecharMinimo}>
+          <div className={styles.modalNarrow} onClick={(e) => e.stopPropagation()}>
+            <div className={styles.modalHeader}>
+              <div>
+                <h3 className={styles.modalTitle}>Estoque mínimo</h3>
+                <p className={styles.modalSubtitle}>
+                  {minimoMed.medicamentoNome}
+                  {minimoMed.dosagem ? ` — ${minimoMed.dosagem}` : ''}
+                </p>
+              </div>
+              <button type="button" className={styles.modalClose} onClick={fecharMinimo}>
+                ✕
+              </button>
+            </div>
+
+            <div className={styles.entradaBody}>
+              <div className={styles.fieldGroup}>
+                <label>Estoque mínimo (unidades)</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={minimoValor}
+                  onChange={(e) => setMinimoValor(e.target.value)}
+                  placeholder="Deixe vazio para não acompanhar"
+                />
+              </div>
+              <p className={styles.ajusteNote}>
+                O medicamento é classificado como <strong>estoque baixo</strong> quando o
+                saldo disponível para dispensação for igual ou inferior a este mínimo.
+                Sem mínimo configurado, não há limite arbitrário.
+              </p>
+              <div className={styles.entradaActions}>
+                <button
+                  type="button"
+                  className={styles.cancelBtn}
+                  onClick={fecharMinimo}
+                  disabled={salvandoMinimo}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  className={styles.confirmarBtn}
+                  onClick={confirmarMinimo}
+                  disabled={salvandoMinimo}
+                >
+                  {salvandoMinimo ? 'Salvando...' : 'Salvar mínimo'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* POPUP "ATENÇÃO AO ESTOQUE" (uma vez por sessão) */}
+      {popupAberto && alertasEstoque && (
+        <div className={styles.modalOverlay} onClick={() => setPopupAberto(false)}>
+          <div className={styles.modalNarrow} onClick={(e) => e.stopPropagation()}>
+            <div className={styles.modalHeader}>
+              <div>
+                <h3 className={styles.modalTitle}>Atenção ao estoque</h3>
+                <p className={styles.modalSubtitle}>
+                  Há pendências que exigem verificação.
+                </p>
+              </div>
+              <button
+                type="button"
+                className={styles.modalClose}
+                onClick={() => setPopupAberto(false)}
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className={styles.entradaBody}>
+              <ul className={styles.popupLista}>
+                <li>
+                  <strong>{alertasEstoque.lotesVencidos}</strong> lote(s) vencido(s)
+                </li>
+                <li>
+                  <strong>{alertasEstoque.lotesProximosVencimento}</strong> lote(s) próximos
+                  do vencimento
+                </li>
+                <li>
+                  <strong>{alertasEstoque.medicamentosAlerta}</strong> medicamento(s) com
+                  estoque baixo ou zerado
+                </li>
+              </ul>
+
+              <div className={styles.entradaActions}>
+                <button
+                  type="button"
+                  className={styles.cancelBtn}
+                  onClick={() => setPopupAberto(false)}
+                >
+                  Fechar
+                </button>
+                <button
+                  type="button"
+                  className={styles.confirmarBtn}
+                  onClick={() => {
+                    const primeiro =
+                      alertasEstoque.lotesVencidos > 0
+                        ? 'VENCIDOS'
+                        : alertasEstoque.lotesProximosVencimento > 0
+                          ? 'PROXIMOS'
+                          : 'BAIXO_ZERADO';
+                    setFiltroAlerta(primeiro);
+                    setPopupAberto(false);
+                  }}
+                >
+                  Ver registros
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}
