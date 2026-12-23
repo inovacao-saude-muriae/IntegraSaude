@@ -478,34 +478,29 @@ async function main() {
   const rInativaOperador = await chamarServicos(tOperadorA, "alterarSituacaoServico", [servicoA, { ativo: false }]);
   check("OPERADOR não inativa serviço (permissão servicos:inativar é nominal)", rInativaOperador?.success === false);
 
-  // DEFEITO JUN-1 (comprovado): `deleteRegistro` exige a permissão `servicos:excluir`,
-  // que NÃO existe no catálogo do módulo JUNTA (funcionalidade `servicos` =
-  // [V, C, E, EXP, inativar, importar]) e NÃO está no pacote de nenhum perfil.
-  // O resultado é que ninguém consegue excluir serviço/especialidade.
-  const rExcluiEsp = await chamarServicos(tAdmin, "deleteRegistro", [{ especialidadeId: espC.id }]);
-  check("JUN-1 deleteRegistro recusa até o ADMINISTRADOR (permissão servicos:excluir inexistente no catálogo)",
-    rExcluiEsp?.success === false, JSON.stringify(rExcluiEsp).slice(0, 160));
-  check("JUN-1 especialidade permanece no banco (exclusão inalcançável)",
+  // JUN-1 (resolvido pela opção 1): a exclusão definitiva foi REMOVIDA da
+  // aplicação. `deleteRegistro` não é mais exportada e não há outro caminho
+  // (action ou rota) para apagar serviço/especialidade.
+  check("JUN-1 a Server Action deleteRegistro foi removida (não acionável por HTTP)",
+    actionId("deleteRegistro", "junta-reguladora/servicosActions") === null);
+  check("JUN-1 especialidade permanece no banco (sem exclusão definitiva)",
     (await db.query("select count(*)::int n from junta_especialidades where id = $1", [espC.id])).rows[0].n === 1);
+  check("JUN-1 serviço permanece no banco (sem exclusão definitiva)",
+    (await db.query("select count(*)::int n from junta_servicos where id = $1", [servicoC])).rows[0].n === 1);
 
-  const rExcluiServ = await chamarServicos(tAdmin, "deleteRegistro", [{ servicoId: servicoC }]);
-  check("JUN-1 deleteRegistro recusa excluir serviço sem vínculos",
-    rExcluiServ?.success === false, JSON.stringify(rExcluiServ).slice(0, 160));
+  // Serviço inativado continua disponível nas consultas históricas
+  await chamarServicos(tAdmin, "alterarSituacaoServico", [servicoC, { ativo: false }]);
+  const linhasInativas = (await chamarServicos(tAdmin, "getServicosData", []))?.linhas || [];
+  check("JUN-1 serviço inativo permanece disponível na consulta do catálogo",
+    linhasInativas.some((l) => l.servicoId === servicoC && l.servicoAtivo === false),
+    JSON.stringify(linhasInativas.filter((l) => l.servicoId === servicoC)).slice(0, 160));
+  await chamarServicos(tAdmin, "alterarSituacaoServico", [servicoC, { ativo: true }]);
 
-  // O bloqueio por FK continua existindo no banco (P2003) — verificado por
-  // remoção direta do serviço com especialidades.
-  const rExcluiServComFilho = await chamarServicos(tAdmin, "deleteRegistro", [{ servicoId: servicoA }]);
-  check("excluir serviço com especialidades é bloqueado",
-    rExcluiServComFilho?.success === false, JSON.stringify(rExcluiServComFilho).slice(0, 160));
-  // A FK `fk_especialidade_servico` é ON DELETE CASCADE: apagar o serviço
-  // apaga suas especialidades. A integridade é verificada no serviço C
-  // (criado pela suíte e já sem especialidade após a recusa acima).
+  // O banco mantém as FKs: apagar o serviço direto na base remove as
+  // especialidades (ON DELETE CASCADE) — risco registrado em docs/RISCOS_E_PENDENCIAS.md.
   const rExcluiServCascata = await db.query("delete from junta_servicos where id = $1 returning id", [servicoC]);
   check("banco mantém a integridade: serviço de teste removível sem deixar órfãos",
     rExcluiServCascata.rowCount === 1);
-
-  const rExcluiOperador = await chamarServicos(tOperadorA, "deleteRegistro", [{ servicoId: servicoA }]);
-  check("OPERADOR não exclui serviço (permissão servicos:excluir)", rExcluiOperador?.success === false);
 
   // ── 3. Atendimentos ────────────────────────────────────────────────────
   console.log("\n3. Atendimentos por serviço");
