@@ -10,8 +10,10 @@ commit. Não apague item resolvido: o histórico de risco é informação.
   **Aguarda autorização.**
 - [ ] **Credencial padrão ainda válida** no banco de desenvolvimento.
   Rotação preparada (Fase B). **Aguarda autorização.**
-- [ ] **Aplicação usa superusuário** (`admin`, com `CREATEDB`/`CREATEROLE`).
-  Script pronto e validado em descartável (Fase C). **Aguarda autorização.**
+- [ ] **Aplicação usa superusuário** (`admin`, com `CREATEDB`/`CREATEROLE`) em
+  caminho legado. No DEV já roda como `integrasaude_app` (sem superusuário, sem
+  DDL — conferido em 23/12/2026). Script pronto e validado em descartável
+  (Fase C). **Aguarda autorização.**
 - [ ] `ssl = off` no banco de desenvolvimento.
 - [ ] `trust` no loopback do `pg_hba.conf`.
 - [ ] **`xlsx` 0.18.5** — vulnerabilidade alta, sem correção no npm. **Mitigado
@@ -55,6 +57,17 @@ commit. Não apague item resolvido: o histórico de risco é informação.
   gradual; nenhum documento foi apagado.
 
 ## Resolvidos
+
+- [x] **Farmácia Judicial — gestão de estoque** (PR #6, merge `3f6b601` em
+  `develop`, 2026-12-23): baixas por lote, estoque mínimo, alertas de
+  vencimento e indicadores. 145 verificações OK, 5/5 jobs do CI verdes,
+  validação visual concluída. Encerramento e pendências preservadas em
+  `docs/ENCERRAMENTO_FARMACIA_GESTAO_ESTOQUE.md`.
+- [x] **Privilégios padrão para objetos criados por migração** — aplicados no
+  DEV (5433) e no TEST (5434) em 23/12/2026 (commit `8486031`); script
+  `scripts/banco/privilegiosPadrao.sql` e bloco na etapa 2 de
+  `scripts/banco/separarUsuarios.sql`. Detalhe em
+  `docs/PROPOSTA_PRIVILEGIOS_PADRAO.md`.
 
 - [x] `migrar.mjs` não detectava migração nunca tentada — commit `047211a`.
 - [x] ESLint varria `.next-build` — commit `1d8e06d`.
