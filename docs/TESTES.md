@@ -294,10 +294,10 @@ especialidades com inativação hierárquica, atendimentos, agendamentos,
 consulta/filtros/escopo por serviço, prontuário unificado, dashboard,
 segurança (sessão/módulo/rota), concorrência e auditoria.
 
-Resultado: **99 OK · 0 FALHA**. Cobre autorização por funcionalidade
+Resultado: **98 OK · 0 FALHA**. Cobre autorização por funcionalidade
 (`agendas:criar`/`agendas:excluir`), escopo por serviço, negativas sem gravação
 parcial, inativação preservando histórico e auditoria. Ver
-`docs/DEFEITOS_JUNTA.md` (JUN-2 corrigido; JUN-1 aberto, aguardando decisão).
+`docs/DEFEITOS_JUNTA.md` (JUN-1 e JUN-2 corrigidos).
 
 Comando: `npm run test:integracao:junta` (servidor 3100 após `npm run build`
 e banco 5434).

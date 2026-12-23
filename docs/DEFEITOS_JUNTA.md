@@ -2,7 +2,7 @@
 
 Suíte: `scripts/testes/integracao/junta.test.mjs` (`npm run test:integracao:junta`)
 Execução: banco `integrasaude_test` (5434), servidor de integração 3100.
-Resultado atual: **99 OK · 0 FALHA**.
+Resultado atual: **98 OK · 0 FALHA** (JUN-1 e JUN-2 corrigidos).
 
 ## JUN-2 — AUDITOR (somente consulta) gravava atendimento e agendamento — **CORRIGIDO**
 
@@ -25,30 +25,42 @@ Resultado atual: **99 OK · 0 FALHA**.
   serviço recusado; OPERADOR do serviço B não altera registro do A; ADMINISTRADOR
   exclui agendamento; OPERADOR não exclui (permissão nominal).
 
-## JUN-1 — `deleteRegistro` de serviços/especialidades exige permissão inexistente — **ABERTO (proposta)**
+## JUN-1 — exclusão definitiva de serviços/especialidades — **CORRIGIDO (opção 1)**
 
-- **Situação:** `src/app/junta-reguladora/servicosActions.js` (`deleteRegistro`)
-  exige `servicos:excluir`, que **não existe** no catálogo do módulo JUNTA
-  (`servicos: [V, C, E, EXP, "inativar", "importar"]`) nem no pacote de nenhum
-  perfil. Ninguém — nem o ADMINISTRADOR — exclui serviço ou especialidade.
-- **Interface:** o botão "Excluir" existe em `CatalogoServicosJunta.js`
-  (formulário em edição) e **não funciona** (sempre recusado pela guarda).
-- **Regra de negócio:** a inativação (`servicos:inativar`) é o mecanismo
-  previsto de descontinuação e funciona; a exclusão definitiva não tem
-  consumidor legítimo comprovado e **não foi criada permissão nova**.
-- **Integridade:** `junta_servicos` → `junta_especialidades`,
-  `junta_paciente_servicos`, `junta_atendimentos` e `junta_agendamentos` têm
-  FK `ON DELETE CASCADE`. Excluir um serviço **apagaria** atendimentos e
-  agendamentos históricos. `junta_especialidades` não tem FK para atendimento
-  (a coluna é texto), então excluir especialidade não remove histórico.
-- **Proposta (a autorizar antes de implementar):**
-  1. Retirar o botão "Excluir" do catálogo da Junta (a inativação fica como
-     único caminho), **ou**
-  2. Se a exclusão definitiva for desejada: criar a permissão nominal
-     `servicos:excluir` no catálogo (somente ADMINISTRADOR), bloquear a
-     exclusão de serviço que tenha atendimentos/agendamentos/vínculos e manter
-     a exclusão de especialidade apenas quando não houver uso.
-  - Nenhuma das duas foi implementada: aguarda decisão.
+- **Causa:** `servicosActions.js` (`deleteRegistro`) exigia `servicos:excluir`,
+  permissão inexistente no catálogo do módulo JUNTA — a exclusão era
+  inalcançável e o botão "Excluir" da UI sempre falhava. As FKs de
+  `junta_especialidades`, `junta_paciente_servicos`, `junta_atendimentos` e
+  `junta_agendamentos` são `ON DELETE CASCADE`: apagar um serviço apagaria o
+  histórico.
+- **Decisão (opção 1, aprovada pelo usuário):** a exclusão definitiva foi
+  **removida** da aplicação; a descontinuação é feita **somente por
+  inativação**.
+- **O que mudou:**
+  - `src/app/junta-reguladora/CatalogoServicosJunta.js`: botão "Excluir",
+    `deleteConfig` e o modal de confirmação de exclusão foram retirados.
+  - `src/app/junta-reguladora/servicosActions.js`: `deleteRegistro` foi
+    removida (sem consumidores legítimos restantes — único consumidor era o
+    botão acima); `updateRegistro` deixou de apagar especialidade quando o
+    nome vem vazio.
+  - Cadastro, edição, inativação e reativação preservados; sem permissão nova
+    no catálogo; sem alteração de schema/migrações.
+- **Outro caminho de exclusão:** não existe. `deleteRegistro` não é mais
+  exportada (fora do `server-reference-manifest`), não há rota de API que
+  apague `junta_servicos`/`junta_especialidades` e o único `prisma.*.delete`
+  restante no módulo é o de **agendamento** (`excluirAgendamentoJunta`).
+- **Consultas históricas:** serviço/especialidade inativos permanecem no
+  catálogo (`getServicosData` traz `servicoAtivo`/`especialidadeAtivo`) e nos
+  atendimentos/agendamentos já gravados.
+- **Risco registrado (sem alteração de schema):** as FKs `ON DELETE CASCADE`
+  seguem no banco — um `DELETE` direto na base ainda apagaria histórico. Ver
+  `docs/RISCOS_E_PENDENCIAS.md`.
+- **Testes:** `JUN-1 a Server Action deleteRegistro foi removida`,
+  `JUN-1 especialidade permanece no banco`, `JUN-1 serviço permanece no banco`,
+  `JUN-1 serviço inativo permanece disponível na consulta do catálogo`.
+- **Validação visual:** `scripts/viss-junta-catalogo-servicos.mjs` (login real
+  + TOTP) — catálogo sem botão "Excluir", formulário em edição sem "Excluir",
+  capturas desktop 1440 e mobile 390. `RESULTADO: VALIDACAO VISUAL OK`.
 
 ## Observações sem defeito
 
