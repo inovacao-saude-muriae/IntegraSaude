@@ -95,6 +95,30 @@ A aplicação **não** usa superusuário em ambiente regularizado. O script
 
 Ordem de execução e procedimento completo: `docs/BACKUP_E_RECUPERACAO.md`.
 
+**Privilégios padrão (aplicado em 23/12/2026).** Tabela/sequência criada por
+migração já nasce com acesso para a aplicação — sem GRANT manual:
+
+```sql
+ALTER DEFAULT PRIVILEGES FOR ROLE <usuario_migracao> IN SCHEMA public
+  GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO <usuario_app>;
+ALTER DEFAULT PRIVILEGES FOR ROLE <usuario_migracao> IN SCHEMA public
+  GRANT USAGE, SELECT ON SEQUENCES TO <usuario_app>;
+```
+
+Sem `UPDATE` em sequências (`setval` não é usado pela aplicação) e sem `DELETE`
+em auditoria/históricos (`audit_logs`, `auditoria_unificacoes`,
+`regula_pedidos_historico`, `farmacia_baixas_estoque`, `farmacia_ajustes_estoque`).
+O bloco está em `scripts/banco/separarUsuarios.sql` (etapa 2) e em
+`scripts/banco/privilegiosPadrao.sql`; detalhes e verificação em
+`docs/PROPOSTA_PRIVILEGIOS_PADRAO.md`.
+
+Conferência rápida (somente leitura):
+
+```sql
+select has_table_privilege('integrasaude_app','public.<tabela>','SELECT'),
+       has_table_privilege('integrasaude_app','public.<tabela>','DELETE');
+```
+
 ## Verificação
 
 - `npm run migracao:teste -- --seco` — diagnóstico do ambiente de teste.
