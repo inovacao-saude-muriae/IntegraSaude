@@ -286,3 +286,18 @@ ao 12 (antes 93 verificações, agora **145 OK · 0 FALHA**).
 
 Comandos: `npm run test:integracao:farmacia` (exige servidor de integração na
 porta 3100 após `npm run build` e banco 5434).
+
+### Junta Reguladora (`test:integracao:junta`)
+
+10 blocos: paciente da Junta e vínculo com a Pessoa Central, serviços e
+especialidades com inativação hierárquica, atendimentos, agendamentos,
+consulta/filtros/escopo por serviço, prontuário unificado, dashboard,
+segurança (sessão/módulo/rota), concorrência e auditoria.
+
+Resultado: **99 OK · 0 FALHA**. Cobre autorização por funcionalidade
+(`agendas:criar`/`agendas:excluir`), escopo por serviço, negativas sem gravação
+parcial, inativação preservando histórico e auditoria. Ver
+`docs/DEFEITOS_JUNTA.md` (JUN-2 corrigido; JUN-1 aberto, aguardando decisão).
+
+Comando: `npm run test:integracao:junta` (servidor 3100 após `npm run build`
+e banco 5434).
