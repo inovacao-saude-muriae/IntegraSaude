@@ -259,3 +259,30 @@ Suítes aprovadas em rodadas anteriores e não repetidas no encerramento:
   (`verificarArtefatosSensiveis.mjs` confere nome; o gitleaks, quando rodar,
   cobre o histórico).
 - Testes de UI: dependem de Playwright, que não está instalado.
+
+## Gestão de estoque da Farmácia Judicial (2026-12-22)
+
+Branch `feat/farmacia-gestao-estoque` — baixa de estoque por lote, estoque mínimo
+por medicamento/concentração, alertas de vencimento e indicadores na página de
+estoque. Suíte `scripts/testes/integracao/farmacia.test.mjs` ampliada do bloco 1
+ao 12 (antes 93 verificações, agora **145 OK · 0 FALHA**).
+
+| Bloco | Cobertura |
+|---|---|
+| 12-a | saldo físico (inclui lote vencido) × saldo disponível (exclui vencido) |
+| 12-b | baixa recusada sem justificativa, com motivo inválido, quantidade 0 e acima do saldo; recusa não grava |
+| 12-c | baixa parcial por avaria grava saldo anterior/posterior, motivo, justificativa, responsável; lote não é excluído |
+| 12-d/e | baixa total de lote vencido e motivos `PERDA_EXTRAVIO`, `RECOLHIMENTO`, `OUTROS` |
+| 12-f | saldo físico e disponível após as baixas (127) |
+| 12-g | estoque mínimo: abaixo (BAIXO), igual (BAIXO), acima (OK), mínimo removido (sem limite), saldo zerado (ZERADO) |
+| 12-h | lote zerado não gera alerta de vencimento (situação SEM_SALDO, fora das listas) |
+| 12-i | validade hoje, no limite de 30 dias e em 31 dias; prazo configurável (60 dias) |
+| 12-j | permissões: OPERADOR sem `baixa_estoque:gerenciar` e sem `estoque_minimo:gerenciar` recusado; AUDITOR recusado na baixa e liberado na leitura |
+| 12-k | isolamento entre lotes e entre concentrações diferentes |
+| 12-l | baixas simultâneas do mesmo lote: uma só consome o saldo; saldo nunca negativo |
+| 12-m | baixa simultânea com dispensação do mesmo lote |
+| 12-n | auditoria `BAIXAR:BaixaEstoque` e `CONFIGURAR:EstoqueMinimo` |
+| 12-o | histórico em `farmacia_baixas_estoque` preservado (motivo, saldos, responsável) |
+
+Comandos: `npm run test:integracao:farmacia` (exige servidor de integração na
+porta 3100 após `npm run build` e banco 5434).

@@ -17,6 +17,9 @@ import {
   updateLoteMedicamento,
   ajustarEstoque,
   getAjustesEstoque,
+  darBaixaEstoque,
+  getAlertasEstoque,
+  configurarEstoqueMinimo,
   getMedicamentosDoPaciente,
   registrarDispensacao,
   getDashboardMetrics,
@@ -38,7 +41,8 @@ import { usePermissoesFarmaciaJudicial } from "./PermissoesFarmaciaJudicialConte
 import styles from "./page.module.css";
 
 function FarmaciaJudicialPageContent() {
-  const { podeImportarEstoque } = usePermissoesFarmaciaJudicial();
+  const { podeImportarEstoque, podeDarBaixa, podeConfigurarMinimo } =
+    usePermissoesFarmaciaJudicial();
   const searchParams = useSearchParams();
   const router = useRouter();
 
@@ -58,13 +62,18 @@ function FarmaciaJudicialPageContent() {
   const [estoqueLotes, setEstoqueLotes] = useState([]);
   const [estoqueAgrupado, setEstoqueAgrupado] = useState([]);
   const [catalogo, setCatalogo] = useState([]);
+  // Alertas de estoque (vencimento, estoque baixo/zerado) — recalculados a
+  // cada movimentação (entrada, dispensação, ajuste, baixa).
+  const [alertasEstoque, setAlertasEstoque] = useState(null);
+  // Prazo de alerta de vencimento em dias (centralizado na página; padrão 30).
+  const [diasAvisoVencimento, setDiasAvisoVencimento] = useState(30);
   const [catalogoCompleto, setCatalogoCompleto] = useState([]);
 
   // Função para recarregar dados manualmente após ações (cadastros, dispensações, etc.)
   const reloadData = async () => {
     setLoading(true);
     try {
-      const [pacData, estData, agrData, catData, catFull, metData] =
+      const [pacData, estData, agrData, catData, catFull, metData, alertas] =
         await Promise.all([
           getPacientesJudiciais(),
           getMedicamentosEEstoque(),
@@ -72,12 +81,14 @@ function FarmaciaJudicialPageContent() {
           getCatalogoMedicamentos(),
           getCatalogoCompleto(),
           getDashboardMetrics(),
+          getAlertasEstoque(diasAvisoVencimento),
         ]);
       setPacientes(pacData || []);
       setEstoqueLotes(estData || []);
       setEstoqueAgrupado(agrData || []);
       setCatalogo(catData || []);
       setCatalogoCompleto(catFull || []);
+      setAlertasEstoque(alertas || null);
     } catch (error) {
       console.error("Erro ao carregar dados:", error);
     } finally {
@@ -92,7 +103,7 @@ function FarmaciaJudicialPageContent() {
     const loadInitialData = async () => {
       setLoading(true);
       try {
-        const [pacData, estData, agrData, catData, catFull, metData] =
+        const [pacData, estData, agrData, catData, catFull, metData, alertas] =
           await Promise.all([
             getPacientesJudiciais(),
             getMedicamentosEEstoque(),
@@ -100,6 +111,7 @@ function FarmaciaJudicialPageContent() {
             getCatalogoMedicamentos(),
             getCatalogoCompleto(),
             getDashboardMetrics(),
+            getAlertasEstoque(diasAvisoVencimento),
           ]);
 
         if (isMounted) {
@@ -108,6 +120,7 @@ function FarmaciaJudicialPageContent() {
           setEstoqueAgrupado(agrData || []);
           setCatalogo(catData || []);
           setCatalogoCompleto(catFull || []);
+          setAlertasEstoque(alertas || null);
         }
       } catch (error) {
         console.error("Erro ao carregar dados:", error);
@@ -123,6 +136,10 @@ function FarmaciaJudicialPageContent() {
     return () => {
       isMounted = false;
     };
+    // `diasAvisoVencimento` fica fora das dependências de propósito: o prazo
+    // de alerta é recarregado pelo próprio handler (reloadData), e incluí-lo
+    // aqui refaria todas as consultas da página a cada ajuste do campo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // 2. Navegação garantindo o caminho completo da subpasta do módulo
@@ -202,6 +219,26 @@ function FarmaciaJudicialPageContent() {
 
   const handleGetAjustes = async (medicamentoId) => {
     return await getAjustesEstoque(medicamentoId);
+  };
+
+  const handleDarBaixa = async (formData) => {
+    const res = await darBaixaEstoque(formData);
+    if (res.success) await reloadData();
+    return res;
+  };
+
+  const handleConfigurarEstoqueMinimo = async (medicamentoId, formData) => {
+    const res = await configurarEstoqueMinimo(medicamentoId, formData);
+    if (res.success) await reloadData();
+    return res;
+  };
+
+  // Troca o prazo de alerta de vencimento e recalcula os indicadores.
+  const handleAlterarDiasAviso = async (dias) => {
+    setDiasAvisoVencimento(dias);
+    const alertas = await getAlertasEstoque(dias);
+    setAlertasEstoque(alertas || null);
+    return alertas;
   };
 
   const handleGetMedicamentosPaciente = async (numeroPasta) => {
@@ -286,8 +323,15 @@ function FarmaciaJudicialPageContent() {
           onCreateLote={handleCreateLoteEstoque}
           onAjustarEstoque={handleAjustarEstoque}
           onGetAjustes={handleGetAjustes}
+          onDarBaixa={handleDarBaixa}
+          onConfigurarEstoqueMinimo={handleConfigurarEstoqueMinimo}
+          alertasEstoque={alertasEstoque}
+          diasAvisoVencimento={diasAvisoVencimento}
+          onAlterarDiasAviso={handleAlterarDiasAviso}
           loading={loading}
           podeImportar={podeImportarEstoque}
+          podeDarBaixa={podeDarBaixa}
+          podeConfigurarMinimo={podeConfigurarMinimo}
         />
       )}
 

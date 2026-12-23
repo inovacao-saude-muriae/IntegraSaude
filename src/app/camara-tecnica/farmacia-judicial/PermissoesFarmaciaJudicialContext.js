@@ -16,6 +16,10 @@ const PermissoesFarmaciaJudicialContext = createContext({
   // Importação de estoque por planilha: ação administrativa do módulo
   // (mesma regra de requireAdminModulo). Backend revalida sempre.
   podeImportarEstoque: false,
+  // Baixa de estoque por lote (permissão nominal baixa_estoque:gerenciar).
+  podeDarBaixa: false,
+  // Configuração do estoque mínimo (permissão nominal estoque_minimo:gerenciar).
+  podeConfigurarMinimo: false,
 });
 
 export function FarmaciaJudicialPermProvider({
@@ -23,6 +27,8 @@ export function FarmaciaJudicialPermProvider({
   podeExcluirProcesso = false,
   podeEditarProcesso = false,
   podeImportarEstoque = false,
+  podeDarBaixa = false,
+  podeConfigurarMinimo = false,
   children,
 }) {
   return (
@@ -32,6 +38,8 @@ export function FarmaciaJudicialPermProvider({
         podeExcluirProcesso,
         podeEditarProcesso,
         podeImportarEstoque,
+        podeDarBaixa,
+        podeConfigurarMinimo,
       }}
     >
       {children}

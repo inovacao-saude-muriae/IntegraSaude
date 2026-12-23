@@ -93,6 +93,15 @@ PG 18 não compartilham formato de `PGDATA`).
   - administração (`admin`/superusuário) — só para manutenção, não usado pela aplicação.
 - A guarda de migração já exige `integrasaude_migracao` e recusa o usuário da
   aplicação; `scripts/banco/separarUsuarios.sql` traz o modelo de privilégios.
+- **Privilégios padrão (aplicado em 23/12/2026, DEV e TEST):** objeto novo
+  criado pelo usuário de migração no schema `public` já nasce acessível à
+  aplicação, sem GRANT manual. `scripts/banco/separarUsuarios.sql` (etapa 2) e
+  `scripts/banco/privilegiosPadrao.sql` (avulso, idempotente) trazem o bloco:
+  tabelas `SELECT/INSERT/UPDATE/DELETE`; sequências `USAGE, SELECT` (**sem
+  `UPDATE`/`setval`**); auditoria e históricos **sem `DELETE`** (por objeto:
+  `audit_logs`, `auditoria_unificacoes`, `regula_pedidos_historico`,
+  `farmacia_baixas_estoque`, `farmacia_ajustes_estoque`). Detalhe e
+  verificação: `docs/PROPOSTA_PRIVILEGIOS_PADRAO.md`.
 
 ## 6. Compatibilidade verificada
 

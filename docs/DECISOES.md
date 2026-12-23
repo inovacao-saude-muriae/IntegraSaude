@@ -132,3 +132,34 @@ então o container é sempre conferido.
 
 **Consequência**: o mesmo procedimento de migração roda no CI sem perder as
 proteções que importam.
+
+## D-010 — Baixa de estoque é movimentação própria, com trava medicamento → lote
+
+**Data**: 2026-12-22 · **Contexto**: a Farmácia Judicial precisava baixar
+estoque por lote (vencimento, avaria, perda, recolhimento, outros) sem simular
+dispensação a paciente e sem apagar o lote.
+
+**Decisão**: a baixa vive em `farmacia_baixas_estoque` (quantidade, motivo,
+justificativa, saldo anterior, saldo posterior, responsável, data) e o saldo do
+lote passa a ser `qtd_inicial − dispensações − baixas`. Toda escrita que mexe
+no saldo (dispensação, ajuste, baixa) abre transação e trava primeiro a linha
+do medicamento e depois a do lote (`SELECT … FOR UPDATE`), nesta ordem.
+
+**Consequência**: baixa, dispensação e ajuste simultâneos não consomem o mesmo
+saldo nem geram saldo negativo; o lote e o histórico permanecem. Permissões
+nominais `baixa_estoque` e `estoque_minimo` (funcionalidades de `estoque`),
+validadas no backend.
+
+## D-011 — Saldo físico × saldo disponível e alertas sem baixa automática
+
+**Data**: 2026-12-22 · **Contexto**: lotes vencidos não podem ser dispensados,
+mas continuam fisicamente no estoque até a baixa.
+
+**Decisão**: `qtdTotal`/saldo físico inclui lotes vencidos; `qtdDisponivel`
+exclui lotes com `data_validade < CURRENT_DATE`. Lotes com saldo zero não
+geram alerta de vencimento (situação `SEM_SALDO`). Medicamento sem estoque
+mínimo configurado não recebe limite arbitrário. Classificação: `ZERADO`,
+`BAIXO` (disponível ≤ mínimo), `OK`; lotes: `VENCIDO`, `PROXIMO` (validade de
+hoje até hoje + prazo, padrão 30 dias, configurável), `VALIDO`. Nenhuma baixa
+automática é executada.
+

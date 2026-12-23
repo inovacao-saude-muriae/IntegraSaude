@@ -314,9 +314,13 @@ model Medicamento {
   // Volume do frasco em mL — só para o tipo "Frasco". NULL = pendente de
   // complementação. Nunca substitui a concentração (`dosagem`).
   volumeFrascoMl Int?                 @map("volume_frasco_ml")
+  // Estoque mínimo do medicamento (por concentração). NULL = sem mínimo
+  // configurado — não recebe limite arbitrário.
+  estoqueMinimo  Int?                 @map("estoque_minimo")
   ativo          Boolean              @default(true)
   createdAt      DateTime?            @default(now()) @map("created_at") @db.Timestamptz(6)
   ajustes        AjusteEstoque[]
+  baixas         BaixaEstoque[]
   lotes          LoteMedicamento[]
   tratamentos    TratamentoPaciente[]
 
@@ -333,6 +337,7 @@ model LoteMedicamento {
   dataEntrada   DateTime                 @default(dbgenerated("CURRENT_DATE")) @map("data_entrada") @db.Date
   dataValidade  DateTime                 @map("data_validade") @db.Date
   createdAt     DateTime?                @default(now()) @map("created_at") @db.Timestamptz(6)
+  baixas        BaixaEstoque[]
   dispensacoes  DispensacaoMedicamento[]
   medicamento   Medicamento              @relation(fields: [medicamentoId], references: [id], onDelete: Cascade)
 
@@ -351,6 +356,27 @@ model AjusteEstoque {
   medicamento   Medicamento @relation(fields: [medicamentoId], references: [id], onDelete: Cascade)
 
   @@map("farmacia_ajustes_estoque")
+}
+
+// Movimentação própria de SAÍDA do lote (baixa): vencimento, avaria, perda ou
+// extravio, recolhimento, outros. Não exclui o lote nem simula dispensação.
+model BaixaEstoque {
+  id                Int             @id @default(autoincrement())
+  loteMedicamentoId Int             @map("lote_medicamento_id")
+  medicamentoId     Int             @map("medicamento_id")
+  quantidade        Int
+  motivo            String          @db.VarChar(30)
+  justificativa     String          @db.VarChar(500)
+  saldoAnterior     Int             @map("saldo_anterior")
+  saldoPosterior    Int             @map("saldo_posterior")
+  responsavel       String?         @db.VarChar(150)
+  createdAt         DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  lote              LoteMedicamento @relation(fields: [loteMedicamentoId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  medicamento       Medicamento     @relation(fields: [medicamentoId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([loteMedicamentoId], map: "idx_baixas_lote")
+  @@index([medicamentoId], map: "idx_baixas_medicamento")
+  @@map("farmacia_baixas_estoque")
 }
 
 model TratamentoPaciente {

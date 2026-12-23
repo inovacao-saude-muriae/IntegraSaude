@@ -182,6 +182,7 @@ async function main() {
     );
     for (const { id } of meds.rows) {
       await db.query("delete from farmacia_dispensacoes_medicamentos where lote_medicamento_id in (select id from farmacia_lotes_medicamentos where medicamento_id = $1)", [id]);
+      await db.query("delete from farmacia_baixas_estoque where medicamento_id = $1", [id]);
       await db.query("delete from farmacia_ajustes_estoque where medicamento_id = $1", [id]);
       await db.query("delete from farmacia_lotes_medicamentos where medicamento_id = $1", [id]);
       await db.query("delete from farmacia_tratamentos_pacientes where medicamento_id = $1", [id]);
@@ -825,6 +826,304 @@ async function main() {
   const rotaSemModulo = await getJson(tSemModulo, "/api/farmacia/medicamentos");
   check("rota de medicamentos sem vínculo no módulo é recusada",
     rotaSemModulo.status === 403, String(rotaSemModulo.status));
+
+  // ── 12. Gestão de estoque: baixa por lote, estoque mínimo, alertas ──────
+  console.log("\n12. Gestão de estoque: baixa, estoque mínimo, alertas");
+  const dias = (n) => new Date(hoje.getTime() + n * 86400000).toISOString().slice(0, 10);
+
+  // Medicamento próprio do cenário (não interfere nos saldos dos anteriores).
+  await chamar(tAdmin, "createMedicamento", [
+    { nome: `${PREFIXO}MED-GESTAO`, tipo: "Comprimido", dosagem: "25 mg", volumeFrascoMl: null },
+  ]);
+  const medG = (await db.query(
+    "select id from farmacia_medicamentos where nome = $1 and dosagem = '25 mg' limit 1",
+    [`${PREFIXO}MED-GESTAO`],
+  )).rows[0].id;
+
+  // Lote G1: validade distante, 100 un. | G2: vence em 10 dias, 40 un. |
+  // G3: já vencido, 15 un.
+  for (const [nome, qtd, validade] of [
+    [`${PREFIXO}LOTE-G1`, 100, dias(365)],
+    [`${PREFIXO}LOTE-G2`, 40, dias(10)],
+    [`${PREFIXO}LOTE-G3`, 15, dias(-5)],
+  ]) {
+    await chamar(tAdmin, "createLoteMedicamento", [
+      { medicamentoId: medG, numeroLote: nome, fornecedor: "Fornecedor Teste", qtdInicial: qtd, valorUnitario: 2, dataEntrada, dataValidade: validade },
+    ]);
+  }
+  const loteG = {};
+  for (const r of (await db.query(
+    "select id, numero_lote from farmacia_lotes_medicamentos where medicamento_id = $1", [medG],
+  )).rows) loteG[r.numero_lote] = r.id;
+  const G1 = loteG[`${PREFIXO}LOTE-G1`];
+  const G2 = loteG[`${PREFIXO}LOTE-G2`];
+  const G3 = loteG[`${PREFIXO}LOTE-G3`];
+
+  // a) Saldo físico × disponível (lote vencido fica no físico, sai do disponível)
+  const agrG = (await chamar(tAdmin, "getEstoqueAgrupado", [])).find(
+    (e) => Number(e.medicamentoId) === Number(medG),
+  );
+  check("saldo físico soma lotes vencidos (100+40+15=155)", Number(agrG?.qtdTotal) === 155, JSON.stringify(agrG));
+  check("saldo disponível exclui o lote vencido (140)", Number(agrG?.qtdDisponivel) === 140, JSON.stringify(agrG));
+  check("medicamento sem mínimo configurado não recebe limite (estoqueMinimo null)",
+    agrG?.estoqueMinimo === null || agrG?.estoqueMinimo === undefined, JSON.stringify(agrG?.estoqueMinimo));
+
+  // b) Baixa: validações no servidor
+  const rBaixaSemJust = await chamar(tAdmin, "darBaixaEstoque", [
+    { loteId: G1, quantidade: 10, motivo: "AVARIA", justificativa: "" },
+  ]);
+  check("baixa sem justificativa é recusada", rBaixaSemJust?.success === false,
+    JSON.stringify(rBaixaSemJust).slice(0, 140));
+  const rBaixaMotivoInvalido = await chamar(tAdmin, "darBaixaEstoque", [
+    { loteId: G1, quantidade: 10, motivo: "QUALQUER", justificativa: "Justificativa válida de teste" },
+  ]);
+  check("baixa com motivo inválido é recusada", rBaixaMotivoInvalido?.success === false);
+  const rBaixaQtdInvalida = await chamar(tAdmin, "darBaixaEstoque", [
+    { loteId: G1, quantidade: 0, motivo: "AVARIA", justificativa: "Justificativa válida de teste" },
+  ]);
+  check("baixa com quantidade zero é recusada", rBaixaQtdInvalida?.success === false);
+  const rBaixaQtdMaior = await chamar(tAdmin, "darBaixaEstoque", [
+    { loteId: G1, quantidade: 999, motivo: "AVARIA", justificativa: "Justificativa válida de teste" },
+  ]);
+  check("baixa maior que o saldo do lote é recusada", rBaixaQtdMaior?.success === false,
+    JSON.stringify(rBaixaQtdMaior).slice(0, 140));
+  const semBaixa = (await db.query(
+    "select count(*)::int n from farmacia_baixas_estoque where lote_medicamento_id = $1", [G1],
+  )).rows[0].n;
+  check("recusas não gravam baixa", semBaixa === 0, String(semBaixa));
+
+  // c) Baixa parcial por avaria
+  const rBaixaParcial = await chamar(tAdmin, "darBaixaEstoque", [
+    { loteId: G1, quantidade: 10, motivo: "AVARIA", justificativa: "Caixas amassadas no recebimento" },
+  ]);
+  check("baixa parcial responde success", rBaixaParcial?.success === true,
+    JSON.stringify(rBaixaParcial).slice(0, 160));
+  const bx1 = (await db.query(
+    "select quantidade, motivo, saldo_anterior, saldo_posterior, justificativa, responsavel from farmacia_baixas_estoque where lote_medicamento_id = $1 order by id desc limit 1", [G1],
+  )).rows[0];
+  check("baixa registra saldo anterior/posterior (100 → 90)",
+    Number(bx1?.saldo_anterior) === 100 && Number(bx1?.saldo_posterior) === 90, JSON.stringify(bx1));
+  check("baixa registra motivo, justificativa e responsável",
+    bx1?.motivo === "AVARIA" && String(bx1?.justificativa).includes("amassadas") && Boolean(bx1?.responsavel),
+    JSON.stringify(bx1));
+  const saldoG1 = (await db.query(
+    `select (lm.qtd_inicial - coalesce((select sum(quantidade) from farmacia_baixas_estoque where lote_medicamento_id = lm.id),0))::int s
+       from farmacia_lotes_medicamentos lm where id = $1`, [G1],
+  )).rows[0].s;
+  check("saldo do lote cai para 90 após a baixa", saldoG1 === 90, String(saldoG1));
+  check("lote não é excluído pela baixa", Boolean((await db.query(
+    "select id from farmacia_lotes_medicamentos where id = $1", [G1],
+  )).rows[0]));
+
+  // d) Baixa de lote vencido (motivo VENCIMENTO) — total
+  const rBaixaVencido = await chamar(tAdmin, "darBaixaEstoque", [
+    { loteId: G3, quantidade: 15, motivo: "VENCIMENTO", justificativa: "Lote vencido, retirado da dispensação" },
+  ]);
+  check("baixa total de lote vencido responde success", rBaixaVencido?.success === true,
+    JSON.stringify(rBaixaVencido).slice(0, 160));
+
+  // e) Outros motivos aceitos (PERDA_EXTRAVIO, RECOLHIMENTO, OUTROS)
+  for (const [motivo, qtd] of [["PERDA_EXTRAVIO", 1], ["RECOLHIMENTO", 1], ["OUTROS", 1]]) {
+    const r = await chamar(tAdmin, "darBaixaEstoque", [
+      { loteId: G1, quantidade: qtd, motivo, justificativa: `Baixa de teste — ${motivo}` },
+    ]);
+    check(`motivo ${motivo} é aceito na baixa`, r?.success === true, JSON.stringify(r).slice(0, 140));
+  }
+
+  // f) Saldo após as baixas: G1 87, G2 40, G3 0 → físico 127
+  const agrG2 = (await chamar(tAdmin, "getEstoqueAgrupado", [])).find(
+    (e) => Number(e.medicamentoId) === Number(medG),
+  );
+  check("saldo físico após baixas = 127", Number(agrG2?.qtdTotal) === 127, JSON.stringify(agrG2));
+  check("saldo disponível após baixas = 127 (vencido zerado)", Number(agrG2?.qtdDisponivel) === 127,
+    JSON.stringify(agrG2));
+
+  // g) Estoque mínimo: abaixo / igual / acima / zerado / sem mínimo
+  const rMin = await chamar(tAdmin, "configurarEstoqueMinimo", [medG, { estoqueMinimo: 200 }]);
+  check("configurarEstoqueMinimo responde success", rMin?.success === true, JSON.stringify(rMin).slice(0, 140));
+  const alertas1 = await chamar(tAdmin, "getAlertasEstoque", [30]);
+  const linha1 = (alertas1?.medicamentos || []).find((m) => Number(m.medicamentoId) === Number(medG));
+  check("mínimo 200 > disponível 127 → situação BAIXO", linha1?.situacao === "BAIXO", JSON.stringify(linha1));
+  check("mínimo 200: medicamento entra em medicamentosBaixo",
+    (alertas1?.medicamentosBaixoLista || []).some((m) => Number(m.medicamentoId) === Number(medG)));
+
+  await chamar(tAdmin, "configurarEstoqueMinimo", [medG, { estoqueMinimo: 127 }]);
+  const alertas2 = await chamar(tAdmin, "getAlertasEstoque", [30]);
+  const linha2 = (alertas2?.medicamentos || []).find((m) => Number(m.medicamentoId) === Number(medG));
+  check("disponível igual ao mínimo (127 = 127) → BAIXO", linha2?.situacao === "BAIXO", JSON.stringify(linha2));
+
+  await chamar(tAdmin, "configurarEstoqueMinimo", [medG, { estoqueMinimo: 126 }]);
+  const alertas3 = await chamar(tAdmin, "getAlertasEstoque", [30]);
+  const linha3 = (alertas3?.medicamentos || []).find((m) => Number(m.medicamentoId) === Number(medG));
+  check("disponível acima do mínimo (127 > 126) → OK", linha3?.situacao === "OK", JSON.stringify(linha3));
+
+  // mínimo removido (vazio) → sem limite
+  const rMinVazio = await chamar(tAdmin, "configurarEstoqueMinimo", [medG, { estoqueMinimo: null }]);
+  check("estoque mínimo pode ser removido (sem mínimo)", rMinVazio?.success === true,
+    JSON.stringify(rMinVazio).slice(0, 140));
+  const linha4 = ((await chamar(tAdmin, "getAlertasEstoque", [30]))?.medicamentos || [])
+    .find((m) => Number(m.medicamentoId) === Number(medG));
+  check("sem mínimo configurado o medicamento não fica BAIXO", linha4?.situacao === "OK" && linha4?.estoqueMinimo === null,
+    JSON.stringify(linha4));
+
+  // zerado: baixa total do restante de G1 e G2
+  await chamar(tAdmin, "darBaixaEstoque", [
+    { loteId: G1, quantidade: 87, motivo: "OUTROS", justificativa: "Baixa total do lote para o cenário de zerado" },
+  ]);
+  await chamar(tAdmin, "darBaixaEstoque", [
+    { loteId: G2, quantidade: 40, motivo: "VENCIMENTO", justificativa: "Baixa total do lote próximo do vencimento" },
+  ]);
+  const alertas4 = await chamar(tAdmin, "getAlertasEstoque", [30]);
+  const linha5 = (alertas4?.medicamentos || []).find((m) => Number(m.medicamentoId) === Number(medG));
+  check("saldo zerado → situação ZERADO (separado de BAIXO)", linha5?.situacao === "ZERADO", JSON.stringify(linha5));
+  check("zerado entra em medicamentosZerados",
+    (alertas4?.medicamentosZeradosLista || []).some((m) => Number(m.medicamentoId) === Number(medG)));
+
+  // h) Lotes zerados não geram alerta de vencimento
+  const lotesG = (alertas4?.lotes || []).filter((l) => Number(l.medicamentoId) === Number(medG));
+  check("lote zerado não aparece como vencido nem próximo",
+    lotesG.every((l) => l.saldoFisico === 0 && l.situacao === "SEM_SALDO"), JSON.stringify(lotesG));
+  check("nenhum lote zerado em lotesVencidosLista",
+    !(alertas4?.lotesVencidosLista || []).some((l) => Number(l.medicamentoId) === Number(medG)));
+  check("nenhum lote zerado em lotesProximosLista",
+    !(alertas4?.lotesProximosLista || []).some((l) => Number(l.medicamentoId) === Number(medG)));
+
+  // i) Limites do período de alerta: validade de hoje e no limite dos 30 dias
+  for (const [nome, qtd, validade] of [
+    [`${PREFIXO}LOTE-G4`, 5, dias(0)],
+    [`${PREFIXO}LOTE-G5`, 5, dias(30)],
+    [`${PREFIXO}LOTE-G6`, 5, dias(31)],
+  ]) {
+    await chamar(tAdmin, "createLoteMedicamento", [
+      { medicamentoId: medG, numeroLote: nome, fornecedor: "Fornecedor Teste", qtdInicial: qtd, valorUnitario: 2, dataEntrada, dataValidade: validade },
+    ]);
+  }
+  const alertas5 = await chamar(tAdmin, "getAlertasEstoque", [30]);
+  const sit = (nome) => (alertas5?.lotes || []).find((l) => l.numeroLote === nome)?.situacao;
+  check("validade na data atual → PROXIMO", sit(`${PREFIXO}LOTE-G4`) === "PROXIMO", sit(`${PREFIXO}LOTE-G4`));
+  check("validade no limite dos 30 dias → PROXIMO", sit(`${PREFIXO}LOTE-G5`) === "PROXIMO", sit(`${PREFIXO}LOTE-G5`));
+  check("validade em 31 dias → VALIDO", sit(`${PREFIXO}LOTE-G6`) === "VALIDO", sit(`${PREFIXO}LOTE-G6`));
+
+  // prazo configurável: 60 dias passa a classificar o lote de 31 dias como próximo
+  const alertas60 = await chamar(tAdmin, "getAlertasEstoque", [60]);
+  check("prazo de alerta configurável (60 dias) muda a classificação",
+    (alertas60?.lotes || []).find((l) => l.numeroLote === `${PREFIXO}LOTE-G6`)?.situacao === "PROXIMO",
+    JSON.stringify(alertas60?.lotes?.find((l) => l.numeroLote === `${PREFIXO}LOTE-G6`)));
+  check("indicador de vencidos é contagem de LOTES (não de medicamentos)",
+    typeof alertas5?.lotesVencidos === "number" && typeof alertas5?.medicamentosAlerta === "number");
+
+  // j) Permissões específicas no backend
+  const rOperBaixa = await chamar(tOperador, "darBaixaEstoque", [
+    { loteId: G1, quantidade: 1, motivo: "AVARIA", justificativa: "Teste de permissão do operador" },
+  ]);
+  check("OPERADOR sem baixa_estoque:gerenciar é recusado na baixa",
+    rOperBaixa?.success === false, JSON.stringify(rOperBaixa).slice(0, 140));
+  const rOperMin = await chamar(tOperador, "configurarEstoqueMinimo", [medG, { estoqueMinimo: 5 }]);
+  check("OPERADOR sem estoque_minimo:gerenciar é recusado no mínimo",
+    rOperMin?.success === false, JSON.stringify(rOperMin).slice(0, 140));
+  const rAudBaixa = await chamar(tAuditor, "darBaixaEstoque", [
+    { loteId: G1, quantidade: 1, motivo: "AVARIA", justificativa: "Teste de permissão do auditor" },
+  ]);
+  check("AUDITOR é recusado na baixa", rAudBaixa?.success === false);
+  const rSemModBaixa = await chamar(tSemModulo, "darBaixaEstoque", [
+    { loteId: G1, quantidade: 1, motivo: "AVARIA", justificativa: "Teste de permissão sem módulo" },
+  ]);
+  check("usuário sem vínculo no módulo é recusado na baixa", rSemModBaixa?.success === false);
+  const rLeituraAlertas = await chamar(tAuditor, "getAlertasEstoque", [30]);
+  check("AUDITOR consulta os alertas de estoque", Boolean(rLeituraAlertas?.lotes),
+    JSON.stringify(rLeituraAlertas).slice(0, 120));
+
+  // k) Isolamento entre lotes e entre medicamentos de concentrações diferentes
+  await chamar(tAdmin, "createMedicamento", [
+    { nome: `${PREFIXO}MED-GESTAO`, tipo: "Comprimido", dosagem: "75 mg", volumeFrascoMl: null },
+  ]);
+  const medG2 = (await db.query(
+    "select id from farmacia_medicamentos where nome = $1 and dosagem = '75 mg' limit 1", [`${PREFIXO}MED-GESTAO`],
+  )).rows[0].id;
+  await chamar(tAdmin, "createLoteMedicamento", [
+    { medicamentoId: medG2, numeroLote: `${PREFIXO}LOTE-H1`, fornecedor: "Fornecedor Teste", qtdInicial: 8, valorUnitario: 1, dataEntrada, dataValidade: dias(200) },
+  ]);
+  const H1 = (await db.query(
+    "select id from farmacia_lotes_medicamentos where numero_lote = $1", [`${PREFIXO}LOTE-H1`],
+  )).rows[0].id;
+  await chamar(tAdmin, "darBaixaEstoque", [
+    { loteId: H1, quantidade: 3, motivo: "AVARIA", justificativa: "Baixa isolada no medicamento de 75 mg" },
+  ]);
+  const saldoH1 = (await db.query(
+    `select (lm.qtd_inicial - coalesce((select sum(quantidade) from farmacia_baixas_estoque where lote_medicamento_id = lm.id),0))::int s
+       from farmacia_lotes_medicamentos lm where id = $1`, [H1],
+  )).rows[0].s;
+  check("baixa de um medicamento não afeta a concentração diferente", saldoH1 === 5, String(saldoH1));
+  const agrG3 = (await chamar(tAdmin, "getEstoqueAgrupado", [])).find(
+    (e) => Number(e.medicamentoId) === Number(medG),
+  );
+  check("baixa do medicamento de 75 mg não altera o saldo do de 25 mg",
+    Number(agrG3?.qtdTotal) === 15, JSON.stringify(agrG3));
+
+  // l) Baixa simultânea do mesmo lote não pode gerar saldo negativo
+  const [b1, b2] = await Promise.all([
+    chamar(tAdmin, "darBaixaEstoque", [
+      { loteId: H1, quantidade: 4, motivo: "AVARIA", justificativa: "Baixa simultânea A do mesmo lote" },
+    ]),
+    chamar(tAdmin, "darBaixaEstoque", [
+      { loteId: H1, quantidade: 4, motivo: "AVARIA", justificativa: "Baixa simultânea B do mesmo lote" },
+    ]),
+  ]);
+  const sucessosBaixa = [b1, b2].filter((r) => r?.success === true).length;
+  const saldoH1Final = (await db.query(
+    `select (lm.qtd_inicial - coalesce((select sum(quantidade) from farmacia_baixas_estoque where lote_medicamento_id = lm.id),0))::int s
+       from farmacia_lotes_medicamentos lm where id = $1`, [H1],
+  )).rows[0].s;
+  check("baixas simultâneas do mesmo lote: apenas uma consome o saldo", sucessosBaixa === 1,
+    `sucessos=${sucessosBaixa} ${JSON.stringify([b1, b2]).slice(0, 200)}`);
+  check("saldo do lote nunca fica negativo", saldoH1Final >= 0, String(saldoH1Final));
+
+  // m) Baixa simultânea com dispensação do mesmo lote (G4 vence hoje, 5 un.)
+  const G4 = (await db.query(
+    "select id from farmacia_lotes_medicamentos where numero_lote = $1", [`${PREFIXO}LOTE-G4`],
+  )).rows[0].id;
+  const [bxSim, dispSim] = await Promise.all([
+    chamar(tAdmin, "darBaixaEstoque", [
+      { loteId: G4, quantidade: 5, motivo: "AVARIA", justificativa: "Baixa simultânea com a dispensação" },
+    ]),
+    chamar(tOperador, "registrarDispensacao", [
+      { numeroPasta: PASTA, itens: [{ medicamentoId: medG, qtdEntregue: 5 }], observacao: "Concorrência baixa" },
+    ]),
+  ]);
+  const saldoG4 = (await db.query(
+    `select (lm.qtd_inicial
+             - coalesce((select sum(qtd_entregue) from farmacia_dispensacoes_medicamentos where lote_medicamento_id = lm.id),0)
+             - coalesce((select sum(quantidade) from farmacia_baixas_estoque where lote_medicamento_id = lm.id),0))::int s
+       from farmacia_lotes_medicamentos lm where id = $1`, [G4],
+  )).rows[0].s;
+  check("baixa e dispensação simultâneas não geram saldo negativo no lote", saldoG4 >= 0, String(saldoG4));
+  check("baixa e dispensação simultâneas não consomem o mesmo saldo",
+    [bxSim, dispSim].filter((r) => r?.success === true).length <= 1,
+    JSON.stringify([bxSim, dispSim]).slice(0, 200));
+
+  // n) Auditoria das novas operações
+  const audEstoque = (await db.query(
+    `select acao, entidade, descricao from audit_logs
+      where modulo = 'FARMACIA_JUDICIAL' and (acao in ('BAIXAR','CONFIGURAR'))
+      order by created_at desc limit 40`,
+  )).rows;
+  check("auditoria registra BAIXAR:BaixaEstoque",
+    audEstoque.some((r) => r.acao === "BAIXAR" && r.entidade === "BaixaEstoque"));
+  check("auditoria registra CONFIGURAR:EstoqueMinimo",
+    audEstoque.some((r) => r.acao === "CONFIGURAR" && r.entidade === "EstoqueMinimo"));
+  check("auditoria da baixa descreve saldo anterior → posterior",
+    audEstoque.some((r) => String(r.descricao || "").includes("→")), audEstoque[0]?.descricao);
+
+  // o) Auditoria/histórico da baixa preservados em farmacia_baixas_estoque
+  const histBaixas = (await db.query(
+    `select quantidade, motivo, saldo_anterior, saldo_posterior, responsavel
+       from farmacia_baixas_estoque where lote_medicamento_id = $1 order by id`, [G1],
+  )).rows;
+  check("histórico de baixas do lote preservado (5 registros em G1)", histBaixas.length === 5,
+    String(histBaixas.length));
+  check("histórico guarda motivo, saldos e responsável",
+    histBaixas.every((b) => b.motivo && b.responsavel && Number(b.saldo_anterior) >= Number(b.saldo_posterior)),
+    JSON.stringify(histBaixas[0]));
 
   // ── Limpeza final ───────────────────────────────────────────────────────
   console.log("\nLimpeza");

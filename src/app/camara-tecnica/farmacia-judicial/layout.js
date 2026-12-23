@@ -45,12 +45,29 @@ export default async function FarmaciaJudicialLayout({ children }) {
     "editar",
   );
 
+  // Baixa de estoque e configuração de estoque mínimo: permissões nominais
+  // próprias do catálogo (estoque). O backend revalida com as mesmas chaves.
+  const podeDarBaixa = await usuarioTemPermissao(
+    ctx.user,
+    MODULOS.FARMACIA,
+    "baixa_estoque",
+    "gerenciar",
+  );
+  const podeConfigurarMinimo = await usuarioTemPermissao(
+    ctx.user,
+    MODULOS.FARMACIA,
+    "estoque_minimo",
+    "gerenciar",
+  );
+
   return (
     <FarmaciaJudicialPermProvider
       podeGerenciarPessoas={podeGerenciarPessoas}
       podeExcluirProcesso={podeExcluirProcesso}
       podeEditarProcesso={podeEditarProcesso}
       podeImportarEstoque={podeImportarEstoque}
+      podeDarBaixa={podeDarBaixa}
+      podeConfigurarMinimo={podeConfigurarMinimo}
     >
       {children}
     </FarmaciaJudicialPermProvider>
