@@ -3,7 +3,6 @@
 import { useState, useMemo } from "react";
 import { Upload } from "lucide-react";
 import "@/components/cadastros/padraoCadastro.css";
-import ModalConfirmacaoExclusao from "@/app/regulacao/Modals/ModalConfirmacaoExclusao";
 import { useConfirm, useNotify } from "@/components/ConfirmDialog";
 import BotaoEditar from "@/components/BotaoEditar";
 import BotaoAcao from "@/components/BotaoAcao";
@@ -15,7 +14,6 @@ import AcoesSituacao from "@/components/cadastros/AcoesSituacao";
 import {
   createRegistro,
   updateRegistro,
-  deleteRegistro,
   alterarSituacaoServico,
   alterarSituacaoEspecialidade,
 } from "./servicosActions";
@@ -42,7 +40,6 @@ export default function CatalogoServicosJunta({
   const confirm = useConfirm();
   const notify = useNotify();
 
-  const [deleteConfig, setDeleteConfig] = useState(null);
   const [form, setForm] = useState(FORM_VAZIO);
   const [importarAberto, setImportarAberto] = useState(false);
   const [filterServicoId, setFilterServicoId] = useState("");
@@ -227,15 +224,6 @@ export default function CatalogoServicosJunta({
 
   return (
     <>
-      <ModalConfirmacaoExclusao
-        config={deleteConfig}
-        onConfirm={() => {
-          if (deleteConfig?.onConfirm) deleteConfig.onConfirm();
-          setDeleteConfig(null);
-        }}
-        onCancel={() => setDeleteConfig(null)}
-      />
-
       <div className="cadCadastro">
       <div className="cadCard">
         {/* AÇÃO PRINCIPAL — cadastro de um novo registro (barra à esquerda,
@@ -363,36 +351,6 @@ export default function CatalogoServicosJunta({
                 <button type="button" className="cadBtnGhost" onClick={resetForm}>
                   Cancelar
                 </button>
-                {form.isEditing && (
-                  <button
-                    type="button"
-                    className="cadBtnPerigo"
-                    onClick={() =>
-                      setDeleteConfig({
-                        tipo: form.linha?.especialidadeId ? "ESPECIALIDADE" : "SERVICO",
-                        nome: form.linha?.especialidadeId
-                          ? form.linha.nome
-                          : form.linha?.servicoNome,
-                        detalhe: form.linha?.especialidadeId
-                          ? `Serviço: ${form.linha.servicoNome}`
-                          : undefined,
-                        mensagemWarning: form.linha?.especialidadeId
-                          ? "Esta ação não pode ser desfeita."
-                          : "Excluir o serviço também remove as especialidades vinculadas. Esta ação não pode ser desfeita.",
-                        onConfirm: async () => {
-                          const res = await deleteRegistro(form.linha);
-                          if (res.success) {
-                            await notify({ tipo: "sucesso", title: "Registro removido", message: "Registro removido com sucesso!" });
-                            reloadData();
-                            resetForm();
-                          } else await notify({ tipo: "erro", title: "Erro", message: res.error });
-                        },
-                      })
-                    }
-                  >
-                    Excluir
-                  </button>
-                )}
                 <button type="submit" className="cadBtnPrimario">
                   {form.isEditing ? "Atualizar" : "Salvar"}
                 </button>

@@ -153,12 +153,10 @@ export async function updateRegistro(linha, data) {
           where: { id: Number(linha.especialidadeId) },
           data: { nome: especialidadeNome, servicoId },
         });
-      } else {
-        // Especialidade removida na edição: apaga o registro de especialidade.
-        await prisma.especialidade.delete({
-          where: { id: Number(linha.especialidadeId) },
-        });
       }
+      // Sem nome de especialidade, nada é apagado: a descontinuação é feita
+      // pela inativação (`alterarSituacaoEspecialidade`). Exclusão definitiva
+      // não existe na aplicação (JUN-1).
     } else if (especialidadeNome) {
       // Linha era só serviço e agora recebeu uma especialidade.
       await prisma.especialidade.create({
@@ -270,41 +268,9 @@ export async function alterarSituacaoEspecialidade(id, { ativo } = {}) {
   }
 }
 
-// Exclui uma linha. Especialidade -> apaga a especialidade.
-// Serviço sozinho -> apaga o serviço.
-export async function deleteRegistro(linha) {
-  try {
-    const user = await requirePermissao(MODULOS.JUNTA, "servicos", "excluir");
-
-    if (linha.especialidadeId) {
-      await prisma.especialidade.delete({
-        where: { id: Number(linha.especialidadeId) },
-      });
-    } else {
-      await prisma.servico.delete({ where: { id: Number(linha.servicoId) } });
-    }
-
-    await registrarAuditoria({
-      user,
-      acao: "EXCLUIR",
-      modulo: "JUNTA",
-      entidade: linha.especialidadeId ? "Especialidade" : "Servico",
-      entidadeId: String(linha.especialidadeId || linha.servicoId),
-      descricao: linha.especialidadeId
-        ? `Especialidade #${linha.especialidadeId} excluída`
-        : `Serviço #${linha.servicoId} excluído`,
-    });
-
-    revalidatePath("/junta-reguladora");
-    return { success: true };
-  } catch (error) {
-    console.error("Erro ao excluir registro:", error);
-    if (error.code === "P2003") {
-      return {
-        success: false,
-        error: "Não é possível excluir: há especialidades vinculadas a este serviço.",
-      };
-    }
-    return { success: false, error: error.message };
-  }
-}
+// ── EXCLUSÃO DEFINITIVA: REMOVIDA ────────────────────────────────────────
+// A descontinuação de serviços e especialidades é feita SOMENTE por
+// inativação (`alterarSituacaoServico` / `alterarSituacaoEspecialidade`).
+// A exclusão definitiva foi retirada da aplicação (JUN-1): as FKs de
+// `junta_atendimentos`, `junta_agendamentos`, `junta_paciente_servicos` e
+// `junta_especialidades` são ON DELETE CASCADE e apagariam histórico.
