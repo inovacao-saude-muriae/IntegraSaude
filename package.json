@@ -28,6 +28,7 @@
     "test:integracao:esporotricose": "node --env-file=.env.test scripts/testes/integracao/esporotricose.test.mjs",
     "test:integracao:regulacao": "node --env-file=.env.test scripts/testes/integracao/regulacao.test.mjs",
     "test:integracao:farmacia": "node --env-file=.env.test scripts/testes/integracao/farmacia.test.mjs",
+    "test:integracao:junta": "node --env-file=.env.test scripts/testes/integracao/junta.test.mjs",
     "migracao:teste": "node --env-file=.env.test scripts/migracao/migrar.mjs --ambiente=teste",
     "migracao:desenvolvimento": "node scripts/migracao/migrar.mjs --ambiente=desenvolvimento",
     "migracao:dev": "node scripts/migracao/migrar.mjs --ambiente=desenvolvimento",
