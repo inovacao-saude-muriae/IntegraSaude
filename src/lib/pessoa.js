@@ -8,6 +8,7 @@
 
 import { isCpfProvisorio, normalizarCpfChave } from "@/lib/cpf";
 import { normalizarSituacaoPessoa } from "@/lib/situacaoPessoa";
+import { validarCNS } from "@/lib/validations/cns";
 
 export const soDigitos = (valor) => (valor ? String(valor).replace(/\D/g, "") : "");
 
@@ -49,6 +50,21 @@ function paraData(valor) {
 }
 
 /**
+ * CNS da Pessoa: OPCIONAL e validado pelo validador único do sistema
+ * (`validarCNS`, em @/lib/validations/cns — aceita definitivo e provisório).
+ * Recusa o valor inválido em vez de recortá-lo: recortar poderia transformar
+ * uma entrada incorreta em um número válido. Vazio/ausente → null.
+ */
+function normalizarCns(valor) {
+  const texto = String(valor ?? "").replace(/\D/g, "");
+  if (!texto) return null;
+  if (!validarCNS(texto)) {
+    throw new Error("CNS inválido. Verifique os 15 dígitos informados.");
+  }
+  return texto;
+}
+
+/**
  * Valida e normaliza os dados de uma Pessoa vindos de um formulário.
  * Lança Error com mensagem amigável quando um campo obrigatório falta.
  * @returns objeto pronto para prisma.pessoa.create (inclui cpf).
@@ -86,7 +102,7 @@ export function normalizarPessoa(
     dataNascimento: paraData(data.dataNascimento) || null,
     nomeMae: texto(data.nomeMae, 150),
     telefone: soDigitos(data.telefone).slice(0, 20) || null,
-    cns: data.cns ? soDigitos(data.cns).slice(0, 15) : null,
+    cns: normalizarCns(data.cns),
   };
 
   // Situação cadastral (fonte única da Pessoa central). Só é gravada quando o
