@@ -66,7 +66,7 @@ Legenda: **C** = coberto por suíte automatizada com asserção; **P** = parcial
 | **Autenticação / sessão** | login, primeiro acesso, troca de senha, logout, revogação de sessão, usuário desativado, redefinição de senha, último administrador | `autenticacao-navegador` (27), `mfa` (50), `rateLimitPersistente` (14) | **C** |
 | **MFA / segundo fator** | cadastro, login em duas etapas, anti-replay, recuperação, disputa entre administradores | `lib-mfa` (28), `mfa` (50) | **C** |
 | **RBAC / permissões** | perfis, módulos, permissões, escopo por serviço (Junta), autorização de rotas | `lib-permissions` (11), blocos de autorização em `autenticacao-navegador` e `mfa` | **P** (regra pura coberta; autorização por módulo em telas/actions, não) |
-| **Pessoa Central** | cadastro, busca, duplicidade, inativação, situação cadastral | `pessoaTutor` (42) — criação/duplicidade/preservação | **P** (inativação e situação cadastral sem suíte) |
+| **Pessoa Central** | cadastro, busca, duplicidade, unificação EMPI, situação cadastral, exclusão, permissões, importação, auditoria | `pessoaCentral` (154 — 153 OK · 1 FALHA: PES-1), `pessoaTutor` (42) | **C** (falha aberta PES-1: CNS sem validação no backend; ver `docs/DEFEITOS_PESSOA_CENTRAL.md`) |
 | **CCZ — animais** | cadastro, edição, vínculo com tutor, exclusão e histórico | `animais` (96), `integridadeAnimais` (77) | **C** |
 | **CCZ — tutores** | cadastro, vínculo, exclusão bloqueada por animal | `pessoaTutor` (42) | **C** |
 | **CCZ — esporotricose** | caso, visitas, retornos, encerramento, reabertura, transações | `esporotricose` (181) | **C** |
