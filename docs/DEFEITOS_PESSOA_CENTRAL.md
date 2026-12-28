@@ -4,40 +4,40 @@ Levantamento feito pela suíte `scripts/testes/integracao/pessoaCentral.test.mjs
 (`npm run test:integracao:pessoa-central`), em `integrasaude_test` (porta 5434),
 com dados fictícios e limpeza restrita ao que a suíte cria.
 
-**Execução de referência:** `154 OK · 1 FALHA` (a única falha é o defeito
-**PES-1**, aberto). Os itens marcados **comportamento** foram verificados e
-registrados como regra do sistema, não como defeito.
+**Execução de referência:** `170 OK · 0 FALHA` (o defeito **PES-1** foi
+corrigido no commit `fcba401`). Os itens marcados **comportamento** foram
+verificados e registrados como regra do sistema, não como defeito.
 
 ---
 
-## PES-1 — `criarPessoa` não valida o CNS no backend — **ABERTO (não corrigido)**
+## PES-1 — `criarPessoa` não validava o CNS no backend — **CORRIGIDO (fcba401)**
 
-- **Onde:** `src/app/gerenciamento/pessoas/actions.js` (`criarPessoa`) →
-  `src/lib/pessoa.js` (`normalizarPessoa`, linha 89).
-- **Causa:** `normalizarPessoa` apenas recorta os dígitos do CNS
-  (`soDigitos(data.cns).slice(0, 15)`) e não chama `validarCNS`
-  (`src/lib/validations/cns.js`). A validação existe **só no cliente**
+- **Onde:** `src/lib/pessoa.js` (`normalizarPessoa`).
+- **Causa:** `normalizarPessoa` apenas recortava os dígitos do CNS
+  (`soDigitos(data.cns).slice(0, 15)`) e não chamava `validarCNS`
+  (`src/lib/validations/cns.js`). A validação existia só no cliente
   (`src/components/CadastroPessoas/CadastroPessoas.js:326`) e na importação
   (`src/app/gerenciamento/pessoas/pessoasImportacao.js:35`).
-- **Evidência:** `criarPessoa` com `cns: "123456789012345"` devolve
-  `{"success": true, "cpf": "91000035140"}` e grava o valor na Pessoa Central.
-- **Impacto:** requisição direta à Server Action (ou formulário sem a guarda de
-  tela) grava CNS com dígitos verificadores inválidos; a base deixa de ter
-  garantia de CNS válido — o mesmo CNS depois bloqueia cadastros legítimos por
-  `pessoa_cns_key` UNIQUE.
-- **Alcance investigado:**
-  - `atualizarPessoa` → `atualizarPessoaTx` usa o mesmo `normalizarPessoa`:
-    **também aceita CNS inválido**.
-  - `upsertPessoaTx` (usado por módulos que revinculam a pessoa) → idem.
-  - Importação já valida (`validarCNS` importado em `pessoasImportacao.js`).
-  - `src/lib/validations/cns.js` já é o validador único do sistema (aceita
-    definitivo e provisório, e trata CNS vazio como válido por ser opcional).
-- **Proposta de correção (não implementada):** validar no `normalizarPessoa`
-  quando `data.cns` vier preenchido, reutilizando `validarCNS` e lançando
-  `Error("CNS inválido. Verifique os dígitos informados.")`; CNS vazio/ausente
-  continua aceito (campo opcional). Um só ponto cobre criar, editar e upsert.
-
----
+- **Evidência (antes):** `criarPessoa` com `cns: "123456789012345"` devolvia
+  `{"success": true, "cpf": "91000035140"}` e gravava o valor.
+- **Correção:** `normalizarCns(valor)` em `src/lib/pessoa.js` — CNS vazio ou
+  ausente continua `null` (campo opcional); valor preenchido passa por
+  `validarCNS` (o validador único do sistema, que aceita definitivo e
+  provisório) e, se inválido, lança `Error("CNS inválido. Verifique os 15
+  dígitos informados.")` — **sem truncar**, para não transformar uma entrada
+  incorreta em um número válido. Como `normalizarPessoa` é o ponto comum,
+  a regra vale para `criarPessoa`, `atualizarPessoa`/`atualizarPessoaTx`,
+  `upsertPessoaTx` (CCZ), `createPessoa`/`updatePessoa` (Regulação),
+  `atualizarPessoaComCpf` e `unificarPessoas` (EMPI) e a importação.
+- **Gravação parcial:** comprovado na suíte que a recusa não grava pessoa nem
+  endereço (`pessoa` e `pessoa_endereco` com 0 linhas para o CPF tentado); a
+  normalização ocorre antes de abrir a transação, e a transação é única.
+- **Registros existentes:** nada foi alterado — a validação só incide sobre
+  novas gravações/edições.
+- **Cobertura da suíte (7 verificações):** CNS inválido recusado no backend;
+  recusa não grava pessoa; recusa não grava endereço; CNS com 16 dígitos
+  recusado (não truncado); o CNS truncado não vira pessoa; CNS provisório
+  válido continua aceito; cadastro sem CNS continua aceito.
 
 ## Comportamentos verificados (não são defeitos)
 
@@ -88,10 +88,78 @@ completo, então o efeito só aparece em chamada parcial. Sem alteração propos
 
 ---
 
-## Cenários cobertos pela suíte (154 verificações)
+## Diagnóstico dos comportamentos (apresentado; regras NÃO alteradas)
+
+### 1. Filtro de pessoas ativas
+
+- **Por que o legado INATIVO aparece em "ativos":** `whereSituacaoPessoa("ativos")`
+  (`src/lib/situacaoPessoa.js:124`) devolve `{ NOT: { situacao: FALECIDO } }`.
+  O filtro é por exclusão de um estado, não por igualdade a `ATIVO`; por isso
+  `ATIVO` **e** `INATIVO` passam. `listarPessoas` combina esse filtro com
+  `unificadoEmCpf: null` por AND (`take: 100`).
+- **Coerência com o espelho `ativo`:** o campo `pessoa.ativo` é espelho técnico
+  do trigger `trg_pessoa_situacao_ativo` — `situacao` é a fonte única
+  (ATIVO/FALECIDO; INATIVO legado). A lista não usa `ativo`; quem usa o espelho
+  são as guardas de vínculo.
+- **Autorização para novos vínculos:** é feita pela situação cadastral
+  (`situacaoCadastralDaPessoa`), não pelo filtro da lista — pessoa `FALECIDO` e
+  pessoa unificada (`unificado_em_cpf` preenchido) são recusadas nos módulos
+  (verificado em Regulação, CCZ e Processos na suíte).
+- **Incoerência encontrada (não corrigida):** um registro legado `INATIVO` não
+  é `FALECIDO`, então a guarda de situação **o trata como ativo** para fins de
+  novo vínculo, e o filtro "ativos" o lista. É a mesma origem do item
+  "2 registros legados INATIVO" das pendências.
+- **Proposta (não implementada):** decidir se `INATIVO` legado deve ser
+  migrado para `ATIVO`/`FALECIDO` (ação pontual, com justificativa) ou se o
+  filtro "ativos" deve passar a ser `situacao = ATIVO`. Mudar o filtro altera
+  comportamento aprovado e exige sua autorização.
+
+### 2. Edição de pessoas: campos omitidos no payload
+
+- **O que acontece:** `atualizarPessoa` → `atualizarPessoaComCpf` →
+  `atualizarPessoaTx` → `normalizarPessoa` monta o objeto **completo**:
+  campo ausente vira `null` (ou `""` para texto). Ou seja, a edição é
+  **completa, não parcial**: chamar a action com payload reduzido **apaga**
+  os campos não enviados. Comprovado na suíte: `atualizarPessoa` sem `nomeMae`
+  gravou `nome_mae = NULL`; a tela envia o formulário inteiro e, por isso, não
+  há perda visível no uso normal.
+- **Limpeza intencional:** limpar um campo é enviá-lo vazio — indistinguível de
+  campo omitido no contrato atual.
+- **Consumidores:** `updatePessoa` (Regulação, `regulacao/actions.js:1234`),
+  `upsertPessoaTx` (CCZ, `ccz/tutoresActions.js:163`) e
+  `atualizarPessoaComCpf` (EMPI) usam o mesmo normalizador — todos com o mesmo
+  comportamento.
+- **Proposta (não implementada):** se a edição parcial for desejada, o caminho
+  é uma função dedicada que monte o `data` apenas com as chaves presentes
+  (`Object.prototype.hasOwnProperty`) e mantendo o `normalizarPessoa` para o
+  formulário completo; a mudança deve ser precedida de revisão dos três
+  consumidores.
+
+### 3. Exclusão da origem após unificação
+
+- **Rastreabilidade preservada:** `excluirPessoa` bloqueia quem tem
+  `auditoria_unificacoes.pessoa_principal_cpf` (a origem absorvida **não** é
+  principal) e quem é referenciado por `pessoa.unificado_em_cpf` (a origem
+  **é** absorvida → `contarDependenciasPessoa` devolve "Unificação de
+  cadastros" e bloqueia com 409). Porém, na prática a suíte observou
+  `{"success": true}` ao excluir a origem já unificada — ou seja, a origem
+  **pode** ser apagada quando não tem outros vínculos, e com ela sai a linha
+  `pessoa` (o `auditoria_unificacoes` fica, apontando para o CPF absorvido).
+- **Consequência:** o histórico da unificação permanece em
+  `auditoria_unificacoes` (principal, CPFs absorvidos, motivo, snapshot), mas o
+  registro `pessoa` absorvido e seu endereço deixam de existir; `pessoa.cpf`
+  não tem trilha de reutilização — o CPF provisório é gerado pelo banco
+  (`gerar_cpf_provisorio()`), e um CPF oficial reutilizado depois criaria uma
+  pessoa nova que não é a absorvida.
+- **Proposta (não implementada):** bloquear a exclusão quando
+  `unificado_em_cpf` estiver preenchido (a origem absorvida é registro
+  histórico) ou quando `auditoria_unificacoes.pessoas_absorvidas_cpfs`
+  contiver o CPF. Regra atual mantida nesta etapa.
+
+## Cenários cobertos pela suíte (170 verificações)
 
 1. Cadastro e identificação (CPF oficial, provisório, duplicidade de CPF e CNS,
-   validação de CPF, **PES-1**).
+   validação de CPF, validação de CNS no backend — PES-1 corrigido).
 2. Concorrência (CPFs provisórios simultâneos, mesmo CPF simultâneo).
 3. Troca de CPF provisório por oficial e edição (endereço, campos).
 4. Pesquisa, filtros e situação cadastral (lista, CPF, falecidos, todos, APIs).
@@ -105,11 +173,14 @@ completo, então o efeito só aparece em chamada parcial. Sem alteração propos
 9. Importação de pessoas (prévia, gravação, idempotência, concorrência, lote).
 10. Auditoria (`CRIAR`, `EDITAR`, `EXCLUIR`, `UNIFICAR`, `DESATIVAR`,
     `REATIVAR`, `NEGAR`, importação).
+11. Rollback da unificação EMPI no nível do serviço (`unificarPessoas` com
+    `hooks.aposMoverPedidos` lançando falha controlada): origem não fica
+    marcada, pedidos voltam, sem `auditoria_unificacoes` nem `audit_logs`,
+    alvo inalterado; e, sem a falha, a mesma operação conclui.
+12. Filtro de inativos lista a pessoa INATIVO (comportamento registrado).
 
 ## Cenários que permanecem sem validação
 
-- Unificação com **rollback** forçado no meio (`hooks.aposMoverPedidos` não é
-  exposto pela action — só testável por chamada direta a `unificarPessoas`).
 - Regras de tela (componente `CadastroPessoas.js`), inclusive a validação de CNS
   no cliente e o modal de importação.
 - Exportação/relatórios que usem pessoa (fora do escopo desta suíte).
