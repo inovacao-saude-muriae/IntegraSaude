@@ -107,9 +107,19 @@ function inteiroPositivo(valor) {
 //   • em EDIÇÃO, o item já gravado no processo continua aceito mesmo que tenha
 //     sido inativado depois (preserva o histórico), mas não pode ser trocado
 //     por outro inativo.
-async function resolverCatalogos(especialidadeId, procedimentoId, { edicao = false } = {}) {
+async function resolverCatalogos(
+  especialidadeId,
+  procedimentoId,
+  { edicao = false, processoAtual = null } = {},
+) {
   let especialidade = null;
   let procedimento = null;
+
+  // A exceção do modo de edição vale SOMENTE para o item já vinculado ao
+  // processo — conferido nos registros persistidos (`processoAtual`), nunca
+  // no que o frontend enviou.
+  const especialidadeDoProcesso = edicao ? processoAtual?.especialidadeId ?? null : null;
+  const procedimentoDoProcesso = edicao ? processoAtual?.procedimentoId ?? null : null;
 
   if (especialidadeId) {
     especialidade = await prisma.processoEspecialidade.findUnique({
@@ -117,7 +127,7 @@ async function resolverCatalogos(especialidadeId, procedimentoId, { edicao = fal
       select: { id: true, nome: true, ativo: true },
     });
     if (!especialidade) throw falha("Especialidade não encontrada no catálogo de Processos.");
-    if (!especialidade.ativo) {
+    if (!especialidade.ativo && especialidade.id !== especialidadeDoProcesso) {
       throw falha("Especialidade inativa. Selecione outra para novos cadastros.");
     }
   }
@@ -128,7 +138,7 @@ async function resolverCatalogos(especialidadeId, procedimentoId, { edicao = fal
       select: { id: true, nome: true, ativo: true },
     });
     if (!procedimento) throw falha("Procedimento não encontrado no catálogo de Processos.");
-    if (!procedimento.ativo) {
+    if (!procedimento.ativo && procedimento.id !== procedimentoDoProcesso) {
       throw falha("Procedimento inativo. Selecione outro para novos cadastros.");
     }
     if (!especialidade) {
@@ -164,7 +174,6 @@ async function exigirPessoa(cpfBruto, { permitirIndisponivel = false } = {}) {
       nomeCompleto: true,
       situacao: true,
       unificadoEmCpf: true,
-      numeroPasta: true,
     },
   });
   if (!pessoa) throw falha("Paciente não encontrado no cadastro único.");
@@ -581,9 +590,13 @@ export async function editarProcesso(id, dados) {
     // Pasta do módulo: a mesma pessoa mantém a pasta; o número nunca troca.
     const pastaDoProcesso = await resolverPasta(prisma, dados?.numeroPasta, pessoa);
     const numeroPasta = pastaDoProcesso.numero;
+    // Modo de edição: o item já gravado neste processo continua aceito mesmo
+    // inativado depois (preserva o histórico); a exceção é conferida contra o
+    // registro persistido (`atual`), não contra os dados enviados.
     const { especialidade, procedimento } = await resolverCatalogos(
       inteiroPositivo(dados?.especialidadeId),
       inteiroPositivo(dados?.procedimentoId),
+      { edicao: true, processoAtual: atual },
     );
 
     if (numeroProcesso !== atual.numeroProcesso) {

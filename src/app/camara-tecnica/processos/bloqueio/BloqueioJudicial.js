@@ -34,6 +34,7 @@ import {
   excluirBloqueio,
   listarBloqueios,
 } from "../actions";
+import BotaoEditar from "@/components/BotaoEditar";
 import BarraAcoesCadastro from "@/components/cadastros/BarraAcoesCadastro";
 import styles from "../page.module.css";
 import consultaStyles from "../ConsultarProcessosJudiciais.module.css";
@@ -108,6 +109,7 @@ export default function BloqueioJudicial({
   // Edição inline de um bloqueio da tabela.
   const [editando, setEditando] = useState(null);
   const [salvandoEdicao, setSalvandoEdicao] = useState(false);
+  const [excluindoId, setExcluindoId] = useState(null);
 
   // Consulta no backend: os filtros combinam entre si (AND) e a paginação é
   // feita lá (100 por página). Filtrar sem filtro devolve TODOS os bloqueios.
@@ -306,9 +308,12 @@ export default function BloqueioJudicial({
     });
     if (!ok) return;
     setErro("");
+    setExcluindoId(b.id);
     const res = await excluirBloqueio(b.id, { confirmado: true });
+    setExcluindoId(null);
     if (!res.success) return setErro(res.error);
-    setAviso(`Bloqueio de ${b.processo?.numeroProcesso || ""} excluído.`);
+    setDetalhe(null);
+    setAviso(`Bloqueio do processo ${b.processo?.numeroProcesso || ""} excluído.`);
     if (consultou) await consultar(filtros);
   }
 
@@ -742,12 +747,13 @@ export default function BloqueioJudicial({
                           <th>Nome do Paciente</th>
                           <th>Número do Processo</th>
                           <th>Data do Bloqueio</th>
+                          <th className={consultaStyles.colAcoes}>Ações</th>
                         </tr>
                       </thead>
                       <tbody>
                         {bloqueios.length === 0 && (
                           <tr>
-                            <td colSpan={4} className={consultaStyles.tabelaVazia}>
+                            <td colSpan={5} className={consultaStyles.tabelaVazia}>
                               Nenhum registro encontrado
                             </td>
                           </tr>
@@ -767,6 +773,34 @@ export default function BloqueioJudicial({
                             <td>{b.processo?.pacienteNome || "—"}</td>
                             <td>{b.processo?.numeroProcesso || "—"}</td>
                             <td>{dataBR(b.dataBloqueio)}</td>
+                            <td
+                              className={consultaStyles.celulaAcoes}
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <div className={consultaStyles.acoesLinha}>
+                                {podeEditar && (
+                                  <BotaoEditar
+                                    onClick={() => abrirEdicao(b)}
+                                    title="Editar bloqueio"
+                                    aria-label={`Editar bloqueio do processo ${b.processo?.numeroProcesso || ""}`}
+                                  >
+                                    Editar
+                                  </BotaoEditar>
+                                )}
+                                {podeExcluir && (
+                                  <button
+                                    type="button"
+                                    className={consultaStyles.btnPerigo}
+                                    onClick={() => remover(b)}
+                                    disabled={excluindoId === b.id}
+                                    title="Excluir bloqueio"
+                                    aria-label={`Excluir bloqueio do processo ${b.processo?.numeroProcesso || ""}`}
+                                  >
+                                    {excluindoId === b.id ? "Excluindo…" : "Excluir"}
+                                  </button>
+                                )}
+                              </div>
+                            </td>
                           </tr>
                         ))}
                       </tbody>
@@ -946,7 +980,6 @@ export default function BloqueioJudicial({
               </div>
             </div>
 
-            {/* Somente visualização: nenhum botão de edição ou exclusão. */}
             <div className={consultaStyles.acoesDetalhe}>
               <button
                 type="button"
@@ -955,6 +988,29 @@ export default function BloqueioJudicial({
               >
                 Fechar
               </button>
+              {podeEditar && (
+                <button
+                  type="button"
+                  className={consultaStyles.btnEditar}
+                  onClick={() => {
+                    const b = detalhe;
+                    setDetalhe(null);
+                    abrirEdicao(b);
+                  }}
+                >
+                  ✎ Editar
+                </button>
+              )}
+              {podeExcluir && (
+                <button
+                  type="button"
+                  className={consultaStyles.btnPerigo}
+                  onClick={() => remover(detalhe)}
+                  disabled={excluindoId === detalhe.id}
+                >
+                  {excluindoId === detalhe.id ? "Excluindo…" : "Excluir"}
+                </button>
+              )}
             </div>
           </div>
         </div>

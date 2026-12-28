@@ -475,6 +475,11 @@ export async function createMedicamento(data) {
   try {
     const user = await requireAdminModulo(MODULOS.FARMACIA);
 
+    // Nome e tipo são obrigatórios (mesma regra de updateMedicamento).
+    if (!normalizarNomeCaixaAlta(data?.nome) || !String(data?.tipo ?? "").trim()) {
+      throw new Error("Informe o nome e o tipo do medicamento.");
+    }
+
     const volumeFrascoMl = resolverVolumeFrasco(data.tipo, data.volumeFrascoMl);
 
     if (await verificarMedicamentoDuplicado(data.nome, data.dosagem)) {
