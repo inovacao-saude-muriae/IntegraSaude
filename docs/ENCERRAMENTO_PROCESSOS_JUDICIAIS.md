@@ -122,7 +122,9 @@ Mantidas na matriz `docs/COBERTURA_DE_TESTES.md` (classificação **P** parcial,
 **N** não testado):
 
 - **Processos Judiciais:** importação do catálogo (`ImportarCatalogoModal`) e
-  dashboard gerencial (só o indicador de bloqueios foi exercitado, por delta).
+  dashboard gerencial (só os indicadores de bloqueio — valor total, total de
+  bloqueios e processos com bloqueio — foram exercitados, por delta; os
+  demais painéis e filtros seguem sem cobertura).
 - **Farmácia Judicial:** relatórios, dashboard gerencial e importações.
 - **Regulação:** importações (pedidos, financeiro, procedimentos), planejamento
   por cidade e dashboard gerencial.
