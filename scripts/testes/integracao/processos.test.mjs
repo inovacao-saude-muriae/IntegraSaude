@@ -136,6 +136,12 @@ const chamarCatalogo = (token, nome, args) =>
     rota: "/camara-tecnica/processos/especialidades",
   });
 
+const chamarDashboard = (token, nome, args) =>
+  chamar(token, nome, args, {
+    arquivo: "processos/dashboard/actions",
+    rota: "/camara-tecnica/processos/dashboard",
+  });
+
 async function main() {
   console.log(`\nAlvo: ${alvo}`);
   console.log(`Container: ${container.imagem} · ${container.mapeamento.join(", ")}\n`);
@@ -653,6 +659,14 @@ async function main() {
     (await db.query("select count(*)::int n from processos_bloqueios where id = $1", [bloqueioId])).rows[0].n === 1);
 
   // Exclusão autorizada (ADMIN tem processo_judicial:excluir).
+  // O indicador do dashboard é a MESMA soma (SUM(b.valor) sobre
+  // processos_bloqueios): medido antes e depois, tem de cair exatamente o
+  // valor excluído.
+  const dashAntes = await chamarDashboard(tAdmin, "obterDashboardProcessos", [{}]);
+  check("dashboard de Processos: indicador de bloqueios é consultável",
+    dashAntes?.success === true && dashAntes?.indicadores?.valorTotalBloqueios !== undefined,
+    JSON.stringify(dashAntes?.indicadores || {}).slice(0, 160));
+
   const antesExclusao = (await db.query(
     "select id, processo_id, valor, observacao from processos_bloqueios where id = $1",
     [bloqueioId],
@@ -699,6 +713,18 @@ async function main() {
           and entidade_id = $1 and user_cpf = $2`,
       [String(bloqueioId), ADMIN],
     )).rows[0].n === 1);
+
+  const dashDepois = await chamarDashboard(tAdmin, "obterDashboardProcessos", [{}]);
+  const quedaDash =
+    Number(dashAntes.indicadores.valorTotalBloqueios) -
+    Number(dashDepois?.indicadores?.valorTotalBloqueios ?? dashAntes.indicadores.valorTotalBloqueios);
+  check("dashboard: valor total dos bloqueios cai exatamente o valor excluído",
+    Math.abs(quedaDash - Number(antesExclusao.valor)) < 0.005,
+    `antes=${dashAntes.indicadores.valorTotalBloqueios} depois=${dashDepois?.indicadores?.valorTotalBloqueios} valor=${antesExclusao.valor}`);
+  check("dashboard: total de bloqueios cai 1 e processos com bloqueio saem da contagem",
+    Number(dashDepois?.indicadores?.totalBloqueios) === Number(dashAntes.indicadores.totalBloqueios) - 1 &&
+      Number(dashDepois?.indicadores?.processosComBloqueio) === Number(dashAntes.indicadores.processosComBloqueio) - 1,
+    JSON.stringify({ antes: dashAntes.indicadores.totalBloqueios, depois: dashDepois?.indicadores?.totalBloqueios }));
 
   // O indicador de valor total dos bloqueios reflete a exclusão (soma no banco).
   const rListaApos = await chamar(tAdmin, "listarBloqueios", [{ processoId: proc1 }]);
