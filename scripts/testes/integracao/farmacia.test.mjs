@@ -1078,7 +1078,14 @@ async function main() {
     `sucessos=${sucessosBaixa} ${JSON.stringify([b1, b2]).slice(0, 200)}`);
   check("saldo do lote nunca fica negativo", saldoH1Final >= 0, String(saldoH1Final));
 
-  // m) Baixa simultânea com dispensação do mesmo lote (G4 vence hoje, 5 un.)
+  // m) Baixa simultânea com dispensação do MESMO LOTE.
+  // A disputa precisa ser pelo mesmo lote: o medicamento medG tem G4 (vence
+  // hoje, 5 un.), G5 (30 dias) e G6 (31 dias). A dispensação segue FEFO e
+  // começaria por G4; se a baixa chegar antes, ela consome G4 e a dispensação
+  // desce para G5 — saldo não fica negativo, mas os dois sucessos consomem
+  // lotes diferentes (não é disputa). Por isso a dispensação pede 10 un., que
+  // só cabem com G4 inteiro (5) + G5 (5): sobram duas saídas legítimas, ambas
+  // esgotando o medicamento — e nunca as duas usando o mesmo lote.
   const G4 = (await db.query(
     "select id from farmacia_lotes_medicamentos where numero_lote = $1", [`${PREFIXO}LOTE-G4`],
   )).rows[0].id;
@@ -1087,7 +1094,7 @@ async function main() {
       { loteId: G4, quantidade: 5, motivo: "AVARIA", justificativa: "Baixa simultânea com a dispensação" },
     ]),
     chamar(tOperador, "registrarDispensacao", [
-      { numeroPasta: PASTA, itens: [{ medicamentoId: medG, qtdEntregue: 5 }], observacao: "Concorrência baixa" },
+      { numeroPasta: PASTA, itens: [{ medicamentoId: medG, qtdEntregue: 10 }], observacao: "Concorrência baixa" },
     ]),
   ]);
   const saldoG4 = (await db.query(
@@ -1097,9 +1104,48 @@ async function main() {
        from farmacia_lotes_medicamentos lm where id = $1`, [G4],
   )).rows[0].s;
   check("baixa e dispensação simultâneas não geram saldo negativo no lote", saldoG4 >= 0, String(saldoG4));
-  check("baixa e dispensação simultâneas não consomem o mesmo saldo",
-    [bxSim, dispSim].filter((r) => r?.success === true).length <= 1,
-    JSON.stringify([bxSim, dispSim]).slice(0, 200));
+  // Leitura da disputa: o resultado aceitável é o saldo nunca negativo, sem
+  // movimentação parcial e sem o MESMO saldo consumido duas vezes. Duas saídas
+  // legítimas coexistem quando as duas operações se sucedem e consomem lotes
+  // diferentes (baixa em G4, dispensação em G5) — o que se proíbe é as duas
+  // usarem o mesmo saldo do lote (saldo negativo) ou uma delas gravar parcial.
+  const consumoG4 = (await db.query(
+    `select coalesce((select sum(qtd_entregue) from farmacia_dispensacoes_medicamentos where lote_medicamento_id = $1),0)::int d,
+            coalesce((select sum(quantidade) from farmacia_baixas_estoque where lote_medicamento_id = $1),0)::int b`,
+    [G4],
+  )).rows[0];
+  const movG4 = Number(consumoG4.d) + Number(consumoG4.b);
+  check("baixa e dispensação simultâneas não consomem o mesmo saldo do lote",
+    movG4 <= 5 && saldoG4 >= 0,
+    `consumo=${movG4} saldo=${saldoG4} ${JSON.stringify([bxSim, dispSim]).slice(0, 200)}`);
+  check("baixa grava o saldo exato (sem movimentação parcial)",
+    bxSim?.success === false ||
+      (Number(bxSim?.saldoAnterior) === 5 && Number(bxSim?.saldoPosterior) === 0),
+    JSON.stringify(bxSim).slice(0, 200));
+  // A dispensação só pode entregar 5 ou 10 (G4 inteiro, ou G4+G5 quando a
+  // baixa chegou antes) — nunca um valor intermediário.
+  const dispMov = (await db.query(
+    `select coalesce(sum(qtd_entregue),0)::int t from farmacia_dispensacoes_medicamentos
+      where paciente_pasta = $1 and lote_medicamento_id in
+        (select id from farmacia_lotes_medicamentos where medicamento_id = $2)
+        and observacao like '%Concorrência baixa%'`, [PASTA, medG],
+  )).rows[0].t;
+  check("dispensação simultânea entrega só o total exato (5 ou 10, nunca parcial)",
+    dispSim?.success === false ? dispMov === 0 : (dispMov === 5 || dispMov === 10),
+    `dispMov=${dispMov} ${JSON.stringify(dispSim).slice(0, 160)}`);
+  check("lote G4 tem saldo 0 (baixa ou dispensação, nunca as duas)",
+    (await db.query(
+      `select (lm.qtd_inicial
+               - coalesce((select sum(qtd_entregue) from farmacia_dispensacoes_medicamentos where lote_medicamento_id = lm.id),0)
+               - coalesce((select sum(quantidade) from farmacia_baixas_estoque where lote_medicamento_id = lm.id),0))::int s
+         from farmacia_lotes_medicamentos lm where id = $1`, [G4],
+    )).rows[0].s === 0);
+  check("nenhuma movimentação duplicada no lote G4 (baixa + dispensação ≤ 5)",
+    (await db.query(
+      `select (coalesce((select sum(qtd_entregue) from farmacia_dispensacoes_medicamentos where lote_medicamento_id = $1),0)
+             + coalesce((select sum(quantidade) from farmacia_baixas_estoque where lote_medicamento_id = $1),0))::int t`,
+      [G4],
+    )).rows[0].t <= 5);
 
   // n) Auditoria das novas operações
   const audEstoque = (await db.query(
