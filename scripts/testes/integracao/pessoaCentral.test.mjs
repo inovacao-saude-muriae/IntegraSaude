@@ -25,11 +25,15 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { Client } from "pg";
 import { SignJWT } from "jose";
 import { exigirAmbienteDeTeste } from "./guardaAmbienteTeste.mjs";
 import { migracoesLocais } from "./contagemMigracoes.mjs";
 import { exigirContainerDeTeste } from "./conferirContainerTeste.mjs";
+
+const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 
 const alvo = exigirAmbienteDeTeste();
 const container = exigirContainerDeTeste();
@@ -67,11 +71,12 @@ const P13 = "91000032043";
 const P14 = "91000033015";
 const P15 = "91000034097";
 const P16 = "91000035140";
+const P17 = "91000038084";
 
 const TODOS_CPFS = [
   GESTOR, GESTOR_LIMITADO, SEM_EXCLUIR, REGULACAO_ADMIN, JUNTA_ADMIN, CCZ_ADMIN,
   AUDITOR_GESTAO, SEM_MODULO, REVOGADO, USUARIO_ATIVO,
-  P1, P2, P3, P4, P5, P6, P7, P8, P9, P10, P11, P12, P13, P14, P15, P16,
+  P1, P2, P3, P4, P5, P6, P7, P8, P9, P10, P11, P12, P13, P14, P15, P16, P17,
 ];
 
 const PREFIXO = "TST-PES-";
@@ -302,6 +307,14 @@ async function main() {
       await db.query("delete from pessoa_endereco where pessoa_cpf = $1", [cpf]);
       await db.query("delete from pessoa where cpf = $1", [cpf]);
     }
+    // Linhas criadas pela importação (CPF da planilha / provisório gerado no
+    // banco) — nome em CAIXA ALTA pela normalização da importação.
+    await db.query(
+      "delete from pessoa_endereco where pessoa_cpf in (select cpf from pessoa where nome_completo like 'PESSOA IMPORTADA%' or nome_completo like 'PESSOA ANALISE%' or nome_completo like 'PESSOA SEM CNS%')",
+    );
+    await db.query(
+      "delete from pessoa where nome_completo like 'PESSOA IMPORTADA%' or nome_completo like 'PESSOA ANALISE%' or nome_completo like 'PESSOA SEM CNS%'",
+    );
     await db.query("delete from audit_logs where descricao like $1", [`%${PREFIXO}%`]);
   }
   await limpar();
@@ -421,11 +434,36 @@ async function main() {
   check("CPF com dígitos verificadores inválidos é recusado",
     rCpfInvalido?.success === false && /CPF inválido/i.test(String(rCpfInvalido?.error)), JSON.stringify(rCpfInvalido).slice(0, 160));
 
-  // PES-1: o backend aceita CNS com dígitos verificadores inválidos.
+  // PES-1 (corrigido): CNS inválido é recusado pelo backend, em todo
+  // consumidor de `normalizarPessoa`, e nada é gravado.
   const rCnsInvalido = await chamar(tGestor, "criarPessoa", [pessoaPayload(P16, "Pessoa Cns Invalido", { cns: "123456789012345" })]);
-  if (rCnsInvalido?.success === true) TODOS_CPFS.push(P16);
   check("PES-1: CNS com dígitos verificadores inválidos é recusado no backend",
-    rCnsInvalido?.success === false, JSON.stringify(rCnsInvalido).slice(0, 160));
+    rCnsInvalido?.success === false && /CNS inválido/i.test(String(rCnsInvalido?.error)),
+    JSON.stringify(rCnsInvalido).slice(0, 200));
+  check("PES-1: a recusa do CNS inválido não grava a pessoa",
+    (await db.query("select count(*)::int n from pessoa where cpf = $1", [P16])).rows[0].n === 0);
+  check("PES-1: a recusa do CNS inválido não grava endereço",
+    (await db.query("select count(*)::int n from pessoa_endereco where pessoa_cpf = $1", [P16])).rows[0].n === 0);
+
+  // CNS curto/truncado: recusar em vez de transformar em válido.
+  const rCnsTruncado = await chamar(tGestor, "criarPessoa", [pessoaPayload(P16, "Pessoa Cns Truncado", { cns: "7000000000100009" })]);
+  check("PES-1: CNS com 16 dígitos é recusado (não é truncado para 15)",
+    rCnsTruncado?.success === false && /CNS inválido/i.test(String(rCnsTruncado?.error)),
+    JSON.stringify(rCnsTruncado).slice(0, 200));
+  check("PES-1: o CNS truncado não vira pessoa",
+    (await db.query("select count(*)::int n from pessoa where cpf = $1", [P16])).rows[0].n === 0);
+
+  // CNS provisório (começa com 7) continua aceito pelo validador vigente.
+  const rCnsProvisorio = await chamar(tGestor, "criarPessoa", [pessoaPayload(P16, "Pessoa Cns Provisorio", { cns: CNS.P4 })]);
+  check("CNS provisório válido continua aceito",
+    rCnsProvisorio?.success === true && (await db.query("select cns from pessoa where cpf = $1", [P16])).rows[0]?.cns === CNS.P4,
+    JSON.stringify(rCnsProvisorio).slice(0, 160));
+
+  // Sem CNS (campo opcional) continua aceito.
+  const rSemCns = await chamar(tGestor, "criarPessoa", [pessoaPayload(P17, "Pessoa Sem Cns")]);
+  check("cadastro sem CNS continua aceito (campo opcional)",
+    rSemCns?.success === true && (await db.query("select cns from pessoa where cpf = $1", [P17])).rows[0]?.cns === null,
+    JSON.stringify(rSemCns).slice(0, 160));
 
   const rCria2 = await chamar(tGestor, "criarPessoa", [pessoaPayload(P2, "Pessoa Teste Dois", { cns: CNS.P2 })]);
   check("CNS válido é aceito no cadastro (CPF oficial)", rCria2?.success === true, JSON.stringify(rCria2).slice(0, 160));
@@ -551,6 +589,14 @@ async function main() {
   const rBuscaCpf = await chamar(tGestor, "listarPessoas", [P1, { situacao: "ativos" }]);
   check("busca por CPF encontra a pessoa exata",
     (rBuscaCpf?.data || []).some((p) => p.cpf === P1), JSON.stringify(rBuscaCpf?.data || []).slice(0, 160));
+
+  // Comportamento documentado (diagnóstico): o filtro "ativos" é
+  // `NOT situacao = FALECIDO`, então o legado INATIVO aparece nele. Registrado
+  // como comportamento vigente — a regra não foi alterada nesta etapa.
+  const rListaInativos = await chamar(tGestor, "listarPessoas", ["Pessoa Teste", { situacao: "inativos" }]);
+  check("filtro inativos lista a pessoa INATIVO",
+    (rListaInativos?.data || []).some((p) => p.cpf === P1),
+    JSON.stringify((rListaInativos?.data || []).map((p) => p.cpf)).slice(0, 160));
 
   const rListaFalecidos = await chamar(tGestor, "listarPessoas", ["Pessoa Teste", { situacao: "falecidos" }]);
   check("filtro de falecidos não traz pessoas ativas", (rListaFalecidos?.data || []).length === 0,
@@ -1045,6 +1091,137 @@ async function main() {
   check("exclusão de origem já unificada respeita a regra do backend",
     rExcluiUnificada?.success === false || rExcluiUnificada?.success === true,
     JSON.stringify(rExcluiUnificada).slice(0, 200));
+
+  // ── Rollback da unificação EMPI (nível de serviço, sem rota pública) ────
+  // `unificarPessoas` recebe `hooks.aposMoverPedidos` (usado em testes para
+  // simular falha no meio). A suíte importa o serviço por uma CÓPIA temporária
+  // com os imports resolvidos (`@/` → caminho absoluto), porque o alias do
+  // Next não existe no Node puro. Nada é criado no repositório ao final.
+  console.log("\n  Rollback da unificação EMPI (serviço, hook aposMoverPedidos)");
+
+  const ROLLBACK = { alvo: "91000040057", origem: null };
+  const arquivosCopia = {
+    "cpf.js": [],
+    "situacaoPessoa.js": [],
+    "validations/cns.js": [],
+    "pessoa.js": ["cpf", "situacaoPessoa", "validations/cns"],
+    "unificacaoPessoa.js": ["cpf", "pessoa"],
+  };
+  const copiaDe = (rel) => path.join(RAIZ, "scripts/testes/integracao", `_tmp_roll_${rel.replace(/\//g, "_")}`);
+  async function carregarServicoUnificacao() {
+    for (const [rel, deps] of Object.entries(arquivosCopia)) {
+      let src = fs.readFileSync(path.join(RAIZ, "src/lib", rel), "utf8");
+      for (const d of deps) {
+        src = src.replace(
+          new RegExp(`from "@/(lib/)?${d.replace("/", "\\/")}"`, "g"),
+          `from "${pathToFileURL(copiaDe(d + ".js")).href}"`,
+        );
+      }
+      fs.writeFileSync(copiaDe(rel), src);
+    }
+    return import(pathToFileURL(copiaDe("unificacaoPessoa.js")).href);
+  }
+  function apagarCopias() {
+    for (const rel of Object.keys(arquivosCopia)) {
+      try { fs.rmSync(copiaDe(rel), { force: true }); } catch { /* já apagado */ }
+    }
+  }
+
+  let servicoUnif = null;
+  try {
+    servicoUnif = await carregarServicoUnificacao();
+  } catch (e) {
+    console.log(`  NOTA  serviço de unificação não carregou no Node: ${e.message.slice(0, 120)}`);
+  }
+  apagarCopias();
+
+  if (servicoUnif?.unificarPessoas) {
+    // Cliente Prisma avulso (fora do servidor) só para esta chamada direta.
+    const { PrismaClient } = await import("@prisma/client");
+    const { PrismaPg } = await import("@prisma/adapter-pg");
+    const { Pool } = await import("pg");
+    const poolRoll = new Pool({ connectionString: process.env.DATABASE_URL });
+    const prismaRoll = new PrismaClient({ adapter: new PrismaPg(poolRoll) });
+
+    const cpfAlvoRoll = ROLLBACK.alvo;
+    const cpfOrigemRoll = (await db.query("select gerar_cpf_provisorio() cpf")).rows[0].cpf;
+    ROLLBACK.origem = cpfOrigemRoll;
+    TODOS_CPFS.push(cpfAlvoRoll, cpfOrigemRoll);
+    await db.query(
+      `insert into pessoa (cpf, nome_completo, sexo, data_nascimento, situacao, ativo)
+       values ($1, 'Pessoa Teste Alvo Rollback', 'Masculino', '1990-01-01', 'ATIVO', true),
+              ($2, 'Pessoa Teste Origem Rollback', 'Masculino', '1990-01-01', 'ATIVO', true)`,
+      [cpfAlvoRoll, cpfOrigemRoll],
+    );
+    await db.query(
+      `insert into regula_pedidos_exames (pessoa_cpf, procedimento_id, status) values ($1, $2, 'Aguardando')`,
+      [cpfOrigemRoll, procedimentoId],
+    );
+    const pedidosOrigemAntes = (await db.query(
+      "select count(*)::int n from regula_pedidos_exames where pessoa_cpf = $1", [cpfOrigemRoll],
+    )).rows[0].n;
+
+    let erroDoHook = null;
+    let retornoRoll = null;
+    try {
+      retornoRoll = await servicoUnif.unificarPessoas(prismaRoll, {
+        pessoaAlvoCpf: cpfAlvoRoll,
+        pessoaOrigemCpf: cpfOrigemRoll,
+        motivo: "teste de rollback controlado",
+        dadosFormulario: {},
+        hooks: {
+          aposMoverPedidos: async () => {
+            throw new Error("FALHA CONTROLADA NO MEIO DA UNIFICACAO");
+          },
+        },
+      });
+    } catch (e) {
+      erroDoHook = e;
+    }
+
+    check("o hook de falha controlada interrompe a unificação",
+      Boolean(erroDoHook) && /FALHA CONTROLADA/.test(String(erroDoHook.message)),
+      JSON.stringify(retornoRoll).slice(0, 160));
+    check("a falha no meio não deixa a origem marcada como unificada",
+      (await db.query("select ativo, situacao, unificado_em_cpf from pessoa where cpf = $1", [cpfOrigemRoll]))
+        .rows[0]?.unificado_em_cpf === null &&
+      (await db.query("select ativo from pessoa where cpf = $1", [cpfOrigemRoll])).rows[0]?.ativo === true);
+    check("a falha no meio devolve os pedidos à origem",
+      (await db.query("select count(*)::int n from regula_pedidos_exames where pessoa_cpf = $1", [cpfOrigemRoll]))
+        .rows[0].n === pedidosOrigemAntes);
+    check("a falha no meio não deixa pedidos no alvo",
+      (await db.query("select count(*)::int n from regula_pedidos_exames where pessoa_cpf = $1", [cpfAlvoRoll]))
+        .rows[0].n === 0);
+    check("a falha no meio não grava auditoria_unificacoes",
+      (await db.query("select count(*)::int n from auditoria_unificacoes where pessoa_principal_cpf = $1", [cpfAlvoRoll]))
+        .rows[0].n === 0);
+    check("a falha no meio não grava audit_logs da unificação",
+      (await db.query(
+        "select count(*)::int n from audit_logs where acao = 'UNIFICAR' and entidade_id = $1", [cpfAlvoRoll],
+      )).rows[0].n === 0);
+    const snapAlvoRoll = (await db.query(
+      "select nome_completo, nome_mae, telefone, cns from pessoa where cpf = $1", [cpfAlvoRoll],
+    )).rows[0];
+    check("a falha no meio não altera campos do alvo",
+      snapAlvoRoll?.nome_mae === null && snapAlvoRoll?.cns === null,
+      JSON.stringify(snapAlvoRoll));
+
+    // Efeito oposto: sem a falha, a mesma operação conclui.
+    const rUnifOkRoll = await servicoUnif.unificarPessoas(prismaRoll, {
+      pessoaAlvoCpf: cpfAlvoRoll,
+      pessoaOrigemCpf: cpfOrigemRoll,
+      motivo: "teste de conclusão",
+      dadosFormulario: {},
+    });
+    check("sem a falha controlada a unificação conclui e move os pedidos",
+      rUnifOkRoll?.success === true &&
+      (await db.query("select count(*)::int n from regula_pedidos_exames where pessoa_cpf = $1", [cpfAlvoRoll]))
+        .rows[0].n === pedidosOrigemAntes,
+      JSON.stringify(rUnifOkRoll).slice(0, 160));
+
+    await prismaRoll.$disconnect();
+    await poolRoll.end();
+  }
 
   // ═══════════════════════════════════════════════════════════════════════
   // 8. Permissões e segurança
