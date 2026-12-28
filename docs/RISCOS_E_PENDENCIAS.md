@@ -55,6 +55,15 @@ commit. Não apague item resolvido: o histórico de risco é informação.
   citadas têm linha aplicada depois. **Não remover sem procedimento.**
 - [ ] `docs/` e `AGENTS.md` convivem com documentos na raiz. Consolidação
   gradual; nenhum documento foi apagado.
+- [ ] **Junta Reguladora — FKs `ON DELETE CASCADE` no catálogo de serviços
+  (risco registrado, sem alteração de schema).** `junta_especialidades`,
+  `junta_paciente_servicos`, `junta_atendimentos` e `junta_agendamentos`
+  referenciam `junta_servicos` com `ON DELETE CASCADE`. A aplicação já não
+  oferece exclusão definitiva (JUN-1, removida), mas um `DELETE` direto na
+  base apagaria especialidades, vínculos e o histórico de atendimentos e
+  agendamentos do serviço. Avaliar em etapa futura a troca para `RESTRICT`
+  (ou bloqueio por regra), o que exige migração própria e autorização.
+  Ver `docs/DEFEITOS_JUNTA.md` (JUN-1).
 
 ## Resolvidos
 

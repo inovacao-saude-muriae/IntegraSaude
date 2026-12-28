@@ -8,6 +8,7 @@ import { normalizarCpfChave } from '@/lib/cpf';
 import {
   requireAcessoModulo,
   requireAdminModulo,
+  requirePermissao,
   requireLeituraServicoJuntaPorNome,
   requireEscritaServicoJuntaPorNome,
 } from '@/lib/auth';
@@ -369,6 +370,11 @@ export async function registrarAtendimentoServico(data) {
     // Escrita por serviço: nome mapeado exige o sub-serviço; não mapeado exige
     // ADMIN da Junta (operador nunca cria serviço on-the-fly) — design §2.6.
     const user = await requireEscritaServicoJuntaPorNome(nomeDoServico);
+
+    // JUN-2: além do escopo do serviço, exige a PERMISSÃO da funcionalidade
+    // (`agendas:criar/editar`). Sem isso um perfil somente de consulta
+    // (AUDITOR) gravava atendimento. A guarda de serviço é preservada.
+    await requirePermissao(MODULOS.JUNTA, 'agendas', 'criar');
 
     let juntaServico = await prisma.servico.findFirst({
       where: { nome: { equals: nomeDoServico, mode: 'insensitive' } },
@@ -1170,6 +1176,10 @@ export async function criarAgendamentoJunta(dados) {
   try {
     // Escrita por serviço: valida o sub-serviço antes de resolver/criar o Servico.
     const user = await requireEscritaServicoJuntaPorNome(dados.servicoNome);
+
+    // JUN-2: a escrita também exige a permissão da funcionalidade
+    // (`agendas:criar`), não só o escopo do serviço.
+    await requirePermissao(MODULOS.JUNTA, 'agendas', 'criar');
     const servicoId = await resolverServicoIdPorNome(dados.servicoNome);
 
     const pacienteJuntaId = Number(dados.pacienteJuntaId);
@@ -1222,6 +1232,10 @@ export async function excluirAgendamentoJunta(id) {
     if (!agendamento) return { success: false, error: 'Agendamento inválido.' };
 
     const user = await requireEscritaServicoJuntaPorNome(agendamento.servico?.nome || '');
+
+    // JUN-2: excluir agendamento exige a permissão da funcionalidade
+    // (`agendas:excluir`), além do escopo do serviço.
+    await requirePermissao(MODULOS.JUNTA, 'agendas', 'excluir');
 
     await prisma.agendamentoJunta.delete({ where: { id: agId } });
 
