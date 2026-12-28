@@ -33,6 +33,9 @@ commit. Não apague item resolvido: o histórico de risco é informação.
   nesta máquina — `npm run check` não os inclui de propósito.
 - [ ] Testes concentrados no CCZ. Regulação, Junta, Farmácia Judicial,
   Processos e autenticação têm pouca ou nenhuma cobertura de integração.
+  (Situação em 22/12/2026: `regulacao`, `junta`, `farmacia`, `processos` e
+  `autenticacao` já têm suítes de integração ativas no CI — ver
+  `docs/COBERTURA_DE_TESTES.md`; restam importações, dashboards e PDFs.)
 - [ ] Integração contínua **preparada e nunca executada**
   (`.github/workflows/verificacao.yml`). `npm run check` é o caminho local.
 - [ ] Proteção de branch principal não configurada.
