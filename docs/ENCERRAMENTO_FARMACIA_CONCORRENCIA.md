@@ -91,7 +91,25 @@ nenhuma migração foi criada.
 A verificação deixa explícito o que é proibido: saldo negativo, movimentação
 parcial e consumo duplicado do mesmo saldo.
 
-## 5. Resultado
+## 5. Achado adicional no CI — nome vazio de medicamento
+
+Ao rodar a suíte no GitHub Actions (o CI tem `TZ=Etc/UTC` e uma ordem de
+execução um pouco diferente da máquina local), apareceu uma segunda falha, em
+outra verificação:
+
+```
+FALHA medicamento sem nome é recusado
+```
+
+`createMedicamento` não validava `nome`/`tipo`: `updateMedicamento` já exigia
+(`Informe o nome e o tipo do medicamento.`), mas o cadastro deixava passar
+nome vazio — a chave de unicidade virava `("", dosagem)` e a linha era gravada.
+**Correção aplicada em `src/app/camara-tecnica/farmacia-judicial/actions.js`**:
+`createMedicamento` passou a exigir nome (normalizado em caixa alta) e tipo,
+com a mesma mensagem de `updateMedicamento`. Nenhuma migração; a restrição de
+banco não mudou.
+
+## 6. Resultado
 
 - **10 execuções consecutivas** da suíte `farmacia`: **149 OK · 0 FALHA** em
   todas (banco exclusivamente `integrasaude_test`, 5434).

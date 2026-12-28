@@ -285,6 +285,8 @@ ao 12 (antes 93 verificações, agora **145 OK · 0 FALHA**).
 | 12-o | histórico em `farmacia_baixas_estoque` preservado (motivo, saldos, responsável) |
 
 Resultado: **149 OK · 0 FALHA**, estável em **10 execuções seguidas**.
+Correção de código achada pelo CI: `createMedicamento` não recusava nome
+vazio (a suíte já afirmava a recusa) — validado em `createMedicamento`.
 O cenário 12-m (baixa simultânea com dispensação) foi reescrito: a disputa
 anterior era montada em cima de um lote que a dispensação não necessariamente
 consumia (FEFO descia para o lote seguinte quando a baixa chegava antes), o que
