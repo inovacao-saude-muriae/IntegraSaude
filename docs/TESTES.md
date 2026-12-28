@@ -312,10 +312,10 @@ inativação com justificativa e reativação), exclusão (confirmação, bloque
 dependência), catálogo em uso (inativar/reativar preserva histórico), segurança
 (permissões, perfis, sem módulo, chamadas diretas), concorrência e auditoria.
 
-Resultado: **109 OK · 0 FALHA** (após a correção do **PROC-1**). O **PROC-2**
-(`editarProcesso` sem `edicao: true` em `resolverCatalogos`) e a **OBS-PROC-2**
-(`excluirBloqueio` fora do manifest) seguem abertos e registrados na suíte. Ver
-`docs/DEFEITOS_PROCESSOS.md`.
+Resultado: **123 OK · 0 FALHA** (após as correções do **PROC-1** e do
+**PROC-2**). A **OBS-PROC-2** (exclusão e edição de bloqueio não existem pela
+interface) foi confirmada em `scripts/viss-processos-bloqueio.mjs` e segue
+aberta, registrada na suíte. Ver `docs/DEFEITOS_PROCESSOS.md`.
 
 Comando: `npm run test:integracao:processos` (servidor 3100 após `npm run build`
 e banco 5434). **Ativa no CI** (`.github/workflows/verificacao.yml`, sem

@@ -4,9 +4,9 @@ Levantamento feito pela suíte `scripts/testes/integracao/processos.test.mjs`
 (`npm run test:integracao:processos`), em `integrasaude_test` (porta 5434). O PROC-1 foi corrigido com autorização do
 usuário; os itens abertos aguardam avaliação.
 
-Estado da execução: **109 OK · 0 FALHA** (após a correção do PROC-1).
-O **PROC-2** está aberto e documentado abaixo; ele não derruba a suíte porque
-o teste registra o comportamento atual como defeito comprovado.
+Estado da execução: **123 OK · 0 FALHA** (após as correções do PROC-1 e do
+PROC-2). O **PROC-2** foi corrigido com autorização do usuário; a **OBS-PROC-2**
+foi confirmada pela interface real e permanece aberta, documentada abaixo.
 
 ---
 
@@ -53,7 +53,7 @@ o teste registra o comportamento atual como defeito comprovado.
   criou coluna)` e os blocos 2 a 7 (cadastro, edição, bloqueio, pasta,
   vínculos, exclusão).
 
-## PROC-2 — `editarProcesso` chama `resolverCatalogos` sem `edicao: true` — **ABERTO**
+## PROC-2 — `editarProcesso` chama `resolverCatalogos` sem `edicao: true` — **CORRIGIDO**
 
 - **Onde:** `src/app/camara-tecnica/processos/actions.js:582-585`.
 - **Causa:** `resolverCatalogos` tem a exceção para o item **já gravado** no
@@ -73,24 +73,60 @@ o teste registra o comportamento atual como defeito comprovado.
   `editarProcesso` e fazer `resolverCatalogos` aceitar o item inativo **somente
   quando ele for o já gravado no processo** (comparar com o registro atual),
   recusando a troca para outro item inativo. Nenhuma migração necessária.
-- **Verificação da suíte:** `PROC-2: edição mantendo especialidade já gravada
-  (inativa) é recusada (exceção não se aplica)`.
+- **Correção aplicada** (autorizada pelo usuário, branch
+  `test/processos-judiciais-integracao`):
+  1. `resolverCatalogos` passou a receber `{ edicao, processoAtual }` e a
+     exceção do modo de edição vale **somente** para o item que está gravado no
+     processo (`processoAtual.especialidadeId` / `processoAtual.procedimentoId`,
+     lidos do banco por `exigirProcesso`), nunca pelo que o frontend enviou.
+  2. `editarProcesso` passa `{ edicao: true, processoAtual: atual }`.
+  3. Novos vínculos com itens inativos continuam recusados; a compatibilidade
+     especialidade × procedimento e as demais regras permanecem.
+  Nenhuma coluna, tabela ou migração foi criada.
+- **Verificação da suíte (8 cenários):** manter a especialidade inativa já
+  gravada é aceito e o vínculo preservado; trocar para especialidade inativa em
+  processo que não a possui é recusado; outro campo (situação) é editável com o
+  item inativo gravado; trocar para procedimento inativo em processo sem esse
+  vínculo é recusado; manter o procedimento inativo já gravado é aceito;
+  cadastro novo com especialidade ou procedimento inativo continua recusado.
 
-## OBS-PROC-2 — `excluirBloqueio` existe mas não é acionável por HTTP — **ABERTO (observação)**
+## OBS-PROC-2 — exclusão e edição de bloqueio não existem pela interface — **ABERTO**
 
-- **Onde:** `src/app/camara-tecnica/processos/actions.js:1184`; importada por
-  `bloqueio/BloqueioJudicial.js:34` (botão de excluir bloqueio, linha 309).
-- **Causa:** a action **não está no `server-reference-manifest`** do build
-  (conferido no manifest: `excluirBloqueio` ausente entre os 12 exports de
-  `processos/actions`). Chamada direta por HTTP devolve
-  `server action "excluirBloqueio" não está no manifest`.
-- **Impacto:** a exclusão de bloqueio judicial não funciona pela interface e
-  não pode ser exercitada pela suíte; a auditoria `EXCLUIR:ProcessoBloqueio`
-  não é produzível por HTTP. As demais operações de bloqueio (criar, editar,
-  listar) estão no manifest e funcionam.
-- **A investigar (a autorizar):** o motivo de a exportação não entrar no
-  manifest — provável causa comum a outras actions do módulo não consumidas
-  no cliente; exige reproduzir a chamada pela tela antes de qualquer correção.
+- **Onde:** `src/app/camara-tecnica/processos/bloqueio/BloqueioJudicial.js`
+  (`abrirEdicao` linha 265 e `remover` linha 298) e
+  `src/app/camara-tecnica/processos/actions.js:1198` (`excluirBloqueio`).
+- **Confirmado na INTERFACE REAL** (`scripts/viss-processos-bloqueio.mjs`,
+  login pela tela + TOTP, banco de desenvolvimento, nenhum dado criado):
+  a tela de bloqueio tem **somente** as abas “Novo Bloqueio” e “Consultar
+  Bloqueios”; a consulta lista os registros e o clique na linha abre o detalhe
+  **somente leitura** (`Fechar`). **Não existe botão de Excluir nem de Editar**
+  em nenhum ponto da tela — os botões visíveis são apenas `Regulação`,
+  `Câmara Técnica`, `Junta Reguladora`, `CCZ`, `Gerenciamento`, `Recolher
+  menu`, `Novo Bloqueio`, `Consultar Bloqueios`, `Filtrar`, `Limpar filtros`,
+  `← Anterior`, `Próxima →` e `Fechar`.
+- **Causa:** `remover()` e `abrirEdicao()` são funções **sem gatilho** — não
+  são chamadas por nenhum elemento da tela. As flags `podeEditar` e
+  `podeExcluir` recebidas de `bloqueio/page.js` também não são usadas na
+  renderização (só `podeCriar`). Como o cliente nunca referencia
+  `excluirBloqueio`, a action **não entra no `server-reference-manifest`**
+  (12 exports de `processos/actions`, sem ela) — a ausência no manifest é
+  **consequência**, não causa: não há falha de build nem de exportação.
+- **Impacto:** exclusão de bloqueio judicial não funciona pela interface; a
+  auditoria `EXCLUIR:ProcessoBloqueio` não é produzível por HTTP. `editarBloqueio`
+  está no manifest e funciona quando chamada diretamente (coberto pela suíte),
+  mas a tela também não a oferece.
+- **Proposta de correção (aguarda autorização):** expor as ações na tela —
+  ações de linha no mesmo padrão dos cadastros (botão Editar → formulário
+  `editando`, já existente; botão Excluir → `confirmar()` + `remover()`),
+  respeitando `podeEditar`/`podeExcluir`, e então reexecutar o build para que
+  `excluirBloqueio` entre no manifest. Permissões: `processo_judicial:editar`
+  para editar e `processo_judicial:excluir` para excluir (já validadas no
+  backend em `editarBloqueio`/`excluirBloqueio`). Histórico e auditoria: a
+  exclusão já grava `EXCLUIR:ProcessoBloqueio` com o antes/depois e exige
+  `confirmado: true`; nada a mudar no backend.
+- **Cobertura:** `editarBloqueio` foi incluído na suíte (grava data, valor e
+  observação; recusa valor zero; AUDITOR não edita; OPERADOR edita; sem sessão
+  recusado; auditoria `EDITAR:ProcessoBloqueio`).
 
 ## Observações sem defeito
 
@@ -116,9 +152,9 @@ o teste registra o comportamento atual como defeito comprovado.
 
 ## Funcionalidades ainda não testadas
 
-- **Bloqueios judiciais:** `criarBloqueio`, `verificarDependenciasProcesso` e
-  `listarBloqueios` são exercitados; `editarBloqueio` não foi exercitado e
-  `excluirBloqueio` não é acionável (OBS-PROC-2).
+- **Bloqueios judiciais:** `criarBloqueio`, `editarBloqueio`,
+  `verificarDependenciasProcesso` e `listarBloqueios` são exercitados;
+  `excluirBloqueio` não é acionável pela interface (OBS-PROC-2).
 - **Importação do catálogo** (`analisarImportacaoCatalogoProcessos`,
   `importarCatalogoProcessos`).
 - **Dashboard de Processos** (`obterDashboardProcessos`,
