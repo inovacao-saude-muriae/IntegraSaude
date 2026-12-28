@@ -624,21 +624,87 @@ async function main() {
   ]);
   check("editarBloqueio sem sessão é recusado", rEditaBloqueioSemSessao?.success === false);
 
-  // ── OBS-PROC-2: `excluirBloqueio` existe no arquivo mas NÃO está no
-  // server-reference-manifest — e, conferido na INTERFACE real
-  // (scripts/viss-processos-bloqueio.mjs), a tela NÃO oferece botão de
-  // Excluir nem de Editar para bloqueios: `remover()` e `abrirEdicao()` não
-  // têm gatilho. A exclusão de bloqueio não existe pela interface.
-  check("OBS-PROC-2: excluirBloqueio fora do manifest (não acionável por HTTP)",
-    actionId("excluirBloqueio", "processos/actions") === null);
+  // ── OBS-PROC-2 CORRIGIDA: `excluirBloqueio` passou a ser consumida pela
+  // tela (ação de linha "Excluir" + confirmação), então entra no manifest e
+  // é acionável por HTTP. Regras conferidas aqui: confirmação explícita,
+  // permissão específica, preservação do processo e da auditoria.
+  check("excluirBloqueio está no manifest (acionável pela tela)",
+    typeof actionId("excluirBloqueio", "processos/actions") === "string");
+
+  const rExcluiBloqueioSemConf = await chamar(tAdmin, "excluirBloqueio", [bloqueioId, {}]);
+  check("exclusão sem confirmação é recusada",
+    rExcluiBloqueioSemConf?.success === false && /confirme/i.test(String(rExcluiBloqueioSemConf?.error || "")),
+    JSON.stringify(rExcluiBloqueioSemConf).slice(0, 140));
+  check("bloqueio permanece após a recusa sem confirmação",
+    (await db.query("select count(*)::int n from processos_bloqueios where id = $1", [bloqueioId])).rows[0].n === 1);
+
+  const rExcluiBloqueioAuditor = await chamar(tAuditor, "excluirBloqueio", [bloqueioId, { confirmado: true }]);
+  check("AUDITOR não exclui bloqueio (permissão específica)",
+    rExcluiBloqueioAuditor?.success === false);
+  const rExcluiBloqueioOperador = await chamar(tOperador, "excluirBloqueio", [bloqueioId, { confirmado: true }]);
+  check("OPERADOR não exclui bloqueio (sem processo_judicial:excluir)",
+    rExcluiBloqueioOperador?.success === false);
+  const rExcluiBloqueioSemModulo = await chamar(tSemModulo, "excluirBloqueio", [bloqueioId, { confirmado: true }]);
+  check("usuário sem vínculo com PROCESSOS não exclui bloqueio",
+    rExcluiBloqueioSemModulo?.success === false);
+  const rExcluiBloqueioSemSessao = await chamar(null, "excluirBloqueio", [bloqueioId, { confirmado: true }]);
+  check("exclusão sem sessão é recusada", rExcluiBloqueioSemSessao?.success === false);
+  check("bloqueio permanece após todas as tentativas indevidas",
+    (await db.query("select count(*)::int n from processos_bloqueios where id = $1", [bloqueioId])).rows[0].n === 1);
+
+  // Exclusão autorizada (ADMIN tem processo_judicial:excluir).
+  const antesExclusao = (await db.query(
+    "select id, processo_id, valor, observacao from processos_bloqueios where id = $1",
+    [bloqueioId],
+  )).rows[0];
   const rExcluiBloqueio = await chamar(tAdmin, "excluirBloqueio", [bloqueioId, { confirmado: true }]);
-  check("chamada direta a excluirBloqueio é recusada (não acionável)",
-    rExcluiBloqueio?.success === false && rExcluiBloqueio?.naoAcionavel === true,
-    JSON.stringify(rExcluiBloqueio).slice(0, 140));
-  // Remove o bloqueio pelo banco para seguir os cenários (limpeza restrita).
-  await db.query("delete from processos_bloqueios where id = $1", [bloqueioId]);
-  check("bloqueio removido para o restante do roteiro",
+  check("exclusão confirmada do bloqueio é aceita",
+    rExcluiBloqueio?.success === true && rExcluiBloqueio?.data?.id === bloqueioId,
+    JSON.stringify(rExcluiBloqueio).slice(0, 160));
+  check("bloqueio deixa de existir no banco",
     (await db.query("select count(*)::int n from processos_bloqueios where id = $1", [bloqueioId])).rows[0].n === 0);
+  check("processo permanece íntegro após a exclusão do bloqueio",
+    (await db.query("select count(*)::int n from processos_judiciais where id = $1", [proc1])).rows[0].n === 1);
+  check("exclusão do bloqueio não afeta outros bloqueios do processo",
+    (await db.query("select count(*)::int n from processos_bloqueios where processo_id = $1", [proc1])).rows[0].n === 0);
+
+  // Auditoria preserva os dados do bloqueio excluído (rastreabilidade).
+  const auditExclusao = (await db.query(
+    `select detalhes from audit_logs
+      where modulo = 'PROCESSOS' and acao = 'EXCLUIR' and entidade = 'ProcessoBloqueio'
+        and entidade_id = $1 order by id desc limit 1`,
+    [String(bloqueioId)],
+  )).rows[0];
+  const detExclusao = auditExclusao?.detalhes || {};
+  // A auditoria grava o valor como veio do Decimal (NUMERIC 2500.75 → "2500.75";
+  // quando o banco devolve "2500.00" o texto perde só os zeros à direita).
+  const numero = (v) => Number(String(v ?? "0").replace(",", "."));
+  check("auditoria EXCLUIR:ProcessoBloqueio grava o valor excluído",
+    numero(detExclusao.valor) === numero(antesExclusao.valor),
+    JSON.stringify(detExclusao).slice(0, 200));
+  check("auditoria EXCLUIR:ProcessoBloqueio grava processo, paciente e data do bloqueio",
+    detExclusao.processoId === proc1 &&
+      detExclusao.pacienteCpf === PACIENTE &&
+      detExclusao.numeroProcesso === "TST-PROC-0001-01.2026.8.26.0001" &&
+      detExclusao.dataBloqueio === "2026-12-22",
+    JSON.stringify(detExclusao).slice(0, 220));
+  // `observacao` é campo livre e está na lista de chaves sensíveis da
+  // auditoria (CHAVES_SENSIVEIS) — por LGPD ela NÃO é copiada para o log.
+  check("auditoria não copia a observação (campo livre filtrado pela auditoria)",
+    !("observacao" in detExclusao), JSON.stringify(detExclusao).slice(0, 200));
+  check("auditoria EXCLUIR:ProcessoBloqueio grava o usuário responsável",
+    (await db.query(
+      `select count(*)::int n from audit_logs
+        where modulo = 'PROCESSOS' and acao = 'EXCLUIR' and entidade = 'ProcessoBloqueio'
+          and entidade_id = $1 and user_cpf = $2`,
+      [String(bloqueioId), ADMIN],
+    )).rows[0].n === 1);
+
+  // O indicador de valor total dos bloqueios reflete a exclusão (soma no banco).
+  const rListaApos = await chamar(tAdmin, "listarBloqueios", [{ processoId: proc1 }]);
+  check("listarBloqueios reflete a exclusão (total 0 e valor total zerado)",
+    rListaApos?.success === true && rListaApos.total === 0 && rListaApos.valorTotal === "0.00",
+    JSON.stringify({ total: rListaApos?.total, valorTotal: rListaApos?.valorTotal }));
 
   // ── 8. Catálogo em uso ─────────────────────────────────────────────────
   console.log("\n8. Catálogo em uso: inativar/reativar preserva o histórico");
@@ -866,10 +932,8 @@ async function main() {
   check("auditoria registra EXCLUIR:ProcessoJudicial", (await aud("EXCLUIR", "ProcessoJudicial")) >= 1);
   check("auditoria registra CRIAR:ProcessoBloqueio", (await aud("CRIAR", "ProcessoBloqueio")) >= 1);
   check("auditoria registra EDITAR:ProcessoBloqueio", (await aud("EDITAR", "ProcessoBloqueio")) >= 1);
-  // excluirBloqueio não é acionável por HTTP (OBS-PROC-2): a auditoria de
-  // EXCLUIR bloqueio não pode ser produzida por este teste.
-  check("auditoria de EXCLUIR:ProcessoBloqueio não é produzível por HTTP (OBS-PROC-2)",
-    (await aud("EXCLUIR", "ProcessoBloqueio")) === 0);
+  check("auditoria registra EXCLUIR:ProcessoBloqueio",
+    (await aud("EXCLUIR", "ProcessoBloqueio")) >= 1);
   check("auditoria registra DESATIVAR:ProcessoEspecialidade", (await aud("DESATIVAR", "ProcessoEspecialidade")) >= 1);
   check("auditoria registra NEGAR das tentativas sem permissão",
     (await db.query(

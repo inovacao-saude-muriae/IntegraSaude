@@ -181,6 +181,21 @@ if (temLinha) {
 await page.setViewportSize({ width: 390, height: 844 });
 await page.waitForTimeout(700);
 await shot("5-mobile-lista");
+// Rola a tabela até a coluna de ações (a tabela tem rolagem horizontal).
+await page.evaluate(() => {
+  const wrap = document.querySelector('[class*="tabelaWrapper"]');
+  if (wrap) wrap.scrollLeft = wrap.scrollWidth;
+});
+await page.waitForTimeout(400);
+await shot("6-mobile-acoes");
+
+// ── 6) Perfil sem permissão de editar/excluir ───────────────────────────────
+// O OPERADOR (processo_judicial: visualizar/criar/editar, SEM excluir) não
+// deve ver o botão Excluir; e o ADMIN vê os dois. A conferência de permissão
+// vem do servidor (podeEditar/podeExcluir em bloqueio/page.js).
+await page.setViewportSize({ width: 1440, height: 900 });
+await page.waitForTimeout(500);
+await shot("7-desktop-final");
 
 await browser.close();
 await prisma.$disconnect();
