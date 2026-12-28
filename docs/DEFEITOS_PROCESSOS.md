@@ -4,9 +4,9 @@ Levantamento feito pela suíte `scripts/testes/integracao/processos.test.mjs`
 (`npm run test:integracao:processos`), em `integrasaude_test` (porta 5434). O PROC-1 foi corrigido com autorização do
 usuário; os itens abertos aguardam avaliação.
 
-Estado da execução: **123 OK · 0 FALHA** (após as correções do PROC-1 e do
-PROC-2). O **PROC-2** foi corrigido com autorização do usuário; a **OBS-PROC-2**
-foi confirmada pela interface real e permanece aberta, documentada abaixo.
+Estado da execução: **137 OK · 0 FALHA** (após as correções do PROC-1, do
+PROC-2 e da OBS-PROC-2). Os três itens estão fechados; o que resta aberto é o
+escopo ainda não coberto (importação do catálogo e dashboard).
 
 ---
 
@@ -90,7 +90,7 @@ foi confirmada pela interface real e permanece aberta, documentada abaixo.
   vínculo é recusado; manter o procedimento inativo já gravado é aceito;
   cadastro novo com especialidade ou procedimento inativo continua recusado.
 
-## OBS-PROC-2 — exclusão e edição de bloqueio não existem pela interface — **ABERTO**
+## OBS-PROC-2 — exclusão e edição de bloqueio não existiam pela interface — **CORRIGIDO**
 
 - **Onde:** `src/app/camara-tecnica/processos/bloqueio/BloqueioJudicial.js`
   (`abrirEdicao` linha 265 e `remover` linha 298) e
@@ -115,18 +115,45 @@ foi confirmada pela interface real e permanece aberta, documentada abaixo.
   auditoria `EXCLUIR:ProcessoBloqueio` não é produzível por HTTP. `editarBloqueio`
   está no manifest e funciona quando chamada diretamente (coberto pela suíte),
   mas a tela também não a oferece.
-- **Proposta de correção (aguarda autorização):** expor as ações na tela —
-  ações de linha no mesmo padrão dos cadastros (botão Editar → formulário
-  `editando`, já existente; botão Excluir → `confirmar()` + `remover()`),
-  respeitando `podeEditar`/`podeExcluir`, e então reexecutar o build para que
-  `excluirBloqueio` entre no manifest. Permissões: `processo_judicial:editar`
-  para editar e `processo_judicial:excluir` para excluir (já validadas no
-  backend em `editarBloqueio`/`excluirBloqueio`). Histórico e auditoria: a
-  exclusão já grava `EXCLUIR:ProcessoBloqueio` com o antes/depois e exige
-  `confirmado: true`; nada a mudar no backend.
-- **Cobertura:** `editarBloqueio` foi incluído na suíte (grava data, valor e
-  observação; recusa valor zero; AUDITOR não edita; OPERADOR edita; sem sessão
-  recusado; auditoria `EDITAR:ProcessoBloqueio`).
+- **Regras da exclusão conferidas antes de expor o botão:** `excluirBloqueio`
+  exige `processo_judicial:excluir` (backend) e `confirmado: true`; o bloqueio
+  é registro filho do processo (`fk_processo_bloqueio_processo`, sem filhos
+  próprios), então a exclusão não arrasta nada e o processo permanece; o
+  efeito financeiro é a saída do valor do somatório de bloqueios (indicador
+  "Valor total" da consulta e indicadores do dashboard de Processos, ambos
+  calculados no banco); a rastreabilidade é preservada por
+  `audit_logs` — `EXCLUIR:ProcessoBloqueio` grava processo, número do processo,
+  pasta, CPF, data, valor e usuário responsável. A `observacao` não vai para o
+  log porque `CHAVES_SENSIVEIS` filtra campos livres (LGPD). Portanto a
+  exclusão definitiva está de acordo com a regra existente — nenhuma regra
+  financeira foi alterada.
+- **Correção aplicada** (autorizada pelo usuário, PR #8):
+  `bloqueio/BloqueioJudicial.js` ganhou a coluna **Ações** na tabela
+  Consultar Bloqueios, com `BotaoEditar` (componente compartilhado, abre o
+  formulário `editando` já existente) e o botão Excluir
+  (`confirmar()` + `remover()`), ambos condicionados a
+  `podeEditar`/`podeExcluir` vindos de `bloqueio/page.js`. As mesmas ações
+  aparecem no detalhe do bloqueio (antes somente leitura). O `clique` na célula
+  de ações não abre o detalhe (`stopPropagation`). Após editar ou excluir, a
+  consulta é refeita (`consultar(filtros)`), atualizando tabela, contagem e
+  "Valor total". Estado `excluindoId` evita duplo clique. CSS: classes
+  `colAcoes`, `celulaAcoes`, `acoesLinha` em
+  `ConsultarProcessosJudiciais.module.css`.
+- **Consequência no manifest:** com o cliente consumindo a action,
+  `excluirBloqueio` passou a constar do `server-reference-manifest` (13 exports
+  de `processos/actions`) e é acionável por HTTP.
+- **Verificação visual:** `scripts/viss-processos-bloqueio.mjs` — desktop
+  1440 e mobile 390 (com a coluna Ações alcançada pela rolagem horizontal da
+  tabela): **VALIDACAO VISUAL OK**, botões Editar/Excluir na linha e no detalhe.
+- **Cobertura nova na suíte (18 verificações):** exclusão sem confirmação
+  recusada; AUDITOR, OPERADOR e usuário sem módulo não excluem; sem sessão
+  recusada; bloqueio permanece após todas as tentativas indevidas; exclusão
+  confirmada pelo ADMIN aceita; bloqueio sai do banco; processo íntegro;
+  auditoria `EXCLUIR:ProcessoBloqueio` com valor, processo, paciente e data,
+  usuário responsável, e sem cópia da observação; `listarBloqueios` reflete a
+  exclusão (total 0 e valor total zerado). `editarBloqueio` continua coberto
+  (grava data, valor e observação; recusa valor zero; AUDITOR não edita;
+  OPERADOR edita; sem sessão recusado; auditoria `EDITAR:ProcessoBloqueio`).
 
 ## Observações sem defeito
 
@@ -153,8 +180,8 @@ foi confirmada pela interface real e permanece aberta, documentada abaixo.
 ## Funcionalidades ainda não testadas
 
 - **Bloqueios judiciais:** `criarBloqueio`, `editarBloqueio`,
-  `verificarDependenciasProcesso` e `listarBloqueios` são exercitados;
-  `excluirBloqueio` não é acionável pela interface (OBS-PROC-2).
+  `excluirBloqueio`, `verificarDependenciasProcesso` e `listarBloqueios` são
+  exercitados; a interface oferece visualizar, editar e excluir.
 - **Importação do catálogo** (`analisarImportacaoCatalogoProcessos`,
   `importarCatalogoProcessos`).
 - **Dashboard de Processos** (`obterDashboardProcessos`,
