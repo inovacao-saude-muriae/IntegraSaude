@@ -582,9 +582,53 @@ async function main() {
   check("processo permanece no banco após a recusa",
     (await db.query("select count(*)::int n from processos_judiciais where id = $1", [proc1])).rows[0].n === 1);
 
-  // OBS-PROC-2: `excluirBloqueio` existe no arquivo mas NÃO está no
-  // server-reference-manifest — a interface a importa, mas o build não a
-  // expõe por HTTP. Não é acionável pelo teste (nem pelo cliente).
+  // ── Edição do bloqueio (cobertura nova) ────────────────────────────────
+  const rEditaBloqueio = await chamar(tAdmin, "editarBloqueio", [
+    bloqueioId,
+    { dataBloqueio: "2026-12-21", valor: "2000,75", observacao: `${PREFIXO}bloqueio editado` },
+  ]);
+  check("editarBloqueio responde success", rEditaBloqueio?.success === true,
+    JSON.stringify(rEditaBloqueio).slice(0, 180));
+  const blq = (await db.query(
+    "select data_bloqueio, valor, observacao from processos_bloqueios where id = $1",
+    [bloqueioId],
+  )).rows[0];
+  check("editarBloqueio grava data, valor e observação",
+    blq?.observacao === `${PREFIXO}bloqueio editado` && String(blq?.valor) === "2000.75",
+    JSON.stringify(blq));
+
+  const rEditaBloqueioValor = await chamar(tAdmin, "editarBloqueio", [
+    bloqueioId,
+    { dataBloqueio: "2026-12-21", valor: "0", observacao: "" },
+  ]);
+  check("editarBloqueio recusa valor zero", rEditaBloqueioValor?.success === false,
+    JSON.stringify(rEditaBloqueioValor).slice(0, 140));
+  check("valor do bloqueio permanece o último válido após a recusa",
+    String((await db.query("select valor from processos_bloqueios where id = $1", [bloqueioId])).rows[0]?.valor) === "2000.75");
+
+  const rEditaBloqueioAuditor = await chamar(tAuditor, "editarBloqueio", [
+    bloqueioId,
+    { dataBloqueio: "2026-12-21", valor: "10,00" },
+  ]);
+  check("AUDITOR não edita bloqueio", rEditaBloqueioAuditor?.success === false);
+
+  const rEditaBloqueioOperador = await chamar(tOperador, "editarBloqueio", [
+    bloqueioId,
+    { dataBloqueio: "2026-12-22", valor: "2500,00", observacao: `${PREFIXO}op` },
+  ]);
+  check("OPERADOR edita bloqueio (editar)", rEditaBloqueioOperador?.success === true,
+    JSON.stringify(rEditaBloqueioOperador).slice(0, 140));
+
+  const rEditaBloqueioSemSessao = await chamar(null, "editarBloqueio", [
+    bloqueioId, { dataBloqueio: "2026-12-22", valor: "1,00" },
+  ]);
+  check("editarBloqueio sem sessão é recusado", rEditaBloqueioSemSessao?.success === false);
+
+  // ── OBS-PROC-2: `excluirBloqueio` existe no arquivo mas NÃO está no
+  // server-reference-manifest — e, conferido na INTERFACE real
+  // (scripts/viss-processos-bloqueio.mjs), a tela NÃO oferece botão de
+  // Excluir nem de Editar para bloqueios: `remover()` e `abrirEdicao()` não
+  // têm gatilho. A exclusão de bloqueio não existe pela interface.
   check("OBS-PROC-2: excluirBloqueio fora do manifest (não acionável por HTTP)",
     actionId("excluirBloqueio", "processos/actions") === null);
   const rExcluiBloqueio = await chamar(tAdmin, "excluirBloqueio", [bloqueioId, { confirmado: true }]);
@@ -618,19 +662,49 @@ async function main() {
   check("especialidade inativa não é aceita em cadastro novo",
     rNovoComEspInativa?.success === false, JSON.stringify(rNovoComEspInativa).slice(0, 160));
 
-  // DEFEITO PROC-2: a edição deveria aceitar o item JÁ GRAVADO no processo
-  // mesmo inativado (preserva histórico). A regra existe no comentário de
-  // `resolverCatalogos`, mas `editarProcesso` chama a função SEM `edicao: true`
-  // — a exceção nunca se aplica e a edição de qualquer campo é recusada.
+  // PROC-2 CORRIGIDO: a edição aceita o item JÁ GRAVADO no processo mesmo
+  // inativado (preserva o histórico). A exceção é conferida no registro
+  // persistido (`processoAtual`), não nos dados enviados.
   const rEditaMantendo = await chamar(tAdmin, "editarProcesso", [
     proc2,
     { pacienteCpf: PACIENTE2, numeroProcesso: NUM2, numeroPasta: PASTA2, especialidadeId: espA, procedimentoId: procB },
   ]);
-  check("PROC-2: edição mantendo especialidade já gravada (inativa) é recusada (exceção não se aplica)",
-    rEditaMantendo?.success === false && /inativ/i.test(String(rEditaMantendo?.error || "")),
-    JSON.stringify(rEditaMantendo).slice(0, 180));
+  check("PROC-2: edição mantendo especialidade já gravada (inativa) é aceita",
+    rEditaMantendo?.success === true, JSON.stringify(rEditaMantendo).slice(0, 180));
+  check("PROC-2: vínculo inativo preservado e processo continua editável",
+    (await db.query("select especialidade_id, status from processos_judiciais where id = $1", [proc2])).rows[0]
+      ?.especialidade_id === espA);
+
+  // A exceção não pode ser forjada: outro processo (proc1) NÃO tem essa
+  // especialidade gravada, então trocar para a inativa é recusado.
+  const rEditaOutroInativo = await chamar(tAdmin, "editarProcesso", [
+    proc1,
+    { pacienteCpf: PACIENTE, numeroProcesso: NUM1, numeroPasta: PASTA, especialidadeId: espA },
+  ]);
+  check("PROC-2: trocar para especialidade inativa em processo que não a possui é recusado",
+    rEditaOutroInativo?.success === false && /inativ/i.test(String(rEditaOutroInativo?.error || "")),
+    JSON.stringify(rEditaOutroInativo).slice(0, 180));
+  check("PROC-2: processo do teste permaneceu com a especialidade anterior",
+    (await db.query("select especialidade_id from processos_judiciais where id = $1", [proc1])).rows[0]
+      ?.especialidade_id === null);
   check("vínculo do processo preservado mesmo com a especialidade inativa",
     (await db.query("select especialidade_id from processos_judiciais where id = $1", [proc2])).rows[0]?.especialidade_id === espA);
+
+  // Editar outro campo mantendo o item inativo já gravado (o status muda).
+  const rEditaOutroCampo = await chamar(tAdmin, "editarProcesso", [
+    proc2,
+    {
+      pacienteCpf: PACIENTE2,
+      numeroProcesso: NUM2,
+      numeroPasta: PASTA2,
+      especialidadeId: espA,
+      procedimentoId: procB,
+      status: "INATIVO",
+      justificativaInativacao: "Encerrado durante a inatividade da especialidade.",
+    },
+  ]);
+  check("PROC-2: outro campo (situação) é editável com o item inativo já gravado",
+    rEditaOutroCampo?.success === true, JSON.stringify(rEditaOutroCampo).slice(0, 180));
 
   const rReativaEsp = await chamarCatalogo(tAdmin, "alterarSituacaoEspecialidadeProcesso", [espA, { ativo: true }]);
   check("reativar especialidade é aceito", rReativaEsp?.success === true, JSON.stringify(rReativaEsp).slice(0, 140));
@@ -644,15 +718,26 @@ async function main() {
   check("procedimento inativo não é aceito em cadastro novo",
     rNovoComProcInativo?.success === false, JSON.stringify(rNovoComProcInativo).slice(0, 160));
 
-  // Trocar para um procedimento inativo é recusado corretamente: a mesma
-  // ausência de `edicao: true` que quebra o PROC-2 protege este caso.
+  // Trocar para um procedimento inativo em processo que NÃO o possui é
+  // recusado (a exceção do modo de edição só vale para o item já gravado).
   const rEditaTrocaInativa = await chamar(tAdmin, "editarProcesso", [
+    proc1,
+    { pacienteCpf: PACIENTE, numeroProcesso: NUM1, numeroPasta: PASTA, especialidadeId: espA, procedimentoId: procB },
+  ]);
+  check("edição trocando para procedimento inativo em processo sem esse vínculo é recusada",
+    rEditaTrocaInativa?.success === false && /inativ/i.test(String(rEditaTrocaInativa?.error || "")),
+    JSON.stringify(rEditaTrocaInativa).slice(0, 180));
+  check("procedimento do processo do teste permaneceu o anterior após a recusa",
+    (await db.query("select procedimento_id from processos_judiciais where id = $1", [proc1])).rows[0]
+      ?.procedimento_id === null);
+
+  // Em edição, manter o procedimento inativo JÁ GRAVADO é aceito.
+  const rEditaMantemProcInativo = await chamar(tAdmin, "editarProcesso", [
     proc2,
     { pacienteCpf: PACIENTE2, numeroProcesso: NUM2, numeroPasta: PASTA2, especialidadeId: espA, procedimentoId: procB },
   ]);
-  check("edição trocando para procedimento inativo é recusada",
-    rEditaTrocaInativa?.success === false && /inativ/i.test(String(rEditaTrocaInativa?.error || "")),
-    JSON.stringify(rEditaTrocaInativa).slice(0, 180));
+  check("edição mantendo procedimento já gravado (inativo) é aceita",
+    rEditaMantemProcInativo?.success === true, JSON.stringify(rEditaMantemProcInativo).slice(0, 160));
 
   // ── 9. Segurança ───────────────────────────────────────────────────────
   console.log("\n9. Segurança: permissões, perfis, sem módulo, chamadas diretas");
@@ -780,6 +865,7 @@ async function main() {
   check("auditoria registra REATIVAR:ProcessoJudicial", (await aud("REATIVAR", "ProcessoJudicial")) >= 1);
   check("auditoria registra EXCLUIR:ProcessoJudicial", (await aud("EXCLUIR", "ProcessoJudicial")) >= 1);
   check("auditoria registra CRIAR:ProcessoBloqueio", (await aud("CRIAR", "ProcessoBloqueio")) >= 1);
+  check("auditoria registra EDITAR:ProcessoBloqueio", (await aud("EDITAR", "ProcessoBloqueio")) >= 1);
   // excluirBloqueio não é acionável por HTTP (OBS-PROC-2): a auditoria de
   // EXCLUIR bloqueio não pode ser produzida por este teste.
   check("auditoria de EXCLUIR:ProcessoBloqueio não é produzível por HTTP (OBS-PROC-2)",
