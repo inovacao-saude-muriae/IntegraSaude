@@ -301,3 +301,22 @@ parcial, inativação preservando histórico e auditoria. Ver
 
 Comando: `npm run test:integracao:junta` (servidor 3100 após `npm run build`
 e banco 5434).
+
+### Processos Judiciais (`test:integracao:processos`)
+
+11 blocos: catálogo próprio (especialidades, procedimentos, vínculo N:N),
+cadastro de processo (obrigatórios, duplicidade, catálogo e vínculo), pasta do
+módulo (uma por CPF, número único), Pessoa Central (falecido, unificado,
+inexistente), consulta/filtros/busca, edição (troca de paciente, número,
+inativação com justificativa e reativação), exclusão (confirmação, bloqueio por
+dependência), catálogo em uso (inativar/reativar preserva histórico), segurança
+(permissões, perfis, sem módulo, chamadas diretas), concorrência e auditoria.
+
+Resultado: **109 OK · 0 FALHA** (após a correção do **PROC-1**). O **PROC-2**
+(`editarProcesso` sem `edicao: true` em `resolverCatalogos`) e a **OBS-PROC-2**
+(`excluirBloqueio` fora do manifest) seguem abertos e registrados na suíte. Ver
+`docs/DEFEITOS_PROCESSOS.md`.
+
+Comando: `npm run test:integracao:processos` (servidor 3100 após `npm run build`
+e banco 5434). **Ativa no CI** (`.github/workflows/verificacao.yml`, sem
+`|| true`).

@@ -273,6 +273,7 @@ jobs:
           npm run test:integracao:esporotricose
           npm run test:integracao:regulacao
           npm run test:integracao:junta
+          npm run test:integracao:processos
 
   # ── 3. Segredos no conteúdo ───────────────────────────────────────────────
   segredos:
