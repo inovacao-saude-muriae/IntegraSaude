@@ -164,7 +164,6 @@ async function exigirPessoa(cpfBruto, { permitirIndisponivel = false } = {}) {
       nomeCompleto: true,
       situacao: true,
       unificadoEmCpf: true,
-      numeroPasta: true,
     },
   });
   if (!pessoa) throw falha("Paciente não encontrado no cadastro único.");
