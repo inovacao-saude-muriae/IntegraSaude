@@ -1034,3 +1034,26 @@
   border-color: #2563eb;
   box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
 }
+
+/* ── Ações de linha (bloqueios judiciais) ─────────────────────────────── */
+.colAcoes { width: 1%; white-space: nowrap; }
+
+.celulaAcoes { white-space: nowrap; }
+
+.acoesLinha {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  justify-content: flex-end;
+}
+
+/* Botão Excluir dentro da linha: mesmo visual do btnPerigo, compacto. */
+.acoesLinha .btnPerigo {
+  padding: 0.5rem 0.9rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .acoesLinha { flex-wrap: wrap; justify-content: flex-start; }
+}
