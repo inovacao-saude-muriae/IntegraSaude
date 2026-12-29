@@ -119,7 +119,8 @@ Legenda: **C** = coberto por suíte automatizada com asserção; **P** = parcial
    falecido/inativo).
 8. **Gerenciamento — catálogos e relatórios gerais** (inclui o padrão de
    desativação em cascata pai/filho dos três catálogos).
-9. **Processos Administrativos (Rota)**.
+9. **Processos Administrativos (Rota)** — levantamento e proposta de suíte em
+   `docs/LEVANTAMENTO_ROTA.md` e `docs/DEFEITOS_ROTA.md`; suíte ainda não escrita.
 
 ### P3 — cobertura transversal
 
