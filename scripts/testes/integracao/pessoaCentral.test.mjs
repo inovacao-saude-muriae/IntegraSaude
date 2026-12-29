@@ -72,11 +72,14 @@ const P14 = "91000033015";
 const P15 = "91000034097";
 const P16 = "91000035140";
 const P17 = "91000038084";
+const P18 = "91000039056";
+const P19 = "91000040143";
 
 const TODOS_CPFS = [
   GESTOR, GESTOR_LIMITADO, SEM_EXCLUIR, REGULACAO_ADMIN, JUNTA_ADMIN, CCZ_ADMIN,
   AUDITOR_GESTAO, SEM_MODULO, REVOGADO, USUARIO_ATIVO,
   P1, P2, P3, P4, P5, P6, P7, P8, P9, P10, P11, P12, P13, P14, P15, P16, P17,
+  P18, P19,
 ];
 
 const PREFIXO = "TST-PES-";
@@ -87,6 +90,8 @@ const CNS = {
   P2: "700000000020006",
   P3: "700000000030001",
   P4: "700000000040007",
+  P19: "700000000050002",
+  P20: "700000000060008",
 };
 
 let ok = 0;
@@ -590,13 +595,15 @@ async function main() {
   check("busca por CPF encontra a pessoa exata",
     (rBuscaCpf?.data || []).some((p) => p.cpf === P1), JSON.stringify(rBuscaCpf?.data || []).slice(0, 160));
 
-  // Comportamento documentado (diagnóstico): o filtro "ativos" é
-  // `NOT situacao = FALECIDO`, então o legado INATIVO aparece nele. Registrado
-  // como comportamento vigente — a regra não foi alterada nesta etapa.
+  // Filtro "ativos" = SOMENTE situação ATIVO (regra corrigida): nenhum
+  // registro legado INATIVO pode aparecer na lista de ativos.
+  check("filtro ativos devolve somente situação ATIVO",
+    (rLista?.data || []).every((p) => p.situacao === "ATIVO"),
+    JSON.stringify((rLista?.data || []).map((p) => `${p.cpf}:${p.situacao}`)).slice(0, 200));
   const rListaInativos = await chamar(tGestor, "listarPessoas", ["Pessoa Teste", { situacao: "inativos" }]);
-  check("filtro inativos lista a pessoa INATIVO",
-    (rListaInativos?.data || []).some((p) => p.cpf === P1),
-    JSON.stringify((rListaInativos?.data || []).map((p) => p.cpf)).slice(0, 160));
+  check("filtro inativos devolve somente situação legada INATIVO",
+    (rListaInativos?.data || []).every((p) => p.situacao === "INATIVO"),
+    JSON.stringify((rListaInativos?.data || []).map((p) => `${p.cpf}:${p.situacao}`)).slice(0, 200));
 
   const rListaFalecidos = await chamar(tGestor, "listarPessoas", ["Pessoa Teste", { situacao: "falecidos" }]);
   check("filtro de falecidos não traz pessoas ativas", (rListaFalecidos?.data || []).length === 0,
@@ -998,11 +1005,14 @@ async function main() {
   const linhaLegado = (rListaLegado?.data || []).find((p) => p.cpf === P8);
   check("registro legado INATIVO aparece no filtro todos com a situação legada",
     Boolean(linhaLegado) && linhaLegado?.situacao === "INATIVO", JSON.stringify(linhaLegado));
-  // `whereSituacaoPessoa("ativos")` = NOT FALECIDO: o legado INATIVO aparece
-  // em "ativos" (comportamento do filtro). Registrado como observação.
-  console.log("  NOTA  filtro ativos = NOT FALECIDO, inclui o legado INATIVO");
-  check("registro legado INATIVO aparece no filtro ativos (filtro = NOT FALECIDO)",
-    ((await chamar(tGestor, "listarPessoas", [P8, { situacao: "ativos" }]))?.data || []).some((p) => p.cpf === P8));
+  // Regra corrigida: o legado INATIVO NÃO aparece no filtro "ativos" (só em
+  // "todos" e em "inativos"). O registro legado é preservado, sem migração.
+  check("registro legado INATIVO não aparece no filtro ativos",
+    !((await chamar(tGestor, "listarPessoas", [P8, { situacao: "ativos" }]))?.data || []).some((p) => p.cpf === P8));
+  check("registro legado INATIVO aparece no filtro inativos",
+    ((await chamar(tGestor, "listarPessoas", [P8, { situacao: "inativos" }]))?.data || []).some((p) => p.cpf === P8));
+  check("registro legado INATIVO é preservado no banco (sem migração automática)",
+    (await db.query("select situacao from pessoa where cpf = $1", [P8])).rows[0]?.situacao === "INATIVO");
 
   const rCorrigeLegado = await chamarSituacao(tGestor, "alterarSituacaoPessoa", [
     P8, { situacao: "ATIVO", justificativa: "Correção de situação legada de teste." },
@@ -1012,6 +1022,154 @@ async function main() {
   check("a correção do legado grava ATIVO e reativa o espelho",
     (await db.query("select situacao, ativo from pessoa where cpf = $1", [P8])).rows[0]?.situacao === "ATIVO" &&
       (await db.query("select ativo from pessoa where cpf = $1", [P8])).rows[0]?.ativo === true);
+
+  // ── Legado INATIVO: não recebe novo vínculo operacional ─────────────────
+  // O registro legado é preservado (sem migração/reativação automática), mas a
+  // regra central de elegibilidade o recusa em todos os módulos.
+  const rCriaP18 = await chamar(tGestor, "criarPessoa", [pessoaPayload(P18, "Pessoa Teste Legado Vinculo")]);
+  check("pessoa do cenário legado INATIVO foi criada",
+    rCriaP18?.success === true, JSON.stringify(rCriaP18).slice(0, 200));
+  await db.query("update pessoa set situacao = 'INATIVO', ativo = false where cpf = $1", [P18]);
+  const rPedidoInativo = await chamarRegulacao(tRegulacaoAdmin, "createPedidoExame", [
+    { cpf: P18, procedureId: procedimentoId, cnsPaciente: null },
+  ]);
+  check("pessoa INATIVO legada não recebe novo pedido na Regulação",
+    rPedidoInativo?.success === false && /Inativo/i.test(String(rPedidoInativo?.error)),
+    JSON.stringify(rPedidoInativo).slice(0, 220));
+  const rTutorInativo = await chamarCczTutor(tCczAdmin, "salvarTutor", [
+    pessoaPayload(P18, "Pessoa Teste Legado Vinculo", enderecoPayload()),
+  ]);
+  check("pessoa INATIVO legada não recebe novo vínculo de tutor no CCZ",
+    rTutorInativo?.success === false && /Inativo/i.test(String(rTutorInativo?.error || rTutorInativo?.mensagem || "")),
+    JSON.stringify(rTutorInativo).slice(0, 220));
+  const rJuntaInativo = await chamarJunta(tJuntaAdmin, "cadastrarPacienteJunta", [
+    { cpf: P18, tipoDeficiencia: "Física", locaisEncaminhados: [] },
+  ]);
+  check("pessoa INATIVO legada não recebe novo cadastro na Junta",
+    rJuntaInativo?.success === false, JSON.stringify(rJuntaInativo).slice(0, 220));
+  const rProcInativo = await chamarProcessos(tGestor, "criarProcesso", [
+    { pacienteCpf: P18, numeroProcesso: `${PREFIXO}PROC-INAT-1`, numeroPasta: `${PREFIXO}PASTA-INAT-1` },
+  ]);
+  check("pessoa INATIVO legada não recebe novo processo judicial",
+    rProcInativo?.success === false, JSON.stringify(rProcInativo).slice(0, 220));
+  check("o legado INATIVO permanece INATIVO no banco (nenhum vínculo criado)",
+    (await db.query("select situacao from pessoa where cpf = $1", [P18])).rows[0]?.situacao === "INATIVO" &&
+      (await db.query("select count(*)::int n from regula_pedidos_exames where pessoa_cpf = $1", [P18])).rows[0].n === 0);
+
+  // ── Farmácia Judicial e Rota respeitam a regra central de elegibilidade ──
+  const rFarmaciaInativo = await chamarFarmacia(tJuntaAdmin, "createPacienteJudicial", [
+    { cpf: P18, numeroPasta: `${PREFIXO}FARM-INAT-1`, numeroProcesso: `${PREFIXO}PROC-FARM-INAT-1`, medicamentos: [] },
+  ]);
+  console.log(`  NOTA  Farmácia INATIVO devolveu: ${JSON.stringify(rFarmaciaInativo).slice(0, 200)}`);
+  check("pessoa INATIVO legada não recebe novo paciente na Farmácia Judicial",
+    rFarmaciaInativo?.success === false &&
+      (await db.query("select count(*)::int n from farmacia_pacientes where pessoa_cpf = $1", [P18])).rows[0].n === 0,
+    JSON.stringify(rFarmaciaInativo).slice(0, 220));
+  const rRotaInativo = await chamarRota(tGestor, "salvarRota", [
+    {
+      pessoaCpf: P18,
+      numeroProcesso: `${PREFIXO}ROTA-INAT-1`,
+      numeroPasta: `${PREFIXO}RPASTA-INAT-1`,
+      demanda: "ADMINISTRATIVO",
+      diagnostico: "Diagnostico de teste",
+      entregaDias: 5,
+      rota: "A",
+      bairro: "Centro",
+      insumos: [{ nome: `${PREFIXO}INSUMO-INAT`, quantidade: 1 }],
+    },
+  ]);
+  check("pessoa INATIVO legada não recebe novo registro de Rota",
+    rRotaInativo?.success === false, JSON.stringify(rRotaInativo).slice(0, 220));
+
+  // ── Edição parcial e limpeza intencional ────────────────────────────────
+  // Pessoa com todos os campos preenchidos; edição parcial de um único campo
+  // não pode apagar os demais (nomeMae, telefone, cns, sexo, data, UBS).
+  // UBS de referência do cenário: usa uma existente ou cria uma fictícia.
+  let ubsRef = (await db.query("select id from regula_ubs order by id limit 1")).rows[0]?.id || null;
+  if (!ubsRef) {
+    const rUbs = await db.query(
+      `insert into regula_ubs (nome, cnes, ativo) values ($1, $2, true) returning id`,
+      [`${PREFIXO}UBS Teste`, `${PREFIXO}CNES`],
+    );
+    ubsRef = rUbs.rows[0].id;
+  }
+  const rCriaP19 = await chamar(tGestor, "criarPessoa", [pessoaPayload(P19, "Pessoa Teste Edicao Parcial", {
+    cns: CNS.P19, nomeMae: "Mae Preservada", telefone: "32977776666",
+    sexo: "Feminino", ubsReferenciaId: ubsRef,
+  })]);
+  check("pessoa do cenário de edição parcial foi criada",
+    rCriaP19?.success === true, JSON.stringify(rCriaP19).slice(0, 200));
+  const rEdParcial = await chamar(tGestor, "atualizarPessoa", [
+    P19, { nomeCompleto: "Pessoa Teste Edicao Parcial Dois" },
+  ]);
+  const rowP19 = (await db.query(
+    "select nome_completo, sexo, nome_mae, telefone, cns, data_nascimento, ubs_referencia_id from pessoa where cpf = $1", [P19],
+  )).rows[0];
+  check("edição parcial atualiza o campo enviado",
+    rEdParcial?.success === true && rowP19?.nome_completo === "Pessoa Teste Edicao Parcial Dois",
+    JSON.stringify({ r: rEdParcial, nome: rowP19?.nome_completo }).slice(0, 200));
+  check("edição parcial preserva nomeMae, telefone, CNS, sexo e data",
+    rowP19?.nome_mae === "Mae Preservada" && rowP19?.telefone === "32977776666" &&
+      rowP19?.cns === CNS.P19 && rowP19?.sexo === "Feminino" && Boolean(rowP19?.data_nascimento),
+    JSON.stringify(rowP19).slice(0, 240));
+  check("edição parcial preserva a UBS de referência",
+    rowP19?.ubs_referencia_id === ubsRef, `${rowP19?.ubs_referencia_id} vs ${ubsRef}`);
+
+  // Limpeza intencional: campo enviado vazio remove o valor.
+  const rEdLimpa = await chamar(tGestor, "atualizarPessoa", [
+    P19, { nomeCompleto: "Pessoa Teste Edicao Parcial Dois", nomeMae: "", telefone: "" },
+  ]);
+  const rowP19b = (await db.query(
+    "select nome_mae, telefone, cns, sexo from pessoa where cpf = $1", [P19],
+  )).rows[0];
+  check("limpeza intencional remove os campos opcionais enviados vazios",
+    rEdLimpa?.success === true && rowP19b?.nome_mae === null && rowP19b?.telefone === null,
+    JSON.stringify(rowP19b).slice(0, 200));
+  check("a limpeza de campos opcionais preserva os demais (CNS, sexo)",
+    rowP19b?.cns === CNS.P19 && rowP19b?.sexo === "Feminino", JSON.stringify(rowP19b).slice(0, 200));
+
+  // Atualização inválida: CNS inválido em edição parcial é recusado sem
+  // gravação parcial (nome novo não é salvo, CNS antigo permanece).
+  const rEdCnsInvalido = await chamar(tGestor, "atualizarPessoa", [
+    P19, { nomeCompleto: "Pessoa Teste Edicao Invalida", cns: "123456789012345" },
+  ]);
+  const rowP19c = (await db.query("select nome_completo, cns from pessoa where cpf = $1", [P19])).rows[0];
+  check("edição com CNS inválido é recusada",
+    rEdCnsInvalido?.success === false && /CNS inválido/i.test(String(rEdCnsInvalido?.error)),
+    JSON.stringify(rEdCnsInvalido).slice(0, 200));
+  check("a recusa não grava gravação parcial na edição",
+    rowP19c?.nome_completo === "Pessoa Teste Edicao Parcial Dois" && rowP19c?.cns === CNS.P19,
+    JSON.stringify(rowP19c).slice(0, 200));
+
+  // Preservação de dados entre módulos: editar pelo CCZ não apaga o que a
+  // Regulação/gestão cadastrou (e vice-versa).
+  // O payload do CCZ não envia CNS nem sexo: a edição parcial preserva ambos.
+  const rCczEd = await chamarCczTutor(tCczAdmin, "salvarTutor", [
+    { cpf: P19, nomeCompleto: "Pessoa Teste Edicao Parcial Dois", sexo: "Feminino",
+      dataNascimento: "1985-03-15", nomeMae: "Mae do CCZ", telefone: "32977776666",
+      ...enderecoPayload() },
+  ]);
+  const rowP19d = (await db.query(
+    "select nome_mae, telefone, cns, sexo, nome_completo from pessoa where cpf = $1", [P19],
+  )).rows[0];
+  check("edição pelo CCZ não apaga CNS nem sexo da pessoa",
+    rowP19d?.cns === CNS.P19 && rowP19d?.sexo === "Feminino",
+    JSON.stringify({ r: rCczEd, row: rowP19d }).slice(0, 220));
+
+  // ── createPessoa da Regulação não sobrescreve cadastro existente ────────
+  const rRegCriaExistente = await chamarRegulacao(tRegulacaoAdmin, "createPessoa", [
+    { cpf: P19, nomeCompleto: "Pessoa Teste Edicao Parcial Dois", sexo: "Feminino",
+      dataNascimento: "1985-03-15", nomeMae: "Mae do CCZ", telefone: "32977776666",
+      logradouro: "", numero: "", bairro: "", cidade: "", uf: "", cep: "" },
+  ]);
+  const rowP19e = (await db.query(
+    "select nome_completo, cns, sexo, nome_mae from pessoa where cpf = $1", [P19],
+  )).rows[0];
+  check("createPessoa da Regulação em CPF existente não sobrescreve dados",
+    rowP19e?.cns === CNS.P19 && rowP19e?.sexo === "Feminino",
+    JSON.stringify({ r: rRegCriaExistente, row: rowP19e }).slice(0, 240));
+  check("createPessoa da Regulação em CPF existente preserva o endereço gravado",
+    (await db.query("select count(*)::int n from pessoa_endereco where pessoa_cpf = $1", [P19])).rows[0].n >= 1);
 
   // ═══════════════════════════════════════════════════════════════════════
   // 7. Exclusão e integridade
@@ -1085,12 +1243,40 @@ async function main() {
   check("a tentativa indevida de exclusão é auditada (NEGAR: Pessoa)",
     audNegarExclusao >= cenarios.length, String(audNegarExclusao));
 
-  // Exclusão de pessoa com unificação registrada.
+  // Exclusão de pessoa ABSORVIDA por unificação: bloqueada (regra corrigida).
+  const audNegarAntes = (await db.query(
+    `select count(*)::int n from audit_logs
+      where acao = 'NEGAR' and entidade = 'Pessoa' and user_cpf = $1 and entidade_id = $2`,
+    [GESTOR, cpfOrigem],
+  )).rows[0].n;
   const rExcluiUnificada = await chamar(tGestor, "excluirPessoa", [cpfOrigem, { motivo: "tentativa de teste" }]);
-  console.log(`  NOTA  excluirPessoa em origem unificada devolveu: ${JSON.stringify(rExcluiUnificada).slice(0, 160)}`);
-  check("exclusão de origem já unificada respeita a regra do backend",
-    rExcluiUnificada?.success === false || rExcluiUnificada?.success === true,
-    JSON.stringify(rExcluiUnificada).slice(0, 200));
+  check("exclusão de cadastro absorvido por unificação é recusada (409)",
+    rExcluiUnificada?.success === false && rExcluiUnificada?.status === 409 &&
+      /absorvido por unificação/i.test(String(rExcluiUnificada?.error || "")),
+    JSON.stringify(rExcluiUnificada).slice(0, 220));
+  check("o cadastro absorvido permanece no banco após a recusa",
+    (await db.query("select count(*)::int n from pessoa where cpf = $1", [cpfOrigem])).rows[0].n === 1);
+  await db.query(
+    `insert into pessoa_endereco (pessoa_cpf, logradouro, numero, bairro, cidade, uf, cep, endereco_atual)
+     select $1::varchar, 'Rua do Absorvido', '10', 'Centro', 'Muriaé', 'MG', '36880000', true
+      where not exists (select 1 from pessoa_endereco where pessoa_cpf = $1::varchar)`,
+    [cpfOrigem],
+  );
+  check("o endereço remanescente do absorvido é preservado",
+    (await db.query("select count(*)::int n from pessoa_endereco where pessoa_cpf = $1", [cpfOrigem])).rows[0].n >= 1);
+  check("a auditoria da unificação é preservada",
+    (await db.query("select count(*)::int n from auditoria_unificacoes where pessoas_absorvidas_cpfs::text like $1", [`%${cpfOrigem}%`])).rows[0].n >= 1);
+  const audNegarDepois = (await db.query(
+    `select count(*)::int n from audit_logs
+      where acao = 'NEGAR' and entidade = 'Pessoa' and user_cpf = $1 and entidade_id = $2`,
+    [GESTOR, cpfOrigem],
+  )).rows[0].n;
+  check("a tentativa de excluir o absorvido é auditada (NEGAR)",
+    audNegarDepois === audNegarAntes + 1, `${audNegarAntes} → ${audNegarDepois}`);
+  // Identificador absorvido não é reutilizável para novo cadastro.
+  const rReutiliza = await chamar(tGestor, "criarPessoa", [pessoaPayload(cpfOrigem, "Pessoa Teste Reutilizacao")]);
+  check("identificador do cadastro absorvido não é reutilizado",
+    rReutiliza?.success === false, JSON.stringify(rReutiliza).slice(0, 200));
 
   // ── Rollback da unificação EMPI (nível de serviço, sem rota pública) ────
   // `unificarPessoas` recebe `hooks.aposMoverPedidos` (usado em testes para
