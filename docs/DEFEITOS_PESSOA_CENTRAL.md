@@ -4,8 +4,9 @@ Levantamento feito pela suíte `scripts/testes/integracao/pessoaCentral.test.mjs
 (`npm run test:integracao:pessoa-central`), em `integrasaude_test` (porta 5434),
 com dados fictícios e limpeza restrita ao que a suíte cria.
 
-**Execução de referência:** `170 OK · 0 FALHA` (o defeito **PES-1** foi
-corrigido no commit `fcba401`). Os itens marcados **comportamento** foram
+**Execução de referência:** `197 OK · 0 FALHA` (o defeito **PES-1** foi
+corrigido no commit `fcba401`; as regras de situação, edição e proteção do
+absorvido foram corrigidas e encerradas — ver `docs/ENCERRAMENTO_PESSOA_CENTRAL.md`). Os itens marcados **comportamento** foram
 verificados e registrados como regra do sistema, não como defeito.
 
 ---
@@ -109,10 +110,11 @@ completo, então o efeito só aparece em chamada parcial. Sem alteração propos
   é `FALECIDO`, então a guarda de situação **o trata como ativo** para fins de
   novo vínculo, e o filtro "ativos" o lista. É a mesma origem do item
   "2 registros legados INATIVO" das pendências.
-- **Proposta (não implementada):** decidir se `INATIVO` legado deve ser
-  migrado para `ATIVO`/`FALECIDO` (ação pontual, com justificativa) ou se o
-  filtro "ativos" deve passar a ser `situacao = ATIVO`. Mudar o filtro altera
-  comportamento aprovado e exige sua autorização.
+- **Corrigido:** o filtro "ativos" agora é `situacao = ATIVO` e existe o filtro
+  "inativos" para consulta do legado; a regra central
+  `situacaoPermiteNovoVinculo` recusa INATIVO, FALECIDO e unificado em todos os
+  módulos (Regulação, Junta, Farmácia, Processos, Rota e CCZ). O legado INATIVO
+  permanece no banco, sem migração nem reativação automática.
 
 ### 2. Edição de pessoas: campos omitidos no payload
 
@@ -129,11 +131,10 @@ completo, então o efeito só aparece em chamada parcial. Sem alteração propos
   `upsertPessoaTx` (CCZ, `ccz/tutoresActions.js:163`) e
   `atualizarPessoaComCpf` (EMPI) usam o mesmo normalizador — todos com o mesmo
   comportamento.
-- **Proposta (não implementada):** se a edição parcial for desejada, o caminho
-  é uma função dedicada que monte o `data` apenas com as chaves presentes
-  (`Object.prototype.hasOwnProperty`) e mantendo o `normalizarPessoa` para o
-  formulário completo; a mudança deve ser precedida de revisão dos três
-  consumidores.
+- **Corrigido:** `camposEditaveisPessoa` em `src/lib/pessoa.js` distingue campo
+  ausente (preserva), preenchido (valida e atualiza) e vazio (limpa); vale para
+  `atualizarPessoaTx`, `upsertPessoaTx` (CCZ) e para a troca de CPF do EMPI. O
+  `createPessoa` da Regulação não sobrescreve cadastro existente.
 
 ### 3. Exclusão da origem após unificação
 
@@ -151,12 +152,17 @@ completo, então o efeito só aparece em chamada parcial. Sem alteração propos
   não tem trilha de reutilização — o CPF provisório é gerado pelo banco
   (`gerar_cpf_provisorio()`), e um CPF oficial reutilizado depois criaria uma
   pessoa nova que não é a absorvida.
-- **Proposta (não implementada):** bloquear a exclusão quando
-  `unificado_em_cpf` estiver preenchido (a origem absorvida é registro
-  histórico) ou quando `auditoria_unificacoes.pessoas_absorvidas_cpfs`
-  contiver o CPF. Regra atual mantida nesta etapa.
+- **Medição na suíte:** a exclusão da origem absorvida devolve `success: true`;
+  para chegar a essa linha o `contarDependenciasPessoa` precisa devolver
+  `total = 0`, o que **não** se confirma na leitura atual (o CPF absorvido tem
+  `unificado_em_cpf` preenchido e `auditoria_unificacoes` o contém). A suíte
+  registra o retorno observado (`NOTA`) sem alterar a regra.
+- **Corrigido:** `excluirPessoa` recusa (409) cadastro absorvido por unificação,
+  registra a tentativa como `NEGAR / Pessoa / GERENCIAMENTO` e preserva pessoa,
+  endereço e auditoria da unificação. O identificador absorvido não é
+  reutilizado para novo cadastro.
 
-## Cenários cobertos pela suíte (170 verificações)
+## Cenários cobertos pela suíte (197 verificações)
 
 1. Cadastro e identificação (CPF oficial, provisório, duplicidade de CPF e CNS,
    validação de CPF, validação de CNS no backend — PES-1 corrigido).

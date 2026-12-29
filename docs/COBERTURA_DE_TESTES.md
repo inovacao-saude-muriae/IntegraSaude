@@ -26,6 +26,7 @@ cobertura de linhas.
 | `ambiente` | 48 | não | guardas de ambiente dev/test/homolog/prod |
 | `diagnosticoMigracoes` | 48 | não | classificação de migrações |
 | `protecaoMigracao` | 18 | não | guarda de migração (negativos) |
+| `pessoaCentral` | 197 | sim (5434) | Pessoa Central: cadastro, CNS, unificação EMPI (+ rollback no serviço), situação cadastral e elegibilidade central, edição parcial, proteção do absorvido, importação, auditoria, permissões |
 | `pessoaTutor` | 42 | sim (5434) | Pessoa Central e vínculo tutor (CCZ) |
 | `animais` | 96 | sim | CCZ animais: vínculo, edição, exclusão, auditoria, rota DELETE |
 | `esporotricose` | 181 | sim | CCZ esporotricose: caso, visitas, retornos, encerramento, reabertura, transações |
@@ -66,7 +67,7 @@ Legenda: **C** = coberto por suíte automatizada com asserção; **P** = parcial
 | **Autenticação / sessão** | login, primeiro acesso, troca de senha, logout, revogação de sessão, usuário desativado, redefinição de senha, último administrador | `autenticacao-navegador` (27), `mfa` (50), `rateLimitPersistente` (14) | **C** |
 | **MFA / segundo fator** | cadastro, login em duas etapas, anti-replay, recuperação, disputa entre administradores | `lib-mfa` (28), `mfa` (50) | **C** |
 | **RBAC / permissões** | perfis, módulos, permissões, escopo por serviço (Junta), autorização de rotas | `lib-permissions` (11), blocos de autorização em `autenticacao-navegador` e `mfa` | **P** (regra pura coberta; autorização por módulo em telas/actions, não) |
-| **Pessoa Central** | cadastro, busca, duplicidade, unificação EMPI (+ rollback no serviço), situação cadastral, exclusão, permissões, importação, auditoria, CNS validado no backend | `pessoaCentral` (170 — 170 OK · 0 FALHA), `pessoaTutor` (42) | **C** (PES-1 corrigido em `fcba401`; comportamentos registrados em `docs/DEFEITOS_PESSOA_CENTRAL.md`) |
+| **Pessoa Central** | cadastro, busca, duplicidade, unificação EMPI (+ rollback no serviço), situação cadastral (filtro ATIVO, elegibilidade central), edição parcial, exclusão bloqueada do absorvido, permissões, importação, auditoria, CNS validado no backend | `pessoaCentral` (197 — 197 OK · 0 FALHA), `pessoaTutor` (42) | **C** (PES-1 corrigido em `fcba401`; regras de situação, edição e proteção do absorvido encerradas — ver `docs/ENCERRAMENTO_PESSOA_CENTRAL.md`) |
 | **CCZ — animais** | cadastro, edição, vínculo com tutor, exclusão e histórico | `animais` (96), `integridadeAnimais` (77) | **C** |
 | **CCZ — tutores** | cadastro, vínculo, exclusão bloqueada por animal | `pessoaTutor` (42) | **C** |
 | **CCZ — esporotricose** | caso, visitas, retornos, encerramento, reabertura, transações | `esporotricose` (181) | **C** |
