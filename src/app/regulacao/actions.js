@@ -20,7 +20,7 @@ import {
   atualizarPessoaTx,
   gravarEnderecoTx,
 } from "@/lib/pessoa";
-import { gerarCpfProvisorio, isCpfProvisorio } from "@/lib/cpf";
+import { gerarCpfProvisorio, isCpfProvisorio, normalizarCpfChave } from "@/lib/cpf";
 import { dataLocalDeInstante, intervaloDoAno } from "@/lib/datas/diaLocal";
 
 // Função auxiliar com fuso horário seguro para formatar DATE em DD/MM/YYYY
@@ -551,6 +551,17 @@ export async function createPessoa(data) {
       // pode ser substituído (atualizarPessoaComCpf).
       const semCpf = !String(data?.cpf || "").replace(/\D/g, "");
       const cpfChave = semCpf ? await gerarCpfProvisorio(tx) : data.cpf;
+      // Pessoa já existente não é recadastrada nem tem dados sobrescritos: o
+      // cadastro é único e a edição é parcial (campo ausente é preservado).
+      // Só se cria registro novo quando o CPF não existe na Pessoa central.
+      const existente = await tx.pessoa.findUnique({
+        where: { cpf: normalizarCpfChave(cpfChave) },
+        select: { cpf: true },
+      });
+      if (existente) {
+        await gravarEnderecoTx(tx, cpfChave, data);
+        return { ...existente, jaExistia: true };
+      }
       // criarPessoaTx grava todos os campos obrigatórios (inclui sexo e cns).
       const pessoa = await criarPessoaTx(tx, { ...data, cpf: cpfChave });
       await gravarEnderecoTx(tx, pessoa.cpf, data);

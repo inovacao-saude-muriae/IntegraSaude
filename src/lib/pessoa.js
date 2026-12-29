@@ -121,6 +121,55 @@ export function normalizarPessoa(
   return normalizado;
 }
 
+// Campos da Pessoa que o formulário pode trazer. A edição distingue três
+// casos: campo AUSENTE no payload (preserva o valor gravado), campo preenchido
+// (valida e atualiza) e campo explicitamente limpo (null/""/whitespace → null).
+// Sem essa distinção, um módulo que não exibe determinado campo o apagava ao
+// salvar (ex.: nomeMae/telefone/cns iam para NULL numa edição parcial).
+const CAMPOS_EDITAVEIS_PESSOA = [
+  "nomeCompleto",
+  "sexo",
+  "dataNascimento",
+  "nomeMae",
+  "telefone",
+  "cns",
+  "situacao",
+  "ubsReferenciaId",
+];
+
+const limparTexto = (valor) => {
+  const t = String(valor ?? "").trim();
+  return t ? t.slice(0, 150) : null;
+};
+
+/**
+ * Monta o `data` de uma EDIÇÃO parcial: só entram as chaves presentes no
+ * payload (o resto fica como está no banco). Campo presente e vazio limpa o
+ * valor — é a limpeza intencional. O CNS passa pelo mesmo validador do
+ * cadastro (`normalizarCns`).
+ */
+export function camposEditaveisPessoa(data = {}) {
+  const campos = {};
+  const tem = (chave) => Object.prototype.hasOwnProperty.call(data, chave);
+
+  if (tem("nomeCompleto")) {
+    const nome = limparTexto(data.nomeCompleto);
+    if (!nome) throw new Error("Nome completo é obrigatório.");
+    campos.nomeCompleto = nome;
+  }
+  if (tem("sexo")) campos.sexo = limparTexto(data.sexo);
+  if (tem("dataNascimento")) campos.dataNascimento = paraData(data.dataNascimento) || null;
+  if (tem("nomeMae")) campos.nomeMae = limparTexto(data.nomeMae);
+  if (tem("telefone")) campos.telefone = soDigitos(data.telefone).slice(0, 20) || null;
+  if (tem("cns")) campos.cns = normalizarCns(data.cns);
+  if (tem("situacao")) campos.situacao = normalizarSituacaoPessoa(data.situacao);
+  if (tem("ubsReferenciaId")) {
+    const ubsId = Number(data.ubsReferenciaId);
+    campos.ubsReferenciaId = Number.isSafeInteger(ubsId) && ubsId > 0 ? ubsId : null;
+  }
+  return campos;
+}
+
 /**
  * Cria uma Pessoa dentro de uma transação.
  * @param {*} tx cliente Prisma de transação
@@ -134,24 +183,33 @@ export async function criarPessoaTx(tx, data) {
 
 /**
  * Atualiza uma Pessoa existente dentro de uma transação (não altera o CPF).
+ *
+ * Edição PARCIAL: só os campos enviados no payload são tocados; campo ausente
+ * preserva o valor gravado. Campo enviado vazio limpa o valor (limpeza
+ * intencional). O CNS enviado continua validado por `normalizarCns`.
  */
 export async function atualizarPessoaTx(tx, cpf, data) {
-  const pessoa = normalizarPessoa(data);
-  const { cpf: _, ...campos } = pessoa;
+  const campos = camposEditaveisPessoa(data);
+  if (Object.keys(campos).length === 0) {
+    return tx.pessoa.findUnique({ where: { cpf: normalizarCpfChave(cpf) } });
+  }
   return tx.pessoa.update({ where: { cpf: normalizarCpfChave(cpf) }, data: campos });
 }
 
 /**
  * Cria ou atualiza uma Pessoa (upsert) dentro de uma transação.
  * Útil para módulos que revincula a mesma pessoa (Junta).
+ *
+ * No UPDATE vale a edição parcial (campo ausente é preservado); no CREATE o
+ * registro nasce com a normalização completa do cadastro.
  */
 export async function upsertPessoaTx(tx, data) {
-  const pessoa = normalizarPessoa(data);
-  const { cpf, ...campos } = pessoa;
+  const cpf = normalizarCpfChave(data.cpf);
+  const campos = camposEditaveisPessoa(data);
   return tx.pessoa.upsert({
     where: { cpf },
     update: campos,
-    create: pessoa,
+    create: normalizarPessoa(data),
   });
 }
 
