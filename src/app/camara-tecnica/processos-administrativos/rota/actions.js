@@ -12,7 +12,7 @@
 // fail-closed. Auditoria: CRIAR / EDITAR / EXPORTAR em audit_logs.
 // ═══════════════════════════════════════════════════════════════════════════
 
-import { requireAcessoModulo, requirePermissao } from "@/lib/auth";
+import { requirePermissao } from "@/lib/auth";
 import { MODULOS } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
@@ -30,6 +30,19 @@ function falha(mensagem, status = 400) {
   const erro = new Error(mensagem);
   erro.status = status;
   return erro;
+}
+
+// Erro devolvido ao cliente: SEMPRE { success, error, status }.
+//   • autorização (401/403) → mensagem do guard, como veio;
+//   • validação (400) / conflito (409) / não encontrado (404) → mensagem de negócio;
+//   • falha interna (500) → mensagem genérica, sem detalhe do servidor no corpo.
+function responder(erro, mensagemPadrao = "Erro ao processar a solicitação.") {
+  const status = Number(erro?.status) || 500;
+  if (status >= 500) {
+    console.error("[Rota] erro:", erro);
+    return { success: false, error: mensagemPadrao, status };
+  }
+  return { success: false, error: erro?.message || mensagemPadrao, status };
 }
 
 function exigirTexto(valor, campo, max) {
@@ -150,6 +163,14 @@ function validarDados(dados) {
 
 /** Busca de pacientes: mesma fonte usada pelo container da Farmácia Judicial. */
 export async function buscarPacientesRota(termo) {
+  // ROT-2: a busca devolve dados pessoais e exige a funcionalidade `rota`.
+  // A autorização fica FORA do try: negativa é negativa, não lista vazia.
+  try {
+    await requirePermissao(MODULOS.PROCESSOS, FUNCIONALIDADE, "visualizar");
+  } catch (erro) {
+    return responder(erro, "Não foi possível realizar a busca de pacientes.");
+  }
+
   const t = String(termo || "").trim();
   if (t.length < 1) return [];
   const like = `%${t}%`;
@@ -158,33 +179,41 @@ export async function buscarPacientesRota(termo) {
   // termo do nome NÃO entra na comparação de CPF (evita casar por CNS/números).
   const digitos = t.replace(/\D/g, "");
   const likeCpf = digitos && /^[\d.\-\s]+$/.test(t) ? `%${digitos}%` : "%";
-  const rows = await prisma.$queryRaw`
-    SELECT
-      p.cpf AS cpf,
-      p.cns AS cns,
-      p.nome_completo AS "nomeCompleto",
-      p.situacao AS situacao,
-      p.sexo AS sexo,
-      TO_CHAR(p.data_nascimento, 'YYYY-MM-DD') AS "dataNascimento",
-      p.nome_mae AS "nomeMae",
-      p.telefone AS telefone,
-      u.nome AS "ubsReferencia",
-      e.logradouro AS logradouro,
-      e.numero AS numero,
-      e.complemento AS complemento,
-      e.bairro AS bairro,
-      e.cidade AS cidade,
-      e.uf AS uf,
-      e.cep AS cep
-    FROM public.pessoa p
-    LEFT JOIN public.pessoa_endereco e ON p.cpf = e.pessoa_cpf AND e.endereco_atual = true
-    LEFT JOIN public.regula_ubs u ON p.ubs_referencia_id = u.id
-    WHERE p.nome_completo ILIKE ${like}
-       OR REPLACE(REPLACE(REPLACE(p.cpf,'.',''),'-',''),' ','') ILIKE ${likeCpf}
-    ORDER BY p.nome_completo ASC
-    LIMIT 30
-  `;
-  return serialize(rows);
+  // Somente os campos que o formulário de Rota consome (Identificação do
+  // Paciente + bairro do endereço atual). Nada além disso sai desta consulta.
+  try {
+    const rows = await prisma.$queryRaw`
+      SELECT
+        p.cpf AS cpf,
+        p.cns AS cns,
+        p.nome_completo AS "nomeCompleto",
+        p.situacao AS situacao,
+        p.sexo AS sexo,
+        TO_CHAR(p.data_nascimento, 'YYYY-MM-DD') AS "dataNascimento",
+        p.nome_mae AS "nomeMae",
+        p.telefone AS telefone,
+        u.nome AS "ubsReferencia",
+        e.logradouro AS logradouro,
+        e.numero AS numero,
+        e.complemento AS complemento,
+        e.bairro AS bairro,
+        e.cidade AS cidade,
+        e.uf AS uf,
+        e.cep AS cep
+      FROM public.pessoa p
+      LEFT JOIN public.pessoa_endereco e ON p.cpf = e.pessoa_cpf AND e.endereco_atual = true
+      LEFT JOIN public.regula_ubs u ON p.ubs_referencia_id = u.id
+      WHERE p.nome_completo ILIKE ${like}
+         OR REPLACE(REPLACE(REPLACE(p.cpf,'.',''),'-',''),' ','') ILIKE ${likeCpf}
+      ORDER BY p.nome_completo ASC
+      LIMIT 30
+    `;
+    return serialize(rows);
+  } catch (erro) {
+    // Falha interna: não devolve detalhe do banco ao cliente.
+    console.error("[Rota] erro na busca de pacientes:", erro);
+    return { success: false, error: "Não foi possível realizar a busca de pacientes.", status: 500 };
+  }
 }
 
 /** Pasta vigente da pessoa NESTE módulo (rota_pastas). */
@@ -199,7 +228,7 @@ export async function obterPastaRota(cpfBruto) {
     });
     return { success: true, numeroPasta: pasta?.numero || "" };
   } catch (error) {
-    return { success: false, error: error.message || "Erro ao consultar a pasta." };
+    return responder(error, "Erro ao consultar a pasta.");
   }
 }
 
@@ -220,9 +249,19 @@ export async function salvarRota(dados) {
       select: { cpf: true, nomeCompleto: true, situacao: true },
     });
     if (!pessoa) throw falha("Paciente não encontrado no cadastro central.", 404);
-    // Vínculo novo: a regra central de vínculo é sempre revalidada no backend
-    // (pessoa existente, não unificada e com situação que permita vínculo).
-    if (!id) await exigirPessoaAptaParaVinculo(info.cpf);
+
+    // ROT-1 — a regra central de vínculo (Pessoa Central) vale em dois casos:
+    //   • criação: sempre;
+    //   • edição: SÓ quando o paciente vinculado muda de titular.
+    // Editar um registro cujo titular já é uma pessoa falecida/inativa/unificada
+    // continua legítimo (histórico consultável e editável) — a regra não pode
+    // impedir isso. A decisão é sempre da função única da Pessoa Central.
+    const atualTitular = id
+      ? await prisma.rotaProcesso.findUnique({ where: { id }, select: { pessoaCpf: true } })
+      : null;
+    if (id && !atualTitular) throw falha("Registro de Rota não encontrado.", 404);
+    const trocouTitular = Boolean(id) && atualTitular.pessoaCpf !== info.cpf;
+    if (!id || trocouTitular) await exigirPessoaAptaParaVinculo(info.cpf);
 
     const salvo = await prisma.$transaction(async (tx) => {
       // Serializa cadastros simultâneos do MESMO número de pasta.
@@ -302,14 +341,14 @@ export async function salvarRota(dados) {
         rota: info.rota,
         bairro: info.bairro,
         pacienteCpf: info.cpf,
+        ...(trocouTitular ? { pacienteCpfAnterior: atualTitular.pessoaCpf } : {}),
         insumos: info.insumos.map((i) => `${i.nome} (${i.quantidade})`),
       },
     });
 
     return { success: true, id: salvo.id };
   } catch (error) {
-    console.error("Erro ao salvar registro de Rota:", error);
-    return { success: false, error: error.message || "Erro ao salvar o registro." };
+    return responder(error, "Erro ao salvar o registro.");
   }
 }
 
@@ -387,6 +426,7 @@ export async function listarRotas(filtros = {}) {
       SELECT COUNT(*)::int AS total
       FROM public.rota_processos r
       JOIN public.pessoa p ON p.cpf = r.pessoa_cpf
+      LEFT JOIN public.rota_pastas pa ON pa.id = r.pasta_id
       WHERE ${condicao}
     `;
     const total = Number(serialize(contagem)[0]?.total || 0);
@@ -423,10 +463,8 @@ export async function listarRotas(filtros = {}) {
       totalPaginas: Math.max(1, Math.ceil(total / tamanho)),
     };
   } catch (error) {
-    console.error("Erro ao consultar registros de Rota:", error);
     return {
-      success: false,
-      error: error.message || "Erro ao consultar os registros.",
+      ...responder(error, "Erro ao consultar os registros."),
       registros: [],
       total: 0,
       pagina: 1,
@@ -481,8 +519,7 @@ export async function obterRota(id) {
 
     return { success: true, registro: { ...registro, insumos } };
   } catch (error) {
-    console.error("Erro ao obter registro de Rota:", error);
-    return { success: false, error: error.message || "Erro ao carregar o registro." };
+    return responder(error, "Erro ao carregar o registro.");
   }
 }
 
@@ -549,15 +586,20 @@ export async function dadosExportacaoRota(filtros = {}) {
 
     return { success: true, registros, insumos };
   } catch (error) {
-    console.error("Erro ao exportar registros de Rota:", error);
-    return { success: false, error: error.message || "Erro ao exportar os registros." };
+    return responder(error, "Erro ao exportar os registros.");
   }
 }
 
 /** Contagem para a página inicial (nada carrega sem ação de consulta). */
 export async function resumoRota() {
-  await requireAcessoModulo(MODULOS.PROCESSOS);
-  return { total: await prisma.rotaProcesso.count() };
+  // ROT-5: a contagem é dado do módulo — exige a funcionalidade `rota`
+  // (visualizar), e não apenas o vínculo com PROCESSOS.
+  try {
+    await requirePermissao(MODULOS.PROCESSOS, FUNCIONALIDADE, "visualizar");
+    return { success: true, total: await prisma.rotaProcesso.count() };
+  } catch (error) {
+    return responder(error, "Erro ao carregar o resumo.");
+  }
 }
 
 /**
@@ -575,10 +617,6 @@ export async function obterBairrosRota() {
        ORDER BY 1`);
     return { success: true, bairros: linhas.map((l) => l.valor) };
   } catch (error) {
-    if (error.status === 401 || error.status === 403) {
-      return { success: false, error: error.message, bairros: [] };
-    }
-    console.error("Erro ao obter os bairros da Rota:", error);
-    return { success: false, error: "Erro ao carregar os bairros.", bairros: [] };
+    return { ...responder(error, "Erro ao carregar os bairros."), bairros: [] };
   }
 }

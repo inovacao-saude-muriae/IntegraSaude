@@ -21,7 +21,7 @@
 | `npm run test:integracao:autenticacao` | suíte de autenticação no navegador real (Playwright): login, primeiro acesso, logout, sessão revogada, vínculo retirado, redefinição de senha | sim |
 | `npm run test:integracao:rate-limit` | rate limit persistente: repetidas, simultâneas, reinício, multi-instância, desbloqueio, NAT, IP forjado, banco fora, limpeza | sim |
 | `npm run test:mfa` | regras puras do segundo fator (lib-mfa) | não |
-| `node --env-file=.env.test scripts/testes/integracao/mfa.test.mjs` | suíte do MFA ponta a ponta: login em duas etapas, replay, recuperação, concorrência, disputa entre administradores, auditoria | sim |
+| `node --env-file=.env.test scripts/testes/integracao/mfa.test.mjs` | suíte do MFA ponta a ponta: login em duas etapas, isolamento do campo de código em relação ao usuário, replay, recuperação, concorrência, disputa entre administradores, auditoria | sim |
 
 `npm run check` encerra com código 1 em qualquer falha — é a barreira que
 impede commit de árvore quebrada.
@@ -334,3 +334,24 @@ mobile 390).
 Comando: `npm run test:integracao:processos` (servidor 3100 após `npm run build`
 e banco 5434). **Ativa no CI** (`.github/workflows/verificacao.yml`, sem
 `|| true`).
+
+### Processos Administrativos — Rota (`test:integracao:rota`)
+
+10 blocos: validação de campos (demanda, entrega 1–20, letra A–Z, insumos);
+Pessoa Central em criação **e edição** (ROT-1: falecido, unificado e INATIVO
+legado recusados; edição do mesmo titular e de registro histórico permitidas);
+pasta do módulo (uma por CPF, número único, 409 nos dois conflitos); cadastro e
+edição com insumos reescritos na mesma transação e rollback; consulta (filtros,
+detalhe, 404, bairros); exportação (registros + insumos, perfil); RBAC das 8
+Server Actions (sem sessão, sem vínculo, vínculo inativo, OPERADOR/AUDITOR,
+autorizado), incluindo a guarda de `buscarPacientesRota` e os campos devolvidos
+(ROT-2) e `resumoRota` (ROT-5); duplicidade e concorrência (ROT-3 — apenas
+medido, sem correção); auditoria (CRIAR, EDITAR, EXPORTAR, NEGAR sem dado
+sensível); rota de página protegida.
+
+Resultado: **83 OK · 0 FALHA**. Correções aplicadas: ROT-1, ROT-2, ROT-5 e ROT-6.
+ROT-3 e ROT-4 ficam em **proposta** (sem índice, constraint ou migração).
+Ver `docs/DEFEITOS_ROTA.md` e `docs/LEVANTAMENTO_ROTA.md`.
+
+Comando: `npm run test:integracao:rota` (servidor 3100 após `npm run build` e
+banco 5434). **Ativa no CI** (`.github/workflows/verificacao.yml`, sem `|| true`).

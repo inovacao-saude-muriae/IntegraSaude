@@ -1,91 +1,130 @@
 # Defeitos — Processos Administrativos (Rota)
 
 Levantamento por leitura de código + inspeção do schema no banco de testes
-(`integrasaude_test`, 5434). **Nenhuma correção aplicada** — aguardando avaliação.
+(`integrasaude_test`, 5434).
+
+**Estado desta rodada:** ROT-1, ROT-2, ROT-5 e ROT-6 **corrigidos**; ROT-3 e ROT-4
+**investigados e propostos** (sem implementação, aguardando avaliação); ROT-7 segue
+apenas documentado. Suíte nova: `scripts/testes/integracao/rota.test.mjs`
+(`npm run test:integracao:rota`) — **83 OK · 0 FALHA**.
 
 ---
 
-## ROT-1 — Pessoa inativa/falecida/unificada pode receber vínculo na EDIÇÃO — **CRÍTICO**
+## ROT-1 — Pessoa inativa/falecida/unificada pode receber vínculo na EDIÇÃO — **CRÍTICO** — ✅ CORRIGIDO
 
-- **Onde:** `rota/actions.js:224-225` (`salvarRota`, bloco `if (id)`).
-- **Causa:** `if (!id) await exigirPessoaAptaParaVinculo(info.cpf);` — a regra central
-  só roda em registro novo. Na edição (`id` presente), a pessoa é apenas procurada
-  (`prisma.pessoa.findUnique`) e sua `situacao`/`unificadoEmCpf` **não** é conferida.
-- **Efeito:** editar um registro existente e trocar o paciente para uma pessoa
-  `FALECIDO`, `INATIVO` legada ou **absorvida por unificação** (`unificadoEmCpf`
-  preenchido) grava o vínculo sem erro. Basta chamar a action com `id` e o CPF da
-  pessoa — o backend aceita. É a mesma classe de defeito que a regra central
-  corrigiu nos demais módulos, e que aqui sobrevive no caminho de edição.
-- **Alcance:** `rota_processos.pessoa_cpf` e `rota_pastas` (a pasta da pessoa pode
-  ser criada por esse caminho).
-- **Correção sugerida (a autorizar):** validar a pessoa com
-  `exigirPessoaAptaParaVinculo(info.cpf)` **também** na edição — a pessoa-alvo do
-  registro é um vínculo; a regra central é a única fonte. Alternativa (se a edição
-  de registro antigo de pessoa falecida precisar continuar): permitir apenas quando
-  a pessoa **não mudou** em relação ao registro atual, conferindo
-  `atual.pessoaCpf === info.cpf`.
+- **Onde:** `rota/actions.js` (`salvarRota`).
+- **Correção aplicada:** `salvarRota` lê o titular atual (`pessoaCpf` do registro)
+  e só chama `exigirPessoaAptaParaVinculo(info.cpf)` quando `!id` (criação) **ou**
+  quando o titular muda (`trocouTitular`). A decisão continua sendo da função única
+  da Pessoa Central (nada foi duplicado). A edição de registro histórico cujo
+  titular já é falecido/inativo/unificado, **sem** troca de titular, segue permitida.
+  Quando há troca de titular válida, a auditoria grava `pacienteCpfAnterior`.
+- **Coberto por:** bloco 2 da suíte (recusa em criação e em edição para FALECIDO,
+  unificado e INATIVO legado; edição do mesmo titular e de histórico permitidas).
 
-## ROT-2 — `buscarPacientesRota` não exige permissão de funcionalidade — **ALTO**
+## ROT-2 — `buscarPacientesRota` não exige permissão de funcionalidade — **ALTO** — ✅ CORRIGIDO
 
-- **Onde:** `rota/actions.js:152-188`.
-- **Causa:** a action só lê o banco; não chama `requirePermissao(PROCESSOS, "rota", …)`
-  nem `requireAcessoModulo`. Qualquer sessão autenticada (inclusive sem vínculo ao
-  módulo PROCESSOS) pode chamar a Server Action e obter nome completo, CNS, sexo,
-  data de nascimento, nome da mãe, telefone, endereço e UBS das pessoas.
-- **Efeito:** enumeração de dados pessoais e de saúde (LGPD) por qualquer usuário
-  logado, sem auditoria. As demais actions da Rota (inclusive `listarRotas` e
-  `obterBairrosRota`) exigem `PROCESSOS · rota · visualizar`.
-- **Correção sugerida:** `await requirePermissao(MODULOS.PROCESSOS, FUNCIONALIDADE, "visualizar")`
-  no início da action, como nas demais. Observar que o `catch` da action devolve
-  lista vazia em erro (fail-open na interface), então a guarda deve ficar fora do
-  `try` que engole o erro, ou o retorno de erro deve ser preservado.
+- **Onde:** `rota/actions.js` (`buscarPacientesRota`).
+- **Correção aplicada:** a action exige
+  `requirePermissao(MODULOS.PROCESSOS, FUNCIONALIDADE, "visualizar")` num `try/catch`
+  próprio **antes** da consulta — a negativa devolve `{ success:false, error, status }`
+  (não uma lista vazia). O `SELECT` mantém **somente** os campos consumidos pelo
+  formulário (`cpf, cns, nomeCompleto, situacao, sexo, dataNascimento, nomeMae,
+  telefone, ubsReferencia, logradouro, numero, complemento, bairro, cidade, uf, cep`).
+  A tentativa negada é auditada pelo `registrarAcessoNegado` do próprio guard
+  (`acao = 'NEGAR'`, `entidade = 'Permissao:PROCESSOS:rota:visualizar'`), sem dados
+  pessoais nos detalhes. Falha de banco devolve 500 com mensagem genérica.
+- **Coberto por:** bloco 7 da suíte (sem sessão, sem vínculo, vínculo inativo,
+  perfil AUDITOR/OPERADOR, campos devolvidos, auditoria `NEGAR` sem dado sensível).
 
-## ROT-3 — Duplicidade de processo/pasta não é impedida — **ALTO**
+## ROT-3 — Duplicidade de processo: **proposta** (sem implementação)
 
-- **Onde:** `rota/actions.js` (`salvarRota`) e schema (`rota_processos`).
-- **Causa:** não há verificação de duplicidade por `(pessoa_cpf, numero_processo)`
-  nem índice UNIQUE no banco; `resolverPasta` só impede número de pasta repetido
-  entre CPFs diferentes e pasta duplicada para a mesma pessoa.
-- **Efeito:** dois cadastros do mesmo número de processo para o mesmo paciente
-  (ou dois números de processo diferentes para a mesma pasta — que é o mesmo
-  vínculo de pasta, então passa) são aceitos. O mesmo número de processo pode
-  aparecer em CPFs diferentes sem qualquer aviso.
-- **Correção sugerida:** verificar duplicidade por `(pessoa_cpf, numero_processo)`
-  antes de criar (409 com mensagem clara). O índice UNIQUE no banco exigiria
-  migração autorizada — registrar como pendência se a regra for só de aplicação.
+**Investigação (medida na suíte, bloco 8):** hoje o mesmo `(pessoa_cpf,
+numero_processo)` pode ser gravado **duas vezes**, e o mesmo `numero_processo` pode
+existir em pacientes diferentes — não há verificação em `salvarRota` nem índice no
+banco (`rota_processos` tem só `idx_rota_pessoa`, `idx_rota_pasta_id`,
+`idx_rota_letra`, `idx_rota_cadastro`). A pasta, ao contrário, já é protegida: uma
+por CPF (`rota_pastas.pessoa_cpf` único) e número único (`rota_pastas.numero`
+único), com 409 nos dois conflitos e `pg_advisory_xact_lock` na criação concorrente.
 
-## ROT-4 — Edição não confere o registro alvo e aceita troca de paciente sem revalidar pasta — **MÉDIO**
+**Comparação com os Processos Judiciais:** lá `numeroProcesso` é **único global** —
+`criarProcesso` faz `findUnique({ where: { numeroProcesso } })` e recusa com 409
+("Já existe um processo com este número."); `editarProcesso` recusa com 409 ("Já
+existe outro processo com este número."). No Judiciário o número do processo é a
+identidade do processo, não uma etiqueta por paciente.
 
-- **Onde:** `rota/actions.js:241-264`.
-- **Causa:** na edição, `resolverPasta(tx, info.numeroPasta, info.cpf)` é chamado
-  com o CPF **novo** do payload; o registro existente é atualizado com
-  `pessoaCpf: info.cpf` e `pastaId: pasta.id`. Se o operador trocar o paciente no
-  formulário, o registro migra de pessoa e de pasta, e a pasta antiga fica órfã
-  (sem processos) sem qualquer auditoria do desvínculo.
-- **Efeito:** o registro histórico muda de titular por edição; não há registro
-  explícito de qual pasta/pessoa o registro tinha antes (a auditoria guarda
-  `pacienteCpf` novo apenas).
-- **Correção sugerida:** ou bloquear a troca de paciente na edição (mais seguro para
-  histórico), ou registrar na auditoria o `pacienteCpfAnterior`/`pastaAnterior` e
-  impedir que a pasta antiga fique sem dono.
+**Regra de negócio da Rota (a decisão é sua):** a Rota tem `numero_processo` **e**
+`numero_pasta` — a pasta é a identidade do vínculo do paciente (1 por CPF) e o
+processo é o documento que tramita. Um mesmo paciente pode legitimamente ter vários
+registros na **mesma pasta** com **números de processo diferentes** (é o que a suíte
+exercita: `PROC-01` e `PROC-02` na `PASTA-01`). O que não tem justificativa é o
+**mesmo número de processo duas vezes para o mesmo paciente**.
 
-## ROT-5 — `resumoRota` usa apenas `requireAcessoModulo` e não a funcionalidade `rota` — **BAIXO**
+| Alternativa | Regra | Prós | Contras |
+|---|---|---|---|
+| **A — unicidade por (pessoa_cpf, numero_processo)** | 409 ao repetir o par no mesmo paciente; o mesmo número em outro paciente continua aceito | preserva o uso atual; impede só a duplicidade real | o número do processo deixa de identificar o processo entre pacientes |
+| **B — unicidade global do numero_processo** (paridade com Judiciais) | 409 se o número já existe em qualquer paciente | alinha a Rota ao Judiciário; número vira identidade | quebra registros legados se houver número repetido entre pacientes; muda o comportamento atual |
+| **C — só aplicação (sem índice)** | 409 conferido em `salvarRota` antes de gravar | sem migração | concorrência pode furar a checagem |
 
-- **Onde:** `rota/actions.js:558-561`.
-- **Causa:** `requireAcessoModulo(MODULOS.PROCESSOS)` — qualquer vínculo ao módulo
-  obtém a contagem total de registros, mesmo sem `rota · visualizar`.
-- **Efeito:** vazamento de contagem para usuário sem a funcionalidade (hoje a
-  action não é usada pela tela; risco latente).
-- **Correção sugerida:** trocar por `requirePermissao(MODULOS.PROCESSOS, "rota", "visualizar")`.
+**Recomendação:** **A + índice UNIQUE parcial** `(pessoa_cpf, numero_processo)` na
+mesma migração autorizada — a checagem de aplicação dá a mensagem amigável (409) e o
+índice fecha a janela de concorrência. A alternativa B só se a regra de negócio for
+"o número do processo é único no município". **Nada foi criado nesta etapa** (índice,
+constraint ou migração) — aguardando sua avaliação.
 
-## ROT-6 — `salvarRota` engole o erro e devolve 400 sem status; `exigirPessoaAptaParaVinculo` perde a mensagem amigável — **BAIXO**
+## ROT-4 — Alteração do titular: **proposta** (sem implementação)
 
-- **Onde:** `rota/actions.js:349-353` (catch) e o uso de `exigirPessoaAptaParaVinculo`.
-- **Causa:** o `catch` devolve `{ success:false, error: error.message }`; para
-  CPF provisório/inativo/falecido a mensagem vem do guard, mas o status HTTP fica
-  400 (a interface só mostra `error`). Não é bloqueante; a mensagem chega.
-- **Efeito:** nenhum funcional comprovado; anotado para padronizar com as demais
-  actions do módulo (que usam `falha(...)` com status).
+**Investigação:** na edição, `salvarRota` chama `resolverPasta(tx, info.numeroPasta,
+info.cpf)` com o CPF **novo** e grava `pessoaCpf: info.cpf` + `pastaId: pasta.id`. Se
+o operador trocar o paciente no formulário:
+
+- o registro **migra de pessoa e de pasta**;
+- a **pasta antiga fica órfã** (sem processos) e não é excluída — a regra vigente de
+  não excluir pasta automaticamente foi preservada;
+- a auditoria (agora com `pacienteCpfAnterior` quando há troca) registra a troca, mas
+  não impede;
+- com ROT-1 corrigido, a troca só é aceita para pessoa **apta** — o que impede trocar
+  para falecido/inativo/unificado, mas **não** impede trocar para outra pessoa ativa.
+
+**Comparação com os Processos Judiciais:** lá a troca de titular exige
+`dados.confirmarTrocaPaciente === true`; sem isso `editarProcesso` recusa com 409, e a
+UI mostra um diálogo `useConfirm` antes de reenviar com a confirmação.
+
+| Alternativa | Regra | Prós | Contras |
+|---|---|---|---|
+| **A — bloquear a troca** | editar com CPF diferente do atual → 409 | histórico intacto; nenhuma pasta órfã | impede corrigir cadastro errado (exige novo registro + cancelamento do antigo) |
+| **B — exigir confirmação explícita** (paridade com Judiciais) | `confirmarTrocaPaciente === true` + diálogo na UI; sem isso 409 | permite a correção legítima com intenção declarada | exige mudança de UI (`useConfirm`) |
+| **C — permitir e registrar** (estado atual + auditoria) | troca livre, auditoria com `pacienteCpfAnterior` | zero atrito | pasta órfã; histórico muda de titular sem barreira |
+
+**Recomendação:** **B** — paridade com os Processos Judiciais, reaproveitando o
+`useConfirm` já existente; e, na mesma linha, **não** excluir a pasta antiga (regra
+vigente preservada) registrando na auditoria `pacienteCpfAnterior` **e**
+`pastaAnterior`. **Nada disso foi implementado** — a única mudança aplicada nesta
+rodada foi o registro de `pacienteCpfAnterior` na auditoria quando a troca ocorre
+(ROT-1). Aguardando sua avaliação.
+
+## ROT-5 — `resumoRota` usa apenas `requireAcessoModulo` e não a funcionalidade `rota` — **BAIXO** — CORRIGIDO
+
+- **Onde:** `rota/actions.js` (`resumoRota`).
+- **Correção aplicada:** `requirePermissao(MODULOS.PROCESSOS, FUNCIONALIDADE, "visualizar")`
+  dentro de `try/catch` com o helper `responder`, devolvendo `{ success:true, total }`.
+- **Observação medida na suíte:** a action não é consumida por nenhuma tela; sem
+  chamada no cliente o Next não a publica no manifest e ela **não é acionável por
+  HTTP** (inalcançável enquanto não houver consumidor). O guard está no código e é
+  exercitado pelo teste da função; um consumidor futuro a tornará publicável já
+  protegida.
+
+## ROT-6 — `salvarRota` engole o erro e devolve 400 sem status — **BAIXO** — CORRIGIDO
+
+- **Onde:** `rota/actions.js`.
+- **Correção aplicada:** helper `responder(erro, mensagemPadrao = "Erro ao processar a
+  solicitação.")` centraliza o contrato `{ success, error, status }`:
+  `status = Number(erro?.status) || 500`; `status >= 500` → `console.error("[Rota] erro:", erro)`
+  e mensagem **genérica** (nunca `error.message`); abaixo de 500 devolve a mensagem
+  de negócio do guard. Aplicado em `obterPastaRota`, `salvarRota`, `obterRota`,
+  `resumoRota`, `obterBairrosRota`, `listarRotas` e `dadosExportacaoRota` (os dois
+  últimos preservando a forma da resposta: `bairros: []`, `registros: []`, `total: 0`, …).
+  O import de `requireAcessoModulo` saiu do arquivo.
 
 ## ROT-7 — Sem proteção de histórico na reescrita de insumos — **BAIXO / informativo**
 
@@ -99,54 +138,26 @@ Levantamento por leitura de código + inspeção do schema no banco de testes
 
 ---
 
-## Matriz de cobertura — Rota
+## Matriz de cobertura — Rota (após a suíte `rota.test.mjs`)
 
 | Área | Coberto hoje | Lacuna |
 |---|---|---|
-| Validação de campos (demanda, entrega 1–20, letra A–Z, tamanhos, insumos) | nada | sim |
-| Duplicidade de processo/pasta | nada | sim (ROT-3) |
-| Pasta por pessoa (409 conflito, número único, não transferível) | nada | sim |
-| Edição (dados + insumos na mesma transação) | nada | sim |
-| Filtros, paginação (100/página), detalhe | nada | sim |
-| Exportação Excel (2 abas, filtros, auditoria EXPORTAR) | nada | sim |
-| RBAC por funcionalidade (V/C/E/EXP por perfil; sem sessão; sem módulo) | nada | sim (ROT-2) |
-| Autorização no backend (chamada direta às actions) | nada | sim |
-| Auditoria CRIAR/EDITAR/EXPORTAR | nada | sim |
-| Concorrência (dois cadastros simultâneos, mesma pasta, mesmo processo) | nada | sim |
-| Pessoa Central: falecido/inativo/unificado em criação **e edição** | só criação (via `pessoaCentral`) | edição (ROT-1) |
-| Unificação EMPI migra registro/pasta | sim (`pessoaCentral`) | — |
-| Integridade transacional (rollback ao falhar insumo) | nada | sim |
+| Validação de campos (demanda, entrega 1–20, letra A–Z, insumos) | bloco 1 | diagnóstico > 500 e nome de insumo > 150 não exercitados |
+| Pessoa Central: FALECIDO/INATIVO/unificado em criação **e edição** (ROT-1) | bloco 2 | CPF provisório ("T…") — coberto via `pessoaCentral` |
+| Pasta por pessoa (409 nos dois conflitos, número único, não transferível) | bloco 3 | — |
+| Cadastro/edição com insumos reescritos na mesma transação e rollback | bloco 4 | — |
+| Filtros (paciente, processo, pasta, demanda, rota, bairro, insumo, diagnóstico, vazio) | bloco 5 | filtro por período (`dataInicio`/`dataFim`) e paginação > 100 não exercitados |
+| Detalhe (`obterRota` + 404) e bairros (`obterBairrosRota`) | bloco 5 | — |
+| Exportação (registros + insumos; OPERADOR negado; AUDITOR permitido) | bloco 6 | geração do arquivo Excel (client-side) não exercitada |
+| RBAC das 8 actions: sem sessão, sem vínculo, vínculo inativo, perfil, autorizado | bloco 7 | — |
+| `buscarPacientesRota`: guarda, campos devolvidos, auditoria `NEGAR` (ROT-2) | bloco 7 | — |
+| `resumoRota` (ROT-5) | bloco 7 | não acionável por HTTP (sem consumidor) |
+| Duplicidade e concorrência (ROT-3 medido) | bloco 8 | — |
+| Auditoria CRIAR/EDITAR/EXPORTAR/NEGAR e ausência de dado sensível | bloco 9 | — |
+| Rota de página protegida | bloco 10 | — |
+| Unificação EMPI migra registro/pasta | `pessoaCentral` | — |
 
-## Proposta de suíte de integração — `scripts/testes/integracao/rota.test.mjs`
+**Resultado:** `npm run test:integracao:rota` — **83 OK · 0 FALHA** (banco 5434,
+servidor 3100, build de produção). Registrada no CI (`verificacao.yml`, job
+`Integração (servidor HTTP)`, sem `|| true`).
 
-Espelha o padrão de `processos.test.mjs` (Server Actions reais por HTTP, sessão JWT
-real, RBAC real, banco 5434, limpeza só do que criou; prefixo `TST-ROTA-`, faixa de
-CPFs reservada).
-
-1. **Validação**: campos obrigatórios; demanda fora do domínio; entrega 0/21;
-   letra fora de A–Z; diagnóstico > 500; insumo sem nome/quantidade 0/repetido.
-2. **Pessoa Central**: pessoa inexistente (404); CPF provisório recusado; INATIVO
-   legado recusado; FALECIDO recusado; unificado recusado — **em criação e em
-   edição** (cobre ROT-1).
-3. **Pasta**: primeira pasta criada; segundo registro com a mesma pasta; conflito
-   409 de número já usado por outro CPF; 409 de pessoa com pasta e número diferente;
-   pasta não transferível.
-4. **Cadastro e edição**: criação com insumos; edição altera campos e reescreve
-   insumos; edição com insumo inválido não grava nada (rollback); auditoria
-   CRIAR/EDITAR.
-5. **Consulta**: filtros por paciente/processo/pasta/demanda/diagnóstico/entrega/
-   rota/bairro/insumo/período; paginação; detalhe (`obterRota`) com insumos;
-   `obterPastaRota`; `obterBairrosRota`.
-6. **Exportação**: `dadosExportacaoRota` respeita filtros, devolve registros e
-   insumos, audita EXPORTAR; perfil sem `exportar` recusado.
-7. **RBAC**: sem sessão (todas as actions recusadas); sem módulo; OPERADOR sem
-   `exportar`; AUDITOR sem `criar`/`editar`; ADMINISTRADOR completo; `NEGAR`
-   auditado nas tentativas negadas.
-8. **Duplicidade e concorrência**: dois cadastros simultâneos com a mesma pasta;
-   mesmo número de processo para o mesmo paciente (ROT-3).
-9. **Auditoria**: CRIAR, EDITAR, EXPORTAR e NEGAR em `audit_logs`.
-10. **Página/rota**: `/camara-tecnica/processos-administrativos/rota` sem sessão é
-    protegida (redirect/401); com sessão sem módulo é negada.
-
-Estimativa: ~70–90 verificações. Nada disso roda hoje; a suíte seria registrada em
-`package.json` (`test:integracao:rota`) e no job `Integração (servidor HTTP)` do CI.
