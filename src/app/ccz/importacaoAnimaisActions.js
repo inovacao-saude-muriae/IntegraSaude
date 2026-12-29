@@ -6,7 +6,7 @@ import { registrarAuditoria } from "@/lib/audit";
 import { MODULOS } from "@/lib/permissions";
 import { revalidatePath } from "next/cache";
 import { normalizarCpfChave } from "@/lib/cpf";
-import { mensagemPessoaIndisponivel } from "@/lib/situacaoPessoa";
+import { situacaoPermiteNovoVinculo } from "@/lib/situacaoPessoa";
 import {
   classificarAnimaisImportacao,
   dataDaPlanilha,
@@ -86,7 +86,7 @@ export async function importarAnimais(linhas) {
         select: { cpf: true, situacao: true },
       });
       for (const p of pessoas) {
-        if (!mensagemPessoaIndisponivel(p.situacao)) tutoresValidos.add(p.cpf);
+        if (situacaoPermiteNovoVinculo(p).ok) tutoresValidos.add(p.cpf);
       }
     }
 

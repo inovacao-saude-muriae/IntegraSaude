@@ -44,11 +44,15 @@ export const SITUACAO_PESSOA_CLASSE = {
   FALECIDO: "cadStatusFalecido",
 };
 
-/** Opções para os filtros de listagem: Todos, Ativos e Falecidos. */
+/**
+ * Opções para os filtros de listagem: Todos, Ativos, Falecidos e Inativos
+ * (este último só para consultar o registro legado; não é situação gravável).
+ */
 export const FILTROS_SITUACAO_PESSOA = [
   { valor: "todos", rotulo: "Todos" },
   { valor: "ativos", rotulo: "Ativos" },
   { valor: "falecidos", rotulo: "Falecidos" },
+  { valor: "inativos", rotulo: "Inativos" },
 ];
 
 /**
@@ -57,6 +61,17 @@ export const FILTROS_SITUACAO_PESSOA = [
  */
 export const MENSAGEM_PESSOA_FALECIDA =
   "Pessoa com situação cadastral Falecido. Não é possível realizar novos vínculos.";
+
+/**
+ * Mensagem ÚNICA para pessoa com situação legada "Inativo" (não é oferecida em
+ * formulários; o registro pode ser regularizado por usuário autorizado).
+ */
+export const MENSAGEM_PESSOA_INATIVA =
+  "Pessoa com situação cadastral Inativo (situação legada). Regularize o cadastro antes de realizar novos vínculos.";
+
+/** Mensagem ÚNICA para cadastro absorvido por unificação. */
+export const MENSAGEM_PESSOA_UNIFICADA =
+  "Este cadastro foi unificado em outro. Selecione o cadastro principal.";
 
 export const MIN_JUSTIFICATIVA_SITUACAO = 15;
 export const MAX_JUSTIFICATIVA_SITUACAO = 500;
@@ -110,7 +125,30 @@ export function pessoaSelecionavel(situacao) {
 export function mensagemPessoaIndisponivel(situacao) {
   const s = normalizarSituacaoPessoa(situacao);
   if (s === SITUACOES_PESSOA.FALECIDO) return MENSAGEM_PESSOA_FALECIDA;
+  if (situacaoLegada(situacao)) return MENSAGEM_PESSOA_INATIVA;
   return null;
+}
+
+/**
+ * REGRA CENTRAL de elegibilidade para NOVO vínculo operacional.
+ * Elegível apenas quando a situação é exatamente ATIVO e o cadastro não foi
+ * absorvido por unificação. Inativo (legado), Falecido e unificado são
+ * recusados — a consulta ao histórico nunca passa por aqui.
+ * @returns {{ok: true} | {ok: false, motivo: "UNIFICADO"|"FALECIDO"|"INATIVO", error: string}}
+ */
+export function situacaoPermiteNovoVinculo({ situacao, unificadoEmCpf } = {}) {
+  if (unificadoEmCpf) {
+    return { ok: false, motivo: "UNIFICADO", error: MENSAGEM_PESSOA_UNIFICADA };
+  }
+  if (situacaoLegada(situacao)) {
+    return { ok: false, motivo: "INATIVO", error: MENSAGEM_PESSOA_INATIVA };
+  }
+  const erro = mensagemPessoaIndisponivel(situacao);
+  if (erro) return { ok: false, motivo: "FALECIDO", error: erro };
+  if (normalizarSituacaoPessoa(situacao) !== SITUACOES_PESSOA.ATIVO) {
+    return { ok: false, motivo: "INATIVO", error: MENSAGEM_PESSOA_INATIVA };
+  }
+  return { ok: true };
 }
 
 /**
@@ -119,9 +157,10 @@ export function mensagemPessoaIndisponivel(situacao) {
  */
 export function whereSituacaoPessoa(filtro) {
   const f = String(filtro ?? "todos").toLowerCase();
-  // "Ativos" = pode receber novos vínculos. A situação legada Inativo não é
-  // oferecida, mas seus registros continuam aparecendo em "Todos".
-  if (f === "ativos") return { NOT: { situacao: SITUACOES_PESSOA.FALECIDO } };
+  // "Ativos" = pode receber novos vínculos: SOMENTE situação ATIVO. O legado
+  // Inativo não entra aqui (aparece em "Todos" e no filtro "inativos").
+  if (f === "ativos") return { situacao: SITUACOES_PESSOA.ATIVO };
+  if (f === "inativos") return { situacao: SITUACAO_PESSOA_LEGADA };
   if (f === "falecidos") return { situacao: SITUACOES_PESSOA.FALECIDO };
   return {};
 }

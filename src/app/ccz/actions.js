@@ -21,7 +21,7 @@ import {
 import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { normalizarCpfChave } from "@/lib/cpf";
-import { mensagemPessoaIndisponivel } from "@/lib/situacaoPessoa";
+import { situacaoPermiteNovoVinculo } from "@/lib/situacaoPessoa";
 import { validarPessoaParaVinculo } from "@/lib/situacaoPessoaGuard";
 import {
   soDigitos,
@@ -409,9 +409,9 @@ export async function salvarAnimal(dados) {
         }
         // Mesma decisão central de `validarPessoaParaVinculo` (releitura do
         // banco dentro da transação, sem duplicar a regra).
-        const indisponivel = mensagemPessoaIndisponivel(pessoa.situacao);
-        if (indisponivel) {
-          throw Object.assign(new Error(indisponivel), {
+        const apto = situacaoPermiteNovoVinculo(pessoa);
+        if (!apto.ok) {
+          throw Object.assign(new Error(apto.error), {
             codigoApp: "TUTOR_INDISPONIVEL",
           });
         }
