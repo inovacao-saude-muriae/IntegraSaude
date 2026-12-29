@@ -316,14 +316,15 @@ async function main() {
   console.log("\n5. Comportamento de `jaEhTutor: true`");
   await db.query("update pessoa set situacao = 'INATIVO' where cpf = $1", [TUTOR_UPDATE]);
   const r5sem = await chamar(token, "salvarTutor", [tutor(TUTOR_UPDATE, "Pessoa Teste Dois", { jaEhTutor: false })]);
-  // Comportamento atual: para uma pessoa já existente, `jaEhTutor: false` chama
-  // `validarPessoaParaVinculo`. Ele APENAS confere a existência da pessoa e NÃO
-  // barra situação INATIVO/FALECIDO — quem barra é `verificarPessoaParaNovoRegistro`.
+  // Regra corrigida (regra central de elegibilidade): para uma pessoa já
+  // existente, `jaEhTutor: false` chama `validarPessoaParaVinculo`, que agora
+  // barra situação INATIVO (legada) e FALECIDO — pessoa INATIVO não recebe
+  // novo vínculo de tutor.
   const situacao5b = await db.query("select situacao from pessoa where cpf = $1", [TUTOR_UPDATE]);
   check(
-    "sem jaEhTutor: pessoa INATIVO é aceita (guard não barra situação)",
-    r5sem?.success === true,
-    JSON.stringify(r5sem).slice(0, 140),
+    "sem jaEhTutor: pessoa INATIVO é recusada pela regra central",
+    r5sem?.success === false && /Inativo/i.test(String(r5sem?.error || "")),
+    JSON.stringify(r5sem).slice(0, 160),
   );
   check("situação INATIVO preservada após o salvar", situacao5b.rows[0]?.situacao === "INATIVO");
   const r5com = await chamar(token, "salvarTutor", [tutor(TUTOR_UPDATE, "Pessoa Teste Dois", { jaEhTutor: true })]);

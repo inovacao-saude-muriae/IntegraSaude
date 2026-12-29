@@ -14,7 +14,7 @@ import {
 import {
   soDigitos,
   validarCpf,
-  normalizarPessoa,
+  camposEditaveisPessoa,
   atualizarPessoaTx,
   gravarEnderecoTx,
 } from "@/lib/pessoa";
@@ -97,10 +97,16 @@ export async function atualizarPessoaComCpf(db, cpfOriginal, data) {
     };
   }
 
-  const campos = normalizarPessoa({ ...data, cpf: cpfNovo });
+  // Edição parcial: só os campos enviados; o CPF novo é aplicado à parte.
+  const campos = camposEditaveisPessoa(data);
   await db.$transaction(async (tx) => {
-    // ON UPDATE CASCADE propaga o novo CPF aos dependentes.
-    await tx.pessoa.update({ where: { cpf: cpfAtual }, data: campos });
+    // ON UPDATE CASCADE propaga o novo CPF aos dependentes (inclusive o
+    // endereço). A troca de chave é feita ANTES de gravar o endereço: assim o
+    // endereço enviado no formulário já é gravado sob o CPF novo.
+    await tx.pessoa.update({
+      where: { cpf: cpfAtual },
+      data: { ...campos, cpf: cpfNovo },
+    });
     await gravarEnderecoTx(tx, cpfNovo, data);
   });
   return { success: true, cpf: cpfNovo, cpfAnterior: cpfAtual, trocouCpf: true };

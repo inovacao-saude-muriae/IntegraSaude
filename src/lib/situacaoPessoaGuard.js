@@ -10,7 +10,7 @@
 // enquanto o formulário estava aberto.
 
 import { prisma } from "@/lib/prisma";
-import { mensagemPessoaIndisponivel } from "@/lib/situacaoPessoa";
+import { situacaoPermiteNovoVinculo } from "@/lib/situacaoPessoa";
 
 /**
  * Devolve a pessoa com a situação cadastral.
@@ -31,10 +31,10 @@ export async function situacaoCadastralDaPessoa(cpf, select = {}) {
  * @returns {{ok: true, pessoa: object} | {ok: false, error: string}}
  */
 export async function verificarPessoaParaNovoRegistro(cpf) {
-  const pessoa = await situacaoCadastralDaPessoa(cpf);
+  const pessoa = await situacaoCadastralDaPessoa(cpf, { unificadoEmCpf: true });
   if (!pessoa) return { ok: false, error: "Pessoa não encontrada no cadastro único." };
-  const erro = mensagemPessoaIndisponivel(pessoa.situacao);
-  if (erro) return { ok: false, error: erro };
+  const apto = situacaoPermiteNovoVinculo(pessoa);
+  if (!apto.ok) return { ok: false, error: apto.error };
   return { ok: true, pessoa };
 }
 
@@ -60,9 +60,13 @@ export async function validarPessoaParaVinculo(cpf, {
 } = {}) {
   const pessoa = await situacaoCadastralDaPessoa(cpf, { unificadoEmCpf: true });
   if (!pessoa) return { ok: false, error: mensagemPessoa };
-  if (pessoa.unificadoEmCpf) return { ok: false, error: mensagemUnificado };
-  const erro = mensagemPessoaIndisponivel(pessoa.situacao);
-  if (erro) return { ok: false, error: erro };
+  const apto = situacaoPermiteNovoVinculo(pessoa);
+  if (!apto.ok) {
+    return {
+      ok: false,
+      error: apto.motivo === "UNIFICADO" ? mensagemUnificado : apto.error,
+    };
+  }
   return { ok: true, pessoa };
 }
 

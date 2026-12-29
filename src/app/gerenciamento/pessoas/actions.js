@@ -12,7 +12,7 @@ import {
   criarPessoaTx,
   gravarEnderecoTx,
 } from "@/lib/pessoa";
-import { normalizarCpfChave, gerarCpfProvisorio } from "@/lib/cpf";
+import { normalizarCpfChave, gerarCpfProvisorio, isCpfProvisorio } from "@/lib/cpf";
 import { atualizarPessoaComCpf, unificarPessoas } from "@/lib/unificacaoPessoa";
 import { situacaoDoFormulario, whereSituacaoPessoa } from "@/lib/situacaoPessoa";
 
@@ -358,9 +358,39 @@ export async function excluirPessoa(cpf, { motivo } = {}) {
 
     const pessoa = await prisma.pessoa.findUnique({
       where: { cpf: cpfLimpo },
-      select: { cpf: true, nomeCompleto: true, ativo: true },
+      select: { cpf: true, nomeCompleto: true, ativo: true, unificadoEmCpf: true },
     });
     if (!pessoa) return { success: false, error: "Pessoa não encontrada." };
+
+    // ── Cadastro ABSORVIDO por unificação: nunca é excluído ──────────────
+    // O registro absorvido é histórico: preserva o identificador original,
+    // o endereço remanescente e o vínculo com `auditoria_unificacoes`. Excluí-lo
+    // (ou reutilizar o CPF provisório) quebraria a rastreabilidade da unificação.
+    if (pessoa.unificadoEmCpf || isCpfProvisorio(cpfLimpo)) {
+      const unificado = pessoa.unificadoEmCpf
+        ? true
+        : (await prisma.pessoa.count({ where: { unificadoEmCpf: cpfLimpo } })) > 0;
+      if (unificado) {
+        await registrarAuditoria({
+          user,
+          acao: "NEGAR",
+          modulo: "GERENCIAMENTO",
+          entidade: "Pessoa",
+          entidadeId: cpfLimpo,
+          descricao:
+            "Exclusão de cadastro absorvido por unificação bloqueada: o registro " +
+            "histórico e a auditoria da unificação são preservados",
+        });
+        return {
+          success: false,
+          error:
+            "Não é possível excluir um cadastro absorvido por unificação. O registro " +
+            "original é preservado como histórico e a rastreabilidade da unificação " +
+            "deve ser mantida. Use o cadastro principal.",
+          status: 409,
+        };
+      }
+    }
 
     const deps = await contarDependenciasPessoa(cpfLimpo);
     if (deps.total > 0) {

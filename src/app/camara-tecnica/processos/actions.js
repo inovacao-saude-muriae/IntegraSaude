@@ -19,7 +19,7 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { mensagemPessoaIndisponivel } from "@/lib/situacaoPessoa";
+import { situacaoPermiteNovoVinculo } from "@/lib/situacaoPessoa";
 import { requirePermissao } from "@/lib/auth";
 import { MODULOS } from "@/lib/permissions";
 import { registrarAuditoria } from "@/lib/audit";
@@ -185,8 +185,8 @@ async function exigirPessoa(cpfBruto, { permitirIndisponivel = false } = {}) {
   // administrativo sobre um processo existente: `permitirIndisponivel` mantém
   // apenas o histórico consultável (o cadastro unificado continua impedido).
   if (!permitirIndisponivel) {
-    const erro = mensagemPessoaIndisponivel(pessoa.situacao);
-    if (erro) throw falha(erro);
+    const apto = situacaoPermiteNovoVinculo(pessoa);
+    if (!apto.ok) throw falha(apto.error);
   }
   return pessoa;
 }
