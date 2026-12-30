@@ -3,10 +3,12 @@
 Levantamento por leitura de código + inspeção do schema no banco de testes
 (`integrasaude_test`, 5434).
 
-**Estado desta rodada:** ROT-1, ROT-2, ROT-5 e ROT-6 **corrigidos**; ROT-3 e ROT-4
-**investigados e propostos** (sem implementação, aguardando avaliação); ROT-7 segue
-apenas documentado. Suíte nova: `scripts/testes/integracao/rota.test.mjs`
-(`npm run test:integracao:rota`) — **83 OK · 0 FALHA**.
+**Estado desta rodada (encerramento):** ROT-1, ROT-2, ROT-3, ROT-4, ROT-5 e ROT-6
+**corrigidos**; ROT-7 segue apenas documentado (lacuna de requisito). Suíte:
+`scripts/testes/integracao/rota.test.mjs` (`npm run test:integracao:rota`) —
+**110 OK · 0 FALHA**. Migração `20261223120000_rota_processo_unico_por_pessoa`
+**aplicada no banco de testes (5434)** com autorização expressa; nada foi aplicado
+no 5433 nem no 5435.
 
 ---
 
@@ -37,71 +39,56 @@ apenas documentado. Suíte nova: `scripts/testes/integracao/rota.test.mjs`
 - **Coberto por:** bloco 7 da suíte (sem sessão, sem vínculo, vínculo inativo,
   perfil AUDITOR/OPERADOR, campos devolvidos, auditoria `NEGAR` sem dado sensível).
 
-## ROT-3 — Duplicidade de processo: **proposta** (sem implementação)
+## ROT-3 — Duplicidade de processo — **ALTO** — ✅ CORRIGIDO (alternativa A)
 
-**Investigação (medida na suíte, bloco 8):** hoje o mesmo `(pessoa_cpf,
-numero_processo)` pode ser gravado **duas vezes**, e o mesmo `numero_processo` pode
-existir em pacientes diferentes — não há verificação em `salvarRota` nem índice no
-banco (`rota_processos` tem só `idx_rota_pessoa`, `idx_rota_pasta_id`,
-`idx_rota_letra`, `idx_rota_cadastro`). A pasta, ao contrário, já é protegida: uma
-por CPF (`rota_pastas.pessoa_cpf` único) e número único (`rota_pastas.numero`
-único), com 409 nos dois conflitos e `pg_advisory_xact_lock` na criação concorrente.
+- **Regra adotada (alternativa A, autorizada):** unicidade do par
+  `(pessoa_cpf, numero_processo)`. A mesma pessoa pode ter **vários** processos
+  (números diferentes); o mesmo número em **outro** paciente continua aceito.
+- **Normalização (fonte única dos dois lados):** trim + sequências de espaço
+  colapsadas em um espaço — `normalizarNumeroProcesso()` no JS
+  (`/[ \t\n\r\f\v]+/g`) e `regexp_replace(btrim(numero_processo), '\s+', ' ', 'g')`
+  no índice. **Só o espaço ASCII** é colapsado (o `\s` do JS pegaria NBSP, que o
+  `\s` do PostgreSQL não pega — por isso a classe explícita no JS). **Maiúsculas e
+  minúsculas são diferentes** (`dup-01` ≠ `DUP-01`) — regra atual, documentada.
+- **Aplicação:** dentro da transação de `salvarRota`,
+  `pg_advisory_xact_lock(chaveDoProcesso(cpf, numero))` + `conferirProcessoDuplicado`
+  → 409 `"Esta pessoa já possui o processo <n> na Rota dos Processos Administrativos…"`.
+- **Banco:** migração `20261223120000_rota_processo_unico_por_pessoa` —
+  `CREATE UNIQUE INDEX uq_rota_processo_pessoa_numero ON rota_processos (pessoa_cpf,
+  regexp_replace(btrim(numero_processo), '\s+', ' ', 'g'))` (+ `COMMENT ON INDEX`).
+  Índice por **expressão** (não `@@unique`), registrado em comentário no
+  `prisma/schema.prisma`. Nada é excluído/reescrito: duplicidade legada faria a
+  criação falhar e a migração inteira reverter.
+- **Verificações executadas (5434):** 0 duplicidades e 0 números com espaço/vazio
+  antes de aplicar; índice bloqueia `INSERT` duplicado diretamente no PostgreSQL
+  (`23505`); migrações aplicadas do zero em banco descartável (70 migrações, índice
+  presente); 110 OK na suíte.
+- **Coberto por:** bloco 8 da suíte (par aceito, duplicidade 409, recusa não grava,
+  espaços nas pontas/repetidos e tabulação = mesmo número, caixa diferente aceita,
+  mesmo número em outro paciente, vazio recusado, vários números na mesma pessoa,
+  edição para número já possuído 409, edição mantendo o próprio número, concorrência
+  do par e da pasta).
 
-**Comparação com os Processos Judiciais:** lá `numeroProcesso` é **único global** —
-`criarProcesso` faz `findUnique({ where: { numeroProcesso } })` e recusa com 409
-("Já existe um processo com este número."); `editarProcesso` recusa com 409 ("Já
-existe outro processo com este número."). No Judiciário o número do processo é a
-identidade do processo, não uma etiqueta por paciente.
+## ROT-4 — Alteração do titular — **ALTO** — ✅ CORRIGIDO (alternativa B)
 
-**Regra de negócio da Rota (a decisão é sua):** a Rota tem `numero_processo` **e**
-`numero_pasta` — a pasta é a identidade do vínculo do paciente (1 por CPF) e o
-processo é o documento que tramita. Um mesmo paciente pode legitimamente ter vários
-registros na **mesma pasta** com **números de processo diferentes** (é o que a suíte
-exercita: `PROC-01` e `PROC-02` na `PASTA-01`). O que não tem justificativa é o
-**mesmo número de processo duas vezes para o mesmo paciente**.
-
-| Alternativa | Regra | Prós | Contras |
-|---|---|---|---|
-| **A — unicidade por (pessoa_cpf, numero_processo)** | 409 ao repetir o par no mesmo paciente; o mesmo número em outro paciente continua aceito | preserva o uso atual; impede só a duplicidade real | o número do processo deixa de identificar o processo entre pacientes |
-| **B — unicidade global do numero_processo** (paridade com Judiciais) | 409 se o número já existe em qualquer paciente | alinha a Rota ao Judiciário; número vira identidade | quebra registros legados se houver número repetido entre pacientes; muda o comportamento atual |
-| **C — só aplicação (sem índice)** | 409 conferido em `salvarRota` antes de gravar | sem migração | concorrência pode furar a checagem |
-
-**Recomendação:** **A + índice UNIQUE parcial** `(pessoa_cpf, numero_processo)` na
-mesma migração autorizada — a checagem de aplicação dá a mensagem amigável (409) e o
-índice fecha a janela de concorrência. A alternativa B só se a regra de negócio for
-"o número do processo é único no município". **Nada foi criado nesta etapa** (índice,
-constraint ou migração) — aguardando sua avaliação.
-
-## ROT-4 — Alteração do titular: **proposta** (sem implementação)
-
-**Investigação:** na edição, `salvarRota` chama `resolverPasta(tx, info.numeroPasta,
-info.cpf)` com o CPF **novo** e grava `pessoaCpf: info.cpf` + `pastaId: pasta.id`. Se
-o operador trocar o paciente no formulário:
-
-- o registro **migra de pessoa e de pasta**;
-- a **pasta antiga fica órfã** (sem processos) e não é excluída — a regra vigente de
-  não excluir pasta automaticamente foi preservada;
-- a auditoria (agora com `pacienteCpfAnterior` quando há troca) registra a troca, mas
-  não impede;
-- com ROT-1 corrigido, a troca só é aceita para pessoa **apta** — o que impede trocar
-  para falecido/inativo/unificado, mas **não** impede trocar para outra pessoa ativa.
-
-**Comparação com os Processos Judiciais:** lá a troca de titular exige
-`dados.confirmarTrocaPaciente === true`; sem isso `editarProcesso` recusa com 409, e a
-UI mostra um diálogo `useConfirm` antes de reenviar com a confirmação.
-
-| Alternativa | Regra | Prós | Contras |
-|---|---|---|---|
-| **A — bloquear a troca** | editar com CPF diferente do atual → 409 | histórico intacto; nenhuma pasta órfã | impede corrigir cadastro errado (exige novo registro + cancelamento do antigo) |
-| **B — exigir confirmação explícita** (paridade com Judiciais) | `confirmarTrocaPaciente === true` + diálogo na UI; sem isso 409 | permite a correção legítima com intenção declarada | exige mudança de UI (`useConfirm`) |
-| **C — permitir e registrar** (estado atual + auditoria) | troca livre, auditoria com `pacienteCpfAnterior` | zero atrito | pasta órfã; histórico muda de titular sem barreira |
-
-**Recomendação:** **B** — paridade com os Processos Judiciais, reaproveitando o
-`useConfirm` já existente; e, na mesma linha, **não** excluir a pasta antiga (regra
-vigente preservada) registrando na auditoria `pacienteCpfAnterior` **e**
-`pastaAnterior`. **Nada disso foi implementado** — a única mudança aplicada nesta
-rodada foi o registro de `pacienteCpfAnterior` na auditoria quando a troca ocorre
-(ROT-1). Aguardando sua avaliação.
+- **Regra adotada (alternativa B, autorizada):** a troca do paciente vinculado exige
+  **confirmação explícita no backend** (`dados.confirmarTrocaPaciente === true`); sem
+  ela, 409 `"A troca do paciente vinculado precisa ser confirmada explicitamente."`.
+- **UI:** `CadastroProcessoRota.js` usa `useConfirm` e abre o diálogo "Trocar o
+  paciente vinculado" quando `Boolean(form.id) && form.pessoaCpf !==
+  registroInicial.pessoaCpf`; só então reenvia com `confirmarTrocaPaciente = true`.
+- **Preservação:** a **pasta anterior não é excluída** (regra vigente preservada) e
+  a transação devolve `{ registro, pastaAnterior }`; a auditoria grava
+  `pacienteCpfAnterior`, `pacienteNomeAnterior`, `pastaAnterior`, `numeroPastaAnterior`
+  e `responsavelCpf`. Insumos reescritos na **mesma transação** (atomicidade).
+- **Elegibilidade:** o novo titular continua passando pela função única da Pessoa
+  Central (`exigirPessoaAptaParaVinculo`); a recusa virou **400** com a mensagem de
+  negócio (antes o `Error` sem `status` caía em 500).
+- **Coberto por:** bloco 8b da suíte (sem confirmação 409 e nada muda; com
+  confirmação muda titular/pasta e reescreve insumos; pasta anterior preservada;
+  falecido recusado mesmo com confirmação; AUDITOR sem `editar`; concorrência de duas
+  trocas → um titular e sem insumo duplicado; rollback com insumo inválido; auditoria
+  de titular anterior/novo/pasta/responsável; recusa não grava `EDITAR`).
 
 ## ROT-5 — `resumoRota` usa apenas `requireAcessoModulo` e não a funcionalidade `rota` — **BAIXO** — CORRIGIDO
 

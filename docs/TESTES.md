@@ -345,12 +345,18 @@ edição com insumos reescritos na mesma transação e rollback; consulta (filtr
 detalhe, 404, bairros); exportação (registros + insumos, perfil); RBAC das 8
 Server Actions (sem sessão, sem vínculo, vínculo inativo, OPERADOR/AUDITOR,
 autorizado), incluindo a guarda de `buscarPacientesRota` e os campos devolvidos
-(ROT-2) e `resumoRota` (ROT-5); duplicidade e concorrência (ROT-3 — apenas
-medido, sem correção); auditoria (CRIAR, EDITAR, EXPORTAR, NEGAR sem dado
-sensível); rota de página protegida.
+(ROT-2) e `resumoRota` (ROT-5); duplicidade e concorrência (ROT-3: par
+(pessoa, processo) único, normalização de espaços e tabulação, caixa distinta,
+mesmo número em outro paciente, concorrência do par e da pasta); troca de titular
+(ROT-4: confirmação obrigatória no backend, pasta anterior preservada, insumos na
+mesma transação, rollback, concorrência de duas trocas, auditoria do titular
+anterior/novo); auditoria (CRIAR, EDITAR, EXPORTAR, NEGAR sem dado sensível);
+rota de página protegida.
 
-Resultado: **83 OK · 0 FALHA**. Correções aplicadas: ROT-1, ROT-2, ROT-5 e ROT-6.
-ROT-3 e ROT-4 ficam em **proposta** (sem índice, constraint ou migração).
+Resultado: **110 OK · 0 FALHA**. Correções aplicadas: ROT-1, ROT-2, ROT-3, ROT-4,
+ROT-5 e ROT-6. ROT-3 tem proteção nas duas camadas (409 na aplicação + índice
+UNIQUE `uq_rota_processo_pessoa_numero` pela migração
+`20261223120000_rota_processo_unico_por_pessoa`, aplicada no 5434).
 Ver `docs/DEFEITOS_ROTA.md` e `docs/LEVANTAMENTO_ROTA.md`.
 
 Comando: `npm run test:integracao:rota` (servidor 3100 após `npm run build` e
