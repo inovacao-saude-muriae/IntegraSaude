@@ -17,7 +17,8 @@
 //   6. Exportação: filtros, registros + insumos, auditoria EXPORTAR
 //   7. RBAC: as 8 Server Actions (autorizado, sem permissão, sem vínculo,
 //      sem sessão, permissão revogada) — ROT-2 e ROT-5
-//   8. Duplicidade e concorrência (ROT-3 — apenas MEDIÇÃO, sem correção)
+//   8. ROT-3: duplicidade por (pessoa, número de processo) e concorrência
+//   8b. ROT-4: troca de titular com confirmação, atomicidade e auditoria
 //   9. Auditoria: CRIAR, EDITAR, EXPORTAR, NEGAR
 //  10. Rota de página protegida
 //
@@ -179,11 +180,12 @@ async function main() {
 
   // ── Limpeza: só o que esta suíte cria ──────────────────────────────────
   async function limpar() {
+    // Case-insensitive: o teste também grava o número em caixa baixa (ROT-3).
     await db.query(
-      "delete from rota_insumos where rota_id in (select id from rota_processos where numero_processo like $1)",
+      "delete from rota_insumos where rota_id in (select id from rota_processos where numero_processo ilike $1)",
       [`${PREFIXO}%`],
     );
-    await db.query("delete from rota_processos where numero_processo like $1", [`${PREFIXO}%`]);
+    await db.query("delete from rota_processos where numero_processo ilike $1", [`${PREFIXO}%`]);
     await db.query("delete from rota_pastas where numero like $1", [`${PREFIXO}%`]);
     await db.query(
       "update pessoa set unificado_em_cpf = null where cpf = any($1) or unificado_em_cpf = any($1)",
@@ -369,19 +371,22 @@ async function main() {
     registroPayload({ id: id1, pessoaCpf: P_FALECIDO, numeroPasta: PASTA_FALECIDO }),
   ]);
   check("ROT-1: edição que troca o titular para pessoa FALECIDA é recusada",
-    rEditaParaFalecido?.success === false, JSON.stringify(rEditaParaFalecido).slice(0, 180));
+    rEditaParaFalecido?.success === false && /falecid|confirm/i.test(String(rEditaParaFalecido?.error || "")),
+    JSON.stringify(rEditaParaFalecido).slice(0, 180));
 
   const rEditaParaUnificado = await chamar(tAdmin, "salvarRota", [
     registroPayload({ id: id1, pessoaCpf: P_UNIFICADO, numeroPasta: PASTA_UNIFICADO }),
   ]);
   check("ROT-1: edição que troca o titular para pessoa unificada é recusada",
-    rEditaParaUnificado?.success === false, JSON.stringify(rEditaParaUnificado).slice(0, 180));
+    rEditaParaUnificado?.success === false && /unificad|confirm/i.test(String(rEditaParaUnificado?.error || "")),
+    JSON.stringify(rEditaParaUnificado).slice(0, 180));
 
   const rEditaParaInativo = await chamar(tAdmin, "salvarRota", [
     registroPayload({ id: id1, pessoaCpf: P_INATIVO, numeroPasta: PASTA_INATIVO }),
   ]);
   check("ROT-1: edição que troca o titular para pessoa INATIVA (legado) é recusada",
-    rEditaParaInativo?.success === false, JSON.stringify(rEditaParaInativo).slice(0, 180));
+    rEditaParaInativo?.success === false && /inativ|confirm/i.test(String(rEditaParaInativo?.error || "")),
+    JSON.stringify(rEditaParaInativo).slice(0, 180));
 
   check("ROT-1: o registro manteve o titular original após as recusas",
     (await db.query("select pessoa_cpf from rota_processos where id = $1", [id1])).rows[0]?.pessoa_cpf === P1);
@@ -752,32 +757,142 @@ async function main() {
   check("ROT-5: resumoRota não é acionável por HTTP (não consumida pelo cliente)",
     rResumoAdmin?.naoAcionavel === true, JSON.stringify(rResumoAdmin).slice(0, 160));
 
-  // ── 8. Duplicidade e concorrência (ROT-3 — medição) ────────────────────
-  console.log("\n8. Duplicidade e concorrência (ROT-3 — medido, sem correção)");
+  // ── 8. ROT-3: duplicidade por (pessoa, número de processo) ─────────────
+  console.log("\n8. ROT-3: duplicidade por (pessoa, número de processo) e concorrência");
   const NUM_DUP = `${PREFIXO}DUP-01`;
   const rDup1 = await chamar(tAdmin, "salvarRota", [
     registroPayload({ pessoaCpf: P1, numeroProcesso: NUM_DUP, numeroPasta: PASTA1 }),
   ]);
+  check("ROT-3: primeiro cadastro do par (pessoa, processo) é aceito",
+    rDup1?.success === true, JSON.stringify(rDup1).slice(0, 160));
   const rDup2 = await chamar(tAdmin, "salvarRota", [
     registroPayload({ pessoaCpf: P1, numeroProcesso: NUM_DUP, numeroPasta: PASTA1 }),
   ]);
-  check("ROT-3: o mesmo paciente pode receber o mesmo número de processo duas vezes (comportamento atual)",
-    rDup1?.success === true && rDup2?.success === true &&
-      (await db.query(
-        "select count(*)::int n from rota_processos where pessoa_cpf = $1 and numero_processo = $2",
-        [P1, NUM_DUP],
-      )).rows[0].n === 2,
-    JSON.stringify([rDup1, rDup2]).slice(0, 240));
+  check("ROT-3: o mesmo número de processo para a mesma pessoa é recusado (409)",
+    rDup2?.success === false && rDup2?.status === 409 &&
+      /já possui o processo/i.test(String(rDup2?.error || "")),
+    JSON.stringify(rDup2).slice(0, 200));
+  check("ROT-3: a recusa não gravou o registro duplicado",
+    (await db.query(
+      "select count(*)::int n from rota_processos where pessoa_cpf = $1 and numero_processo = $2",
+      [P1, NUM_DUP],
+    )).rows[0].n === 1);
+
+  // Espaços e caixa: "TST-ROTA-DUP-01 " e "  TST-ROTA-DUP-01" são o MESMO
+  // número depois da normalização (trim + espaços colapsados).
+  const rDupEspaco = await chamar(tAdmin, "salvarRota", [
+    registroPayload({ pessoaCpf: P1, numeroProcesso: `  ${NUM_DUP} `, numeroPasta: PASTA1 }),
+  ]);
+  check("ROT-3: o mesmo número com espaços extras também é recusado",
+    rDupEspaco?.success === false && rDupEspaco?.status === 409,
+    JSON.stringify(rDupEspaco).slice(0, 200));
+
+  const rDupCaixa = await chamar(tAdmin, "salvarRota", [
+    registroPayload({ pessoaCpf: P1, numeroProcesso: NUM_DUP.toLowerCase(), numeroPasta: PASTA1 }),
+  ]);
+  check("ROT-3: número em outra caixa é outro número (aceito — não é duplicidade)",
+    rDupCaixa?.success === true, JSON.stringify(rDupCaixa).slice(0, 200));
 
   const rDupOutroCpf = await chamar(tAdmin, "salvarRota", [
     registroPayload({ pessoaCpf: P2, numeroProcesso: NUM_DUP, numeroPasta: PASTA2 }),
   ]);
-  check("ROT-3: o mesmo número de processo também é aceito em outro paciente (comportamento atual)",
+  check("ROT-3: o mesmo número de processo em OUTRO paciente é aceito (alternativa A)",
     rDupOutroCpf?.success === true, JSON.stringify(rDupOutroCpf).slice(0, 160));
 
-  // Concorrência: dois cadastros simultâneos com a mesma pasta NOVA (P1 não
-  // tem pasta nova a criar — usa-se aqui um registro novo de P2 com número
-  // de pasta novo e, para a segunda chamada, a MESMA pessoa/pasta).
+  // Número vazio: recusado na validação (antes de qualquer checagem de par).
+  const rNumVazio = await chamar(tAdmin, "salvarRota", [
+    registroPayload({ pessoaCpf: P1, numeroProcesso: "   ", numeroPasta: PASTA1 }),
+  ]);
+  check("ROT-3: número de processo vazio (só espaços) é recusado",
+    rNumVazio?.success === false, JSON.stringify(rNumVazio).slice(0, 160));
+
+  // ROT-3 — normalização: tabulação e espaços repetidos são o MESMO número.
+  // Os TRÊS textos abaixo normalizam para "TST-ROTA NORM-TAB-01" (trim +
+  // espaços colapsados): 1) com espaço simples; 2) com espaços repetidos e
+  // nas pontas; 3) com tabulação no lugar do espaço.
+  // Atenção ao PREFIXO: ele tem hífen ("TST-ROTA-"). Os três textos abaixo
+  // normalizam para o MESMO número: `${PREFIXO}NORM TAB 01`.
+  const NUM_TAB = `${PREFIXO}NORM TAB 01`;
+  const rTab1 = await chamar(tAdmin, "salvarRota", [
+    registroPayload({ pessoaCpf: P1, numeroProcesso: NUM_TAB, numeroPasta: PASTA1 }),
+  ]);
+  const rTab2 = await chamar(tAdmin, "salvarRota", [
+    registroPayload({
+      pessoaCpf: P1,
+      numeroProcesso: `   ${PREFIXO}NORM    TAB   01   `,
+      numeroPasta: PASTA1,
+    }),
+  ]);
+  check("ROT-3: espaços repetidos e nas pontas são o mesmo número (recusado 409)",
+    rTab1?.success === true && rTab2?.success === false && rTab2?.status === 409,
+    JSON.stringify([rTab1, rTab2]).slice(0, 240));
+  const rTab3 = await chamar(tAdmin, "salvarRota", [
+    registroPayload({
+      pessoaCpf: P1,
+      numeroProcesso: `${PREFIXO}NORM\tTAB\t01`,
+      numeroPasta: PASTA1,
+    }),
+  ]);
+  check("ROT-3: tabulação vira espaço (mesmo número, recusado 409)",
+    rTab3?.success === false && rTab3?.status === 409,
+    JSON.stringify(rTab3).slice(0, 200));
+  check("ROT-3: o número normalizado gravado é o da primeira gravação",
+    (await db.query(
+      "select numero_processo from rota_processos where pessoa_cpf = $1 and numero_processo = $2",
+      [P1, NUM_TAB],
+    )).rows[0]?.numero_processo === NUM_TAB);
+
+  // ROT-3 — a MESMA pessoa pode ter VÁRIOS processos (números diferentes) na
+  // mesma pasta; a unicidade é do par, não do paciente.
+  const rVariosProcs = await chamar(tAdmin, "salvarRota", [
+    registroPayload({ pessoaCpf: P1, numeroProcesso: `${PREFIXO}DUP-02`, numeroPasta: PASTA1 }),
+  ]);
+  check("ROT-3: a mesma pessoa mantém vários registros com números diferentes",
+    rVariosProcs?.success === true &&
+      (await db.query(
+        "select count(*)::int n from rota_processos where pessoa_cpf = $1 and numero_processo like $2",
+        [P1, `${PREFIXO}DUP-%`],
+      )).rows[0].n === 2,
+    JSON.stringify(rVariosProcs).slice(0, 200));
+
+  // ROT-3 — edição: mudar o número para um que a pessoa já tem é recusado;
+  // manter o próprio número é aceito.
+  const idDup1 = rDup1?.id;
+  const rEditaParaDup = await chamar(tAdmin, "salvarRota", [
+    { ...registroPayload({ id: idDup1, pessoaCpf: P1, numeroProcesso: `${PREFIXO}DUP-02`, numeroPasta: PASTA1 }), diagnostico: "Tentativa de duplicar" },
+  ]);
+  check("ROT-3: edição para um número de processo que a pessoa já possui é recusada (409)",
+    rEditaParaDup?.success === false && rEditaParaDup?.status === 409,
+    JSON.stringify(rEditaParaDup).slice(0, 200));
+  const rEditaMesmoNum = await chamar(tAdmin, "salvarRota", [
+    { ...registroPayload({ id: idDup1, pessoaCpf: P1, numeroProcesso: NUM_DUP, numeroPasta: PASTA1 }), diagnostico: "Editado mantendo o número" },
+  ]);
+  check("ROT-3: edição mantendo o próprio número é aceita",
+    rEditaMesmoNum?.success === true, JSON.stringify(rEditaMesmoNum).slice(0, 160));
+
+  // Concorrência do PAR: dois cadastros simultâneos do mesmo (pessoa, processo)
+  // — o advisory lock serializa; um cria, o outro recebe 409.
+  const NUM_CONC_PAR = `${PREFIXO}CONC-PAR`;
+  const rConcPar = await Promise.all([
+    chamar(tAdmin, "salvarRota", [
+      registroPayload({ pessoaCpf: P2, numeroProcesso: NUM_CONC_PAR, numeroPasta: PASTA2 }),
+    ]),
+    chamar(tAdmin, "salvarRota", [
+      registroPayload({ pessoaCpf: P2, numeroProcesso: NUM_CONC_PAR, numeroPasta: PASTA2 }),
+    ]),
+  ]);
+  const sucessosPar = rConcPar.filter((r) => r?.success === true).length;
+  const recusas409Par = rConcPar.filter((r) => r?.success === false && r?.status === 409).length;
+  check("ROT-3 concorrência: dois cadastros simultâneos do mesmo par criam UM registro",
+    sucessosPar === 1 && recusas409Par === 1 &&
+      (await db.query(
+        "select count(*)::int n from rota_processos where pessoa_cpf = $1 and numero_processo = $2",
+        [P2, NUM_CONC_PAR],
+      )).rows[0].n === 1,
+    JSON.stringify(rConcPar).slice(0, 240));
+
+  // Concorrência: dois cadastros simultâneos com a mesma pasta (números
+  // diferentes) — a pasta é criada UMA vez e os dois registros concluem.
   const NUM_CONC = `${PREFIXO}CONC-01`;
   const PASTA_CONC = `${PREFIXO}PASTA-CONC`;
   const rConc = await Promise.all([
@@ -817,6 +932,207 @@ async function main() {
       [`${PREFIXO}PASTA-CONC-3`, `${PREFIXO}PASTA-CONC-4`],
     )).rows[0].n === 0);
 
+  // ── 8b. ROT-4: troca de titular ────────────────────────────────────────
+  console.log("\n8b. ROT-4: troca de titular com confirmação, atomicidade e auditoria");
+  const NUM_TROCA = `${PREFIXO}TROCA-01`;
+  const rCriaTroca = await chamar(tAdmin, "salvarRota", [
+    registroPayload({ pessoaCpf: P1, numeroProcesso: NUM_TROCA, numeroPasta: PASTA1 }),
+  ]);
+  const idTroca = rCriaTroca?.id;
+  const insumosAntes = (await db.query(
+    "select nome, quantidade from rota_insumos where rota_id = $1 order by nome",
+    [idTroca],
+  )).rows;
+
+  // Troca SEM confirmação: 409 e nada muda.
+  const rTrocaSemConfirma = await chamar(tAdmin, "salvarRota", [
+    {
+      id: idTroca,
+      pessoaCpf: P2,
+      numeroProcesso: NUM_TROCA,
+      numeroPasta: PASTA2,
+      demanda: "ADMINISTRATIVO",
+      diagnostico: "Troca sem confirmar",
+      entregaDias: 5,
+      rota: "A",
+      bairro: "Centro",
+      insumos: [{ nome: `${PREFIXO}INSUMO-TROCA`, quantidade: 1 }],
+    },
+  ]);
+  check("ROT-4: troca de titular sem confirmação é recusada (409)",
+    rTrocaSemConfirma?.success === false && rTrocaSemConfirma?.status === 409 &&
+      /confirmada/i.test(String(rTrocaSemConfirma?.error || "")),
+    JSON.stringify(rTrocaSemConfirma).slice(0, 200));
+  check("ROT-4: a recusa não alterou titular, pasta nem insumos",
+    (await db.query("select pessoa_cpf, numero_pasta from rota_processos where id = $1", [idTroca]))
+      .rows[0]?.pessoa_cpf === P1 &&
+      JSON.stringify((await db.query(
+        "select nome, quantidade from rota_insumos where rota_id = $1 order by nome",
+        [idTroca],
+      )).rows) === JSON.stringify(insumosAntes));
+
+  // Troca AUTORIZADA: confirmação explícita + nova pessoa apta.
+  const rTroca = await chamar(tAdmin, "salvarRota", [
+    {
+      id: idTroca,
+      pessoaCpf: P2,
+      numeroProcesso: NUM_TROCA,
+      numeroPasta: PASTA2,
+      demanda: "ADMINISTRATIVO",
+      diagnostico: "Troca autorizada",
+      entregaDias: 7,
+      rota: "B",
+      bairro: "Centro",
+      insumos: [
+        { nome: `${PREFIXO}INSUMO-TROCA-A`, quantidade: 2 },
+        { nome: `${PREFIXO}INSUMO-TROCA-B`, quantidade: 3 },
+      ],
+      confirmarTrocaPaciente: true,
+    },
+  ]);
+  check("ROT-4: troca de titular com confirmação é aceita",
+    rTroca?.success === true, JSON.stringify(rTroca).slice(0, 200));
+  check("ROT-4: o registro passou a pertencer ao novo titular e à pasta dele",
+    (await db.query(
+      "select pessoa_cpf, numero_pasta, pasta_id from rota_processos where id = $1",
+      [idTroca],
+    )).rows[0]?.pessoa_cpf === P2 &&
+      (await db.query("select numero_pasta from rota_processos where id = $1", [idTroca]))
+        .rows[0]?.numero_pasta === PASTA2,
+    JSON.stringify((await db.query(
+      "select pessoa_cpf, numero_pasta from rota_processos where id = $1",
+      [idTroca],
+    )).rows[0]));
+  check("ROT-4: os insumos do registro foram preservados (reescritos na mesma transação)",
+    (await db.query(
+      "select nome, quantidade from rota_insumos where rota_id = $1 order by nome",
+      [idTroca],
+    )).rows.map((i) => `${i.nome}(${i.quantidade})`).join(",") ===
+      `${PREFIXO}INSUMO-TROCA-A(2),${PREFIXO}INSUMO-TROCA-B(3)`);
+  check("ROT-4: a pasta anterior NÃO foi excluída (regra vigente preservada)",
+    (await db.query("select count(*)::int n from rota_pastas where numero = $1", [PASTA1]))
+      .rows[0].n === 1);
+
+  // Troca para pessoa não apta, MESMO com confirmação: a regra central barra.
+  const rTrocaParaFalecido = await chamar(tAdmin, "salvarRota", [
+    {
+      id: idTroca,
+      pessoaCpf: P_FALECIDO,
+      numeroProcesso: NUM_TROCA,
+      numeroPasta: PASTA_FALECIDO,
+      demanda: "ADMINISTRATIVO",
+      diagnostico: "Troca para falecido",
+      entregaDias: 7,
+      rota: "B",
+      bairro: "Centro",
+      insumos: [{ nome: `${PREFIXO}INSUMO-TROCA-C`, quantidade: 1 }],
+      confirmarTrocaPaciente: true,
+    },
+  ]);
+  check("ROT-4: troca para pessoa FALECIDA é recusada mesmo com confirmação",
+    rTrocaParaFalecido?.success === false &&
+      /falecid/i.test(String(rTrocaParaFalecido?.error || "")),
+    JSON.stringify(rTrocaParaFalecido).slice(0, 200));
+  check("ROT-4: a recusa manteve o titular anterior",
+    (await db.query("select pessoa_cpf from rota_processos where id = $1", [idTroca]))
+      .rows[0]?.pessoa_cpf === P2);
+
+  // Permissão insuficiente: AUDITOR não edita (não chega a trocar).
+  const rTrocaAuditor = await chamar(tAuditor, "salvarRota", [
+    {
+      id: idTroca,
+      pessoaCpf: P1,
+      numeroProcesso: NUM_TROCA,
+      numeroPasta: PASTA1,
+      demanda: "ADMINISTRATIVO",
+      diagnostico: "Troca pelo auditor",
+      entregaDias: 7,
+      rota: "B",
+      bairro: "Centro",
+      insumos: [{ nome: `${PREFIXO}INSUMO-TROCA-D`, quantidade: 1 }],
+      confirmarTrocaPaciente: true,
+    },
+  ]);
+  check("ROT-4: AUDITOR não consegue trocar o titular (sem `editar`)",
+    rTrocaAuditor?.success === false, JSON.stringify(rTrocaAuditor).slice(0, 200));
+
+  // Concorrência: duas trocas simultâneas do mesmo registro com confirmação —
+  // o registro termina com UM titular e sem insumo duplicado.
+  const rTrocaConc = await Promise.all([
+    chamar(tAdmin, "salvarRota", [
+      {
+        id: idTroca, pessoaCpf: P1, numeroProcesso: NUM_TROCA, numeroPasta: PASTA1,
+        demanda: "ADMINISTRATIVO", diagnostico: "Concorrente A", entregaDias: 7,
+        rota: "B", bairro: "Centro",
+        insumos: [{ nome: `${PREFIXO}INSUMO-CONC-1`, quantidade: 1 }],
+        confirmarTrocaPaciente: true,
+      },
+    ]),
+    chamar(tAdmin, "salvarRota", [
+      {
+        id: idTroca, pessoaCpf: P1, numeroProcesso: NUM_TROCA, numeroPasta: PASTA1,
+        demanda: "ADMINISTRATIVO", diagnostico: "Concorrente B", entregaDias: 7,
+        rota: "B", bairro: "Centro",
+        insumos: [{ nome: `${PREFIXO}INSUMO-CONC-2`, quantidade: 2 }],
+        confirmarTrocaPaciente: true,
+      },
+    ]),
+  ]);
+  const titularFinal = (await db.query(
+    "select pessoa_cpf from rota_processos where id = $1",
+    [idTroca],
+  )).rows[0]?.pessoa_cpf;
+  const insumosFinal = (await db.query(
+    "select count(*)::int n from rota_insumos where rota_id = $1",
+    [idTroca],
+  )).rows[0].n;
+  check("ROT-4 concorrência: as duas trocas respondem sem quebrar a transação",
+    rTrocaConc.every((r) => typeof r?.success === "boolean"),
+    JSON.stringify(rTrocaConc).slice(0, 240));
+  check("ROT-4 concorrência: o registro termina com UM titular (P1) e sem insumo duplicado",
+    titularFinal === P1 && insumosFinal === 1,
+    `titular=${titularFinal} insumos=${insumosFinal}`);
+
+  // Rollback: troca com insumo inválido não altera nada.
+  const antesRollback = (await db.query(
+    "select pessoa_cpf, diagnostico from rota_processos where id = $1",
+    [idTroca],
+  )).rows[0];
+  const rTrocaInvalida = await chamar(tAdmin, "salvarRota", [
+    {
+      id: idTroca, pessoaCpf: P2, numeroProcesso: NUM_TROCA, numeroPasta: PASTA2,
+      demanda: "ADMINISTRATIVO", diagnostico: "NAO DEVE GRAVAR", entregaDias: 7,
+      rota: "B", bairro: "Centro",
+      insumos: [{ nome: `${PREFIXO}INSUMO-X`, quantidade: 0 }],
+      confirmarTrocaPaciente: true,
+    },
+  ]);
+  check("ROT-4: troca com insumo inválido é recusada", rTrocaInvalida?.success === false);
+  check("ROT-4 rollback: titular e diagnóstico intactos após a recusa",
+    JSON.stringify((await db.query(
+      "select pessoa_cpf, diagnostico from rota_processos where id = $1",
+      [idTroca],
+    )).rows[0]) === JSON.stringify(antesRollback),
+    JSON.stringify(antesRollback));
+
+  // Auditoria da troca: titular anterior, novo titular, pastas e responsável.
+  const audTroca = (await db.query(
+    `select user_cpf, entidade_id, detalhes from audit_logs
+      where modulo = 'PROCESSOS' and acao = 'EDITAR' and entidade = 'RotaProcesso'
+        and entidade_id = $1 and detalhes ? 'pacienteCpfAnterior'
+      order by id desc limit 1`,
+    [String(idTroca)],
+  )).rows[0];
+  check("ROT-4: auditoria grava o titular anterior e o novo",
+    audTroca?.detalhes?.pacienteCpfAnterior === P2 &&
+      audTroca?.detalhes?.pacienteCpf === P1,
+    JSON.stringify(audTroca?.detalhes || {}).slice(0, 240));
+  check("ROT-4: auditoria grava a pasta anterior e o responsável pela alteração",
+    Boolean(audTroca?.detalhes?.pastaAnterior) &&
+      audTroca?.detalhes?.responsavelCpf === ADMIN &&
+      audTroca?.user_cpf === ADMIN,
+    JSON.stringify(audTroca?.detalhes || {}).slice(0, 240));
+
   // ── 9. Auditoria ───────────────────────────────────────────────────────
   console.log("\n9. Auditoria");
   const aud = async (acao, entidade = "RotaProcesso") => (await db.query(
@@ -829,14 +1145,31 @@ async function main() {
   check("auditoria registra EDITAR:RotaProcesso", (await aud("EDITAR")) >= 1);
   check("auditoria registra EXPORTAR:RotaProcesso", (await aud("EXPORTAR")) >= 1);
 
-  const audRecusaTroca = (await db.query(
-    `select count(*)::int n from audit_logs
-      where modulo = 'PROCESSOS' and acao = 'EDITAR' and entidade = 'RotaProcesso'
-        and user_cpf = any($1) and detalhes ? 'pacienteCpfAnterior'`,
-    [TODOS_CPFS],
-  )).rows[0].n;
-  check("recusa de troca de titular não grava EDITAR (nada é alterado)", audRecusaTroca === 0,
-    String(audRecusaTroca));
+  // Comparação ANTES/DEPOIS: a troca AUTORIZADA grava EDITAR com
+  // `pacienteCpfAnterior`; a RECUSADA não pode gravar nada. Mede-se o delta
+  // em volta da tentativa recusada (auditoria é assíncrona à resposta HTTP).
+  const contarAudTroca = async () =>
+    (await db.query(
+      `select count(*)::int n from audit_logs
+        where modulo = 'PROCESSOS' and acao = 'EDITAR' and entidade = 'RotaProcesso'
+          and user_cpf = any($1) and detalhes ? 'pacienteCpfAnterior'`,
+      [TODOS_CPFS],
+    )).rows[0].n;
+  const audAntesRecusa = await contarAudTroca();
+  const rTrocaRecusadaAud = await chamar(tAdmin, "salvarRota", [
+    {
+      id: idTroca, pessoaCpf: P_FALECIDO, numeroProcesso: NUM_TROCA, numeroPasta: PASTA_FALECIDO,
+      demanda: "ADMINISTRATIVO", diagnostico: "Troca recusada (auditoria)", entregaDias: 7,
+      rota: "B", bairro: "Centro",
+      insumos: [{ nome: `${PREFIXO}INSUMO-AUD-R`, quantidade: 1 }],
+      confirmarTrocaPaciente: true,
+    },
+  ]);
+  await new Promise((r) => setTimeout(r, 300));
+  const audDepoisRecusa = await contarAudTroca();
+  check("recusa de troca de titular não grava EDITAR (nada é alterado)",
+    rTrocaRecusadaAud?.success === false && audDepoisRecusa === audAntesRecusa,
+    `antes=${audAntesRecusa} depois=${audDepoisRecusa}`);
 
   check("auditoria registra NEGAR das tentativas sem permissão",
     (await db.query(
