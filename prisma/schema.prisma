@@ -1430,6 +1430,10 @@ model RotaProcesso {
   pasta   PastaRota?   @relation(fields: [pastaId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "fk_rota_pasta")
   insumos RotaInsumo[]
 
+  // ROT-3: número de processo único POR PESSOA (normalizado por expressão).
+  // Índice criado por 20261223120000_rota_processo_unico_por_pessoa — NÃO
+  // aplicado até autorização expressa. Sem `@@unique` no model porque a chave
+  // é uma expressão SQL (regexp_replace), não a coluna crua.
   @@index([pessoaCpf], map: "idx_rota_pessoa")
   @@index([pastaId], map: "idx_rota_pasta_id")
   @@index([rota], map: "idx_rota_letra")

@@ -276,6 +276,7 @@ jobs:
           npm run test:integracao:processos
           npm run test:integracao:farmacia
           npm run test:integracao:pessoa-central
+          npm run test:integracao:rota
 
   # ── 3. Segredos no conteúdo ───────────────────────────────────────────────
   segredos:

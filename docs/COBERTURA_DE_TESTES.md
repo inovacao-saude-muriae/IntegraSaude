@@ -80,7 +80,7 @@ Legenda: **C** = coberto por suíte automatizada com asserção; **P** = parcial
 | **Junta Reguladora** | pacientes, serviços/especialidades, pedidos, atendimento, prontuário, agenda, escopo por serviço | `junta` (98) — paciente/EMPI, catálogo com inativação hierárquica, atendimentos, agendamentos, filtros e escopo por serviço, autorização por funcionalidade (agendas:criar/excluir), prontuário, dashboard, segurança, concorrência e auditoria | **P** (núcleo coberto; JUN-1 e JUN-2 corrigidos) |
 | **Farmácia Judicial** | pacientes judiciais, processos, medicamentos, estoque, entradas, dispensação, relatórios, dashboard, importações | `farmacia` (149) — pacientes, processos, medicamentos, lotes, entradas, dispensação, ajustes, baixa de estoque, estoque mínimo, alertas, permissões, auditoria e concorrência | **P** (núcleo coberto; relatórios, dashboard e importações ainda não) |
 | **Processos Judiciais** | processos, edição, bloqueio judicial, especialidades, dashboard | `processos` (140) — catálogo próprio, cadastro/edição/exclusão, pasta, filtros, permissões, concorrência, auditoria e bloqueio (criar/editar/excluir/listar); indicador de bloqueios do dashboard conferido por delta antes/depois da exclusão | **P** (núcleo coberto; importação do catálogo e os demais indicadores do dashboard ainda não testados) |
-| **Processos Administrativos (Rota)** | rota, bloqueio, consulta | nenhuma suíte | **N** |
+| **Processos Administrativos (Rota)** | rota, bloqueio, consulta | `rota` (110) — validação, Pessoa Central em criação e edição (ROT-1), pasta (409), cadastro/edição com insumos e rollback, filtros, detalhe, bairros, exportação, RBAC das 8 actions (ROT-2/ROT-5), duplicidade e concorrência do par (ROT-3, com índice UNIQUE no banco), troca de titular com confirmação e rollback (ROT-4), auditoria, rota protegida | **P** |
 | **Gestão Geral / Gerenciamento** | usuários e acessos, catálogos (exames/procedimentos, serviços/especialidades, medicamentos, médicos, UBS), relatórios gerais, termos, auditoria | `lib-permissions` (11) e `autenticacao-navegador` (blocos de acesso/permissão) | **P** (gestão de acessos pelo fluxo de login; catálogos e relatórios não) |
 | **Importações (planilhas)** | limites, leitura, prévia, importação de pacientes/médicos/UBS/medicamentos/pedidos/financeiro | `lib-excel` (28), `limites-importacao` (30) | **P** (regra e limites; cada importação de ponta a ponta, não) |
 | **Relatórios e PDFs** | relatório geral, PDFs do CCZ, histórico do animal, comprovantes | nenhuma suíte (só `viss-*` visuais) | **N** |
@@ -119,7 +119,9 @@ Legenda: **C** = coberto por suíte automatizada com asserção; **P** = parcial
    falecido/inativo).
 8. **Gerenciamento — catálogos e relatórios gerais** (inclui o padrão de
    desativação em cascata pai/filho dos três catálogos).
-9. **Processos Administrativos (Rota)**.
+9. **Processos Administrativos (Rota)** — suíte `rota.test.mjs` criada (110 OK) e
+   correções ROT-1/2/5/6 aplicadas; ROT-3/ROT-4 em proposta (documento
+   `docs/LEVANTAMENTO_ROTA.md` e `docs/DEFEITOS_ROTA.md`).
 
 ### P3 — cobertura transversal
 
