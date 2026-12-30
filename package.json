@@ -32,6 +32,7 @@
     "test:integracao:processos": "node --env-file=.env.test scripts/testes/integracao/processos.test.mjs",
     "test:integracao:pessoa-central": "node --env-file=.env.test scripts/testes/integracao/pessoaCentral.test.mjs",
     "test:integracao:rota": "node --env-file=.env.test scripts/testes/integracao/rota.test.mjs",
+    "test:integracao:rota-dialogo": "node --env-file=.env.test scripts/testes/integracao/rota-dialogo-troca.mjs",
     "migracao:teste": "node --env-file=.env.test scripts/migracao/migrar.mjs --ambiente=teste",
     "migracao:desenvolvimento": "node scripts/migracao/migrar.mjs --ambiente=desenvolvimento",
     "migracao:dev": "node scripts/migracao/migrar.mjs --ambiente=desenvolvimento",

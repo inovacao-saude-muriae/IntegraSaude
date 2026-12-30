@@ -361,3 +361,9 @@ Ver `docs/DEFEITOS_ROTA.md` e `docs/LEVANTAMENTO_ROTA.md`.
 
 Comando: `npm run test:integracao:rota` (servidor 3100 após `npm run build` e
 banco 5434). **Ativa no CI** (`.github/workflows/verificacao.yml`, sem `|| true`).
+
+**Validação visual (fora do CI):** `npm run test:integracao:rota-dialogo`
+(`scripts/testes/integracao/rota-dialogo-troca.mjs`) — login real de conta fictícia
+no servidor 3100 + banco 5434; abre a edição pela consulta, troca o paciente e
+confirma que o diálogo "Trocar o paciente vinculado" aparece, que a mensagem explica
+a troca e que Cancelar mantém o titular. **6 OK · 0 FALHA**.

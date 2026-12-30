@@ -74,6 +74,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS "uq_rota_processo_pessoa_numero"
 | ESLint (arquivos alterados) | 0 |
 | `npx prisma validate` | válido |
 | `npm run build` | OK |
+| `npm run test:integracao:rota-dialogo` (visual, 3100 + 5434, login real) | **6 OK · 0 FALHA** |
 
 Suíte da Rota: **11 blocos** — validação; Pessoa Central (ROT-1); pasta (409);
 cadastro/edição com insumos e rollback; consulta; exportação; RBAC das 8 actions
@@ -92,10 +93,21 @@ cadastro/edição com insumos e rollback; consulta; exportação; RBAC das 8 act
   PDFs gerais, 71 scripts `viss-*`.
 - Lacunas conhecidas da suíte da Rota: diagnóstico > 500 e nome de insumo > 150 não
   exercitados; filtro por período e paginação > 100 não exercitados; geração do Excel
-  (client-side) não exercitada; validação visual do diálogo de confirmação (ROT-4)
-  **não concluída** — o roteiro Playwright não autenticou contra o servidor de dev
-  nesta rodada (sessão recusada pelo proxy); o diálogo está coberto pelo teste de
-  integração (409 sem confirmação / sucesso com confirmação).
+  (client-side) não exercitada.
+
+## 4.1 Validação visual do diálogo de troca de titular (ROT-4)
+
+Roteiro `scripts/testes/integracao/rota-dialogo-troca.mjs`
+(`npm run test:integracao:rota-dialogo`) — **exclusivamente** no servidor de integração
+(3100) e no PostgreSQL de testes (5434), com conta fictícia (`teste.rota.dialogo`) e
+**login real** pelo formulário (senha em bcrypt) — nenhuma sessão foi forjada e nada
+foi criado no banco de desenvolvimento.
+
+Cenário: filtrar a consulta → abrir o registro → Editar → trocar o paciente →
+"Salvar Registro" → o diálogo **"Trocar o paciente vinculado"** aparece com a
+mensagem de explicação → **Cancelar** mantém o titular original (`pessoa_cpf` do
+registro conferido no banco). **6 OK · 0 FALHA.** Capturas em
+`%TEMP%/rota-dialogo/`.
 
 ## 5. Arquivos alterados
 
