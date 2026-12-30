@@ -12,6 +12,7 @@
 import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import IdentificacaoPaciente from "@/components/IdentificacaoPaciente";
+import { useConfirm } from "@/components/ConfirmDialog";
 import { buscarPacientesRota, obterPastaRota, salvarRota } from "./actions";
 import { DEMANDAS_ROTA, ENTREGAS_ROTA, LETRAS_ROTA } from "./constantes";
 import styles from "./ProcessosAdministrativosRota.module.css";
@@ -32,6 +33,7 @@ const FORM_VAZIO = {
 const INSUMO_VAZIO = { nome: "", quantidade: "" };
 
 export default function CadastroProcessoRota({ registroInicial = null, onSalvo }) {
+  const confirm = useConfirm();
   const inicial = registroInicial
     ? {
         ...FORM_VAZIO,
@@ -136,8 +138,11 @@ export default function CadastroProcessoRota({ registroInicial = null, onSalvo }
     )
       return setErro("Informe ao menos um insumo com quantidade.");
 
-    setSalvando(true);
-    const resultado = await salvarRota({
+    // ROT-4 — troca de titular: confirmação ESPECÍFICA, como nos Processos
+    // Judiciais. O backend também exige `confirmarTrocaPaciente === true`.
+    const cpfOriginal = registroInicial?.pessoaCpf || "";
+    const trocandoTitular = Boolean(form.id) && form.pessoaCpf !== cpfOriginal;
+    const payload = {
       id: form.id,
       pessoaCpf: form.pessoaCpf,
       numeroProcesso: form.numeroProcesso,
@@ -150,7 +155,22 @@ export default function CadastroProcessoRota({ registroInicial = null, onSalvo }
       insumos: insumos
         .filter((i) => String(i.nome).trim())
         .map((i) => ({ nome: i.nome, quantidade: Number(i.quantidade) })),
-    });
+    };
+
+    if (trocandoTitular) {
+      const okTroca = await confirm({
+        title: "Trocar o paciente vinculado",
+        message:
+          "Você está mudando o paciente titular deste registro de Rota. " +
+          "Os insumos e o histórico passam a pertencer ao novo paciente. Confirmar a troca?",
+        confirmText: "Trocar paciente",
+      });
+      if (!okTroca) return;
+      payload.confirmarTrocaPaciente = true;
+    }
+
+    setSalvando(true);
+    const resultado = await salvarRota(payload);
     setSalvando(false);
 
     if (!resultado?.success) {

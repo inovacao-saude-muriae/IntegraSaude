@@ -87,6 +87,41 @@ function chaveDaPasta(numero) {
   return h;
 }
 
+// ROT-3 — mesma pessoa + mesmo número de processo é duplicidade. O número é
+// normalizado (trim + espaços colapsados) em `validarDados`; o lock serializa
+// dois cadastros simultâneos do mesmo par antes da checagem.
+// ROT-3 — normalização ÚNICA do número de processo, a mesma do índice
+// `uq_rota_processo_pessoa_numero`: trim + sequências de espaços colapsados.
+// Só o espaço ASCII é colapsado (o `\s` do JS também pegaria NBSP, que o
+// `\s` do PostgreSQL NÃO pega) — assim JS e banco concordam exatamente.
+// Maiúsculas e minúsculas são DIFERENTES (regra atual).
+function normalizarNumeroProcesso(valor) {
+  return String(valor ?? "")
+    .trim()
+    .replace(/[ \t\n\r\f\v]+/g, " ");
+}
+
+function chaveDoProcesso(cpf, numeroProcesso) {
+  let h = 0;
+  for (const ch of `${cpf}|${numeroProcesso}`) h = (Math.imul(h, 31) + ch.charCodeAt(0)) | 0;
+  return h;
+}
+
+async function conferirProcessoDuplicado(tx, { cpf, numeroProcesso, ignorarId = null }) {
+  const repetido = await tx.rotaProcesso.findFirst({
+    where: { pessoaCpf: cpf, numeroProcesso },
+    select: { id: true },
+  });
+  if (repetido && repetido.id !== ignorarId) {
+    throw falha(
+      `Esta pessoa já possui o processo ${numeroProcesso} na Rota dos Processos ` +
+        "Administrativos. O mesmo número não pode ser cadastrado duas vezes para o " +
+        "mesmo paciente.",
+      409,
+    );
+  }
+}
+
 async function resolverPasta(tx, numeroPastaInformado, cpf, { criadoPor } = {}) {
   const informado = exigirTexto(numeroPastaInformado, "o número da pasta", 50);
 
@@ -148,7 +183,11 @@ function validarDados(dados) {
 
   return {
     cpf,
-    numeroProcesso: exigirTexto(dados?.numeroProcesso, "o número do processo", 100),
+    // ROT-3: normaliza antes de gravar/conferir — trim e espaços colapsados
+    // (o índice UNIQUE do banco usa a mesma expressão).
+    numeroProcesso: normalizarNumeroProcesso(
+      exigirTexto(dados?.numeroProcesso, "o número do processo", 100),
+    ),
     numeroPasta: exigirTexto(dados?.numeroPasta, "o número da pasta", 50),
     demanda,
     diagnostico: exigirTexto(dados?.diagnostico, "o diagnóstico", 500),
@@ -257,19 +296,40 @@ export async function salvarRota(dados) {
     // continua legítimo (histórico consultável e editável) — a regra não pode
     // impedir isso. A decisão é sempre da função única da Pessoa Central.
     const atualTitular = id
-      ? await prisma.rotaProcesso.findUnique({ where: { id }, select: { pessoaCpf: true } })
+      ? await prisma.rotaProcesso.findUnique({
+          where: { id },
+          select: { pessoaCpf: true, pessoa: { select: { nomeCompleto: true } } },
+        })
       : null;
     if (id && !atualTitular) throw falha("Registro de Rota não encontrado.", 404);
     const trocouTitular = Boolean(id) && atualTitular.pessoaCpf !== info.cpf;
-    if (!id || trocouTitular) await exigirPessoaAptaParaVinculo(info.cpf);
+    if (!id || trocouTitular) {
+      // Recusa de negócio (4xx) — NUNCA 500: a mensagem vem da função única da
+      // Pessoa Central e não é detalhe interno do servidor.
+      try {
+        await exigirPessoaAptaParaVinculo(info.cpf);
+      } catch (erro) {
+        throw falha(erro?.message || "Pessoa não está apta para novos vínculos.", 400);
+      }
+    }
 
     const salvo = await prisma.$transaction(async (tx) => {
       // Serializa cadastros simultâneos do MESMO número de pasta.
       await tx.$executeRaw`
         SELECT pg_advisory_xact_lock(${chaveDaPasta(info.numeroPasta)}::bigint)
       `;
+      // Serializa também o par (pessoa, processo): dois cadastros simultâneos
+      // do mesmo par não passam juntos pela checagem de duplicidade.
+      await tx.$executeRaw`
+        SELECT pg_advisory_xact_lock(${chaveDoProcesso(info.cpf, info.numeroProcesso)}::bigint)
+      `;
       const pasta = await resolverPasta(tx, info.numeroPasta, info.cpf, {
         criadoPor: user.id,
+      });
+      await conferirProcessoDuplicado(tx, {
+        cpf: info.cpf,
+        numeroProcesso: info.numeroProcesso,
+        ignorarId: id,
       });
 
       if (id) {
@@ -278,6 +338,22 @@ export async function salvarRota(dados) {
           include: { insumos: true },
         });
         if (!atual) throw falha("Registro de Rota não encontrado.", 404);
+
+        // ROT-4 — troca de titular: exige confirmação explícita (paridade com
+        // os Processos Judiciais). A pasta ANTERIOR não é excluída.
+        const trocouTitularNaTransacao = atual.pessoaCpf !== info.cpf;
+        if (trocouTitularNaTransacao && dados?.confirmarTrocaPaciente !== true) {
+          throw falha(
+            "A troca do paciente vinculado precisa ser confirmada explicitamente.",
+            409,
+          );
+        }
+        const pastaAnterior = atual.pastaId
+          ? await tx.pastaRota.findUnique({
+              where: { id: atual.pastaId },
+              select: { numero: true },
+            })
+          : null;
 
         const registro = await tx.rotaProcesso.update({
           where: { id },
@@ -300,7 +376,7 @@ export async function salvarRota(dados) {
         await tx.rotaInsumo.createMany({
           data: info.insumos.map((i) => ({ rotaId: id, ...i })),
         });
-        return registro;
+        return { registro, pastaAnterior: pastaAnterior?.numero || atual.numeroPasta || null };
       }
 
       const registro = await tx.rotaProcesso.create({
@@ -321,7 +397,7 @@ export async function salvarRota(dados) {
       await tx.rotaInsumo.createMany({
         data: info.insumos.map((i) => ({ rotaId: registro.id, ...i })),
       });
-      return registro;
+      return { registro, pastaAnterior: null };
     });
 
     await registrarAuditoria({
@@ -329,7 +405,7 @@ export async function salvarRota(dados) {
       acao: id ? "EDITAR" : "CRIAR",
       modulo: MODULO_AUDITORIA,
       entidade: "RotaProcesso",
-      entidadeId: String(salvo.id),
+      entidadeId: String(salvo.registro.id),
       descricao:
         `Rota ${info.rota} — processo ${info.numeroProcesso} / pasta ${info.numeroPasta}` +
         ` para ${pessoa.nomeCompleto} (${info.insumos.length} insumo(s))`,
@@ -341,12 +417,20 @@ export async function salvarRota(dados) {
         rota: info.rota,
         bairro: info.bairro,
         pacienteCpf: info.cpf,
-        ...(trocouTitular ? { pacienteCpfAnterior: atualTitular.pessoaCpf } : {}),
+        ...(trocouTitular
+          ? {
+              pacienteCpfAnterior: atualTitular.pessoaCpf,
+              pacienteNomeAnterior: atualTitular.pessoa?.nomeCompleto || null,
+              pastaAnterior: salvo.pastaAnterior,
+              numeroPastaAnterior: salvo.pastaAnterior,
+              responsavelCpf: user.id,
+            }
+          : {}),
         insumos: info.insumos.map((i) => `${i.nome} (${i.quantidade})`),
       },
     });
 
-    return { success: true, id: salvo.id };
+    return { success: true, id: salvo.registro.id };
   } catch (error) {
     return responder(error, "Erro ao salvar o registro.");
   }
